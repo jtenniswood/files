@@ -742,9 +742,9 @@
 </template>
 
 <script>
-import { savedLanguage } from '@/browserPreferences'
 import { defineAsyncComponent } from 'vue'
 import escape from 'lodash/escape'
+import { savedLanguage } from '@/browserPreferences'
 import AccountPanel from './account/AccountPanel.vue'
 import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import BackupDestinations from './settings/BackupDestinations.vue'

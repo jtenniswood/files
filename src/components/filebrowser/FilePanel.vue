@@ -1038,72 +1038,24 @@ export default {
 			}
 		},
 
-		/**
-		 * @description: Show New Folder Modal
-		 * @return {*}
-		 */
 		showNewFolderModal() {
-			this.isModalOpen = true
-			this.$buefy.modal.open({
-				component: NewFolderModal,
-				hasModalCard: true,
-				customClass: 'file-modal',
-				trapFocus: true,
-				canCancel: [''],
-				scroll: 'keep',
-				animation: 'zoom-in',
-				props: {
-					currentPath: this.currentPath,
-					rootPath: this.rootPath,
-				},
-				events: {
-					reload: () => {
-						this.reload()
-					},
-					close: () => {
-						this.isModalOpen = false
-					},
-				},
-			})
+			this.openNameDialog(NewFolderModal, { currentPath: this.currentPath, rootPath: this.rootPath })
 		},
 
-		/**
-		 * @description: Show New File Modal
-		 * @return {*}
-		 */
 		showNewFileModal() {
-			this.isModalOpen = true
-			this.$buefy.modal.open({
-				component: NewFileModal,
-				hasModalCard: true,
-				customClass: 'file-modal',
-				trapFocus: true,
-				canCancel: [''],
-				scroll: 'keep',
-				animation: 'zoom-in',
-				props: {
-					currentPath: this.currentPath,
-				},
-				events: {
-					reload: () => {
-						this.reload()
-					},
-					close: () => {
-						this.isModalOpen = false
-					},
-				},
-			})
+			this.openNameDialog(NewFileModal, { currentPath: this.currentPath })
 		},
 
-		/**
-		 * @description: Show Rename Modal
-		 * @param {object} item
-		 * @return {*}
-		 */
 		showRenameModal(item) {
+			this.openNameDialog(RenameModal, { item })
+		},
+
+		openNameDialog(component, props) {
+			const path = this.currentPath
 			this.isModalOpen = true
 			this.$buefy.modal.open({
-				component: RenameModal,
+				component,
+				props,
 				hasModalCard: true,
 				customClass: 'file-modal',
 				trapFocus: true,
@@ -1112,14 +1064,12 @@ export default {
 				animation: 'zoom-in',
 				events: {
 					reload: () => {
-						this.reload()
+						if (!this.isUnmounted && this.currentPath === path)
+							this.reload()
 					},
 					close: () => {
 						this.isModalOpen = false
 					},
-				},
-				props: {
-					item,
 				},
 			})
 		},

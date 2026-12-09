@@ -231,3 +231,18 @@ it('ignores malformed progress events and refreshes once for a completed batch',
 	}))
 	expect(getList).toHaveBeenCalledOnce()
 })
+
+it('keeps a late dialog completion from refreshing another folder', async (t) => {
+	const { panel, getList } = await setup(t)
+	const open = vi.spyOn(panel.$buefy.modal, 'open').mockImplementation(() => {})
+	t.onTestFinished(() => open.mockRestore())
+	panel.showNewFolderModal()
+	const { events, props } = open.mock.calls[0][0]
+	expect(props.currentPath).toBe('/DATA')
+	events.close()
+	await panel.getFileList('/DATA/elsewhere')
+	getList.mockClear()
+	events.reload()
+	expect(getList).not.toHaveBeenCalled()
+	expect(panel.isModalOpen).toBe(false)
+})

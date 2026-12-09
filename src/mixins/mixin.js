@@ -1,6 +1,6 @@
-import { savedLanguage, savePreference } from '@/browserPreferences'
 import union from 'lodash/union'
 import qs from 'qs'
+import { savedLanguage, savePreference } from '@/browserPreferences'
 import { formatFileDate, renderSize } from './file_utils'
 import { automaticFolderIcon } from '@/components/filebrowser/automaticFolderIcon'
 import { customFolderIcon } from '@/components/filebrowser/folderIcons'

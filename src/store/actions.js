@@ -8,9 +8,16 @@ function enqueue(context, operation) {
 	const key = context.state ?? context
 	const session = key.shortcutSession
 	const current = () => key.shortcutSession === session
-	const previous = pending.get(key) ?? Promise.resolve()
+	// A new login must never wait for an old session's stalled request.
+	const queue = pending.get(key)
+	const previous = queue && queue.session === session
+		? queue.pending
+		: Promise.resolve()
 	const result = previous.then(() => current() && operation(current))
-	pending.set(key, result.catch(() => {}))
+	pending.set(key, {
+		session,
+		pending: result.catch(() => {}),
+	})
 	return result
 }
 
@@ -35,11 +42,15 @@ async function load(context, current) {
 }
 
 function serializeShortcut(item) {
-	const type = item.type === 'file' ? 'file' : 'folder'
+	const type = item.type === 'file'
+		? 'file'
+		: 'folder'
 	return {
 		...item,
 		type,
-		icon: type === 'file' ? 'files-outline' : 'folder',
+		icon: type === 'file'
+			? 'files-outline'
+			: 'folder',
 		pack: 'casa',
 		visible: true,
 		selected: true,

@@ -70,10 +70,12 @@ it('ignores the previous account’s pending response and queued edits after log
 	const pending = add('new')
 	await Promise.resolve()
 	mutations.CLEAR_USER(state)
+	await actions.GET_SHORTCUT_DATA(context)
+	expect(state.shortcutData.map(item => item.name)).toEqual(['old'])
 	gate.resolve(reply([
 		pin('private'),
 	]))
 	await Promise.all([read, pending])
-	expect(state.shortcutData).toEqual([])
+	expect(state.shortcutData.map(item => item.name)).toEqual(['old'])
 	expect(api.saveShutcutDetail).not.toHaveBeenCalled()
 })
