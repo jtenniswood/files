@@ -63,7 +63,7 @@ for (const [path, text] of files) {
 	if (!path.endsWith('.vue'))
 		continue
 	for (const call of modalCalls(text)) {
-		if (!/component:/.test(call))
+		if (!/\bcomponent\s*[:,]/.test(call))
 			continue
 		const cls = (call.match(/customClass:\s*'([^']*)'/) || [null, ''])[1]
 		sites.push({ file: path.slice(src.length + 1), call, cls })

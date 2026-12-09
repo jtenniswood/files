@@ -1,3 +1,4 @@
+import { saveJsonPreference, savePreference } from '@/browserPreferences'
 import { FILE_SORT_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY, emptyUser } from './state'
 import {
 	APP_LAUNCH_EXCEPTIONS_KEY,
@@ -13,12 +14,12 @@ const mutations = {
 
 	SET_APP_LAUNCH_IN_IFRAME(state, val) {
 		state.appLaunchInIframe = val
-		localStorage.setItem(APP_LAUNCH_IFRAME_KEY, String(val))
+		savePreference(APP_LAUNCH_IFRAME_KEY, String(val))
 	},
 
 	SET_APP_LAUNCH_EXCEPTIONS(state, val) {
 		state.appLaunchExceptions = val
-		localStorage.setItem(APP_LAUNCH_EXCEPTIONS_KEY, JSON.stringify(val))
+		saveJsonPreference(APP_LAUNCH_EXCEPTIONS_KEY, val)
 	},
 
 	SET_REFRESH_TOKEN(state, token) {
@@ -46,6 +47,9 @@ const mutations = {
 	// signed out: nobody is known any more
 	CLEAR_USER(state) {
 		state.user = emptyUser()
+		state.shortcutData = []
+		state.shortcutsLoaded = false
+		state.shortcutSession++
 		state.roleConfirmed = false
 		state.roleFailed = false
 	},
@@ -81,7 +85,7 @@ const mutations = {
 	},
 
 	SET_WALLPAPER(state, wallpaper) {
-		localStorage.setItem('wallpaper', wallpaper.path)
+		savePreference('wallpaper', wallpaper.path)
 		state.wallpaperObject = wallpaper
 	},
 
@@ -126,17 +130,13 @@ const mutations = {
 
 	SET_SHOW_HIDDEN_FILES(state, show) {
 		state.showHiddenFiles = show
-		try {
-			localStorage.setItem(SHOW_HIDDEN_FILES_STORAGE_KEY, String(show))
-		} catch {}
+		savePreference(SHOW_HIDDEN_FILES_STORAGE_KEY, String(show))
 	},
 
 	SET_FILE_SORT(state, { sort, order }) {
 		state.sort = sort
 		state.order = order
-		try {
-			localStorage.setItem(FILE_SORT_STORAGE_KEY, JSON.stringify({ sort, order }))
-		} catch {}
+		saveJsonPreference(FILE_SORT_STORAGE_KEY, { sort, order })
 	},
 
 	SET_OPERATE_OBJECT(state, val) {
@@ -144,13 +144,14 @@ const mutations = {
 	},
 
 	SET_NETWORK_STORAGE(state, val) {
-		localStorage.setItem('networkStorage', JSON.stringify(val))
+		saveJsonPreference('networkStorage', val)
 		state.networkStorage = val
 	},
 
 	// shortcut data mutations
 	SET_SHORTCUT_DATA(state, val) {
 		state.shortcutData = val
+		state.shortcutsLoaded = true
 	},
 	GET_SHORTCUT_DATA(state) {
 		return state.shortcutData

@@ -17,10 +17,7 @@
 							class="folder-icon">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errorType" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input v-model="folderName" @keyup.enter="createFolder" ref="inputs"
-						@update:model-value="folderName = folderName.replace(/\//g, '')"></b-input>
-				</b-field>
+				<file-name-input v-model="fileName" :disabled="isSubmitting" :errors="errors" class="mb-3" @submit="submitName" />
 				<div v-if="!$standaloneFiles || isRootorDATA" class="notification pl-4 pri-height">
 					<b-field>
 						<b-checkbox v-show="isRootorDATA" v-model="shortcut" type="is-info">
@@ -60,8 +57,8 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :disabled="shared && requireAccount && !username" :label="$t('Submit')" :loading="isloading"
-					expaned rounded type="is-primary" @click="createFolder" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')"
+					rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -70,11 +67,15 @@
 
 <script>
 import path from 'path'
-import { mixin } from '@/mixins/mixin'
 import SambaUsersModal from '@/components/filebrowser/shared/SambaUsersModal.vue'
+import { mixin } from '@/mixins/mixin'
+import { pinItem, requireSuccess } from '../fileOperations'
+import FileNameInput from './FileNameInput.vue'
+import { nameForm } from './nameForm'
 
 export default {
-	mixins: [mixin],
+	components: { FileNameInput },
+	mixins: [mixin, nameForm],
 	props: {
 		currentPath: String,
 		rootPath: {
@@ -84,18 +85,18 @@ export default {
 	},
 	data() {
 		return {
-			folderName: 'New Folder',
-			errorType: 'is-success',
-			errors: '',
+			fileName: 'New Folder',
 			shortcut: false,
 			shared: false,
 			requireAccount: false,
 			username: '',
 			users: [],
-			isloading: false,
 		}
 	},
 	computed: {
+		missingShareAccount() {
+			return this.shared && this.requireAccount && !this.username
+		},
 		isRootorDATA() {
 			return this.currentPath === '/' || this.currentPath === this.rootPath
 		},
@@ -103,10 +104,7 @@ export default {
 	mounted() {
 		if (!this.$standaloneFiles)
 			this.loadUsers()
-		this.isRootorDATA ? this.shortcut = true : this.shortcut = false
-		this.$nextTick(() => {
-			this.$refs.inputs.getElement().select()
-		})
+		this.shortcut = this.isRootorDATA
 	},
 	methods: {
 
@@ -127,71 +125,34 @@ export default {
 				canCancel: ['escape'],
 				scroll: 'keep',
 				animation: 'zoom-in',
-				events: { close: () => this.loadUsers() },
+				events: {
+					close: () => this.loadUsers(),
+				},
 			})
 		},
 
-		async createFolder() {
-			this.isloading = true
-
-			// shortcut
-			// src/components/filebrowser/components/ActionButton.vue:121
-			const newPath = path.join(this.currentPath, this.folderName)
-
-			this.$api.folder.create(newPath).then(async (res) => {
-				if (res.data.success == 200) {
-					try {
-						if (this.shortcut) {
-							// get shortcut detail
-							// let shortcut = await this.$api.users.getShutcutDetail().then(v => v.data.data);
-							// let shortcut = await this.$store.dispatch('SET_SHORTCUT_DATA').then(v => v.data.data);
-							let shortcut = this.$store.state.shortcutData
-							// shortcut data preprocess
-							if (!shortcut) {
-								shortcut = []
-							}
-							// add new shortcut
-							shortcut.push({
-								name: this.folderName,
+		nameRequest(name) {
+			const newPath = path.join(this.currentPath, name)
+			const { shortcut, shared, requireAccount, username } = this
+			return {
+				request: this.$api.folder.create(newPath),
+				afterCreate: async () => {
+					if (shortcut)
+						await pinItem(this, { name, path: newPath, is_dir: true }, true)
+					if (shared) {
+						requireSuccess(await this.$api.samba.createShare([
+							{
 								path: newPath,
-								type: 'folder',
-							})
-							// save shortcut
-							// await this.$api.users.saveShutcutDetail(shortcut);
-							await this.$store.dispatch('SET_SHORTCUT_DATA', shortcut)
-						}
-
-						if (this.shared) {
-							const username = this.requireAccount ? this.username : ''
-							await this.$api.samba.createShare([{
-								path: newPath,
-								anonymous: username === '',
-								username,
+								anonymous: !requireAccount,
+								username: requireAccount ? username : '',
 								time_machine: false,
-							}])
-						}
-					} catch (e) {
-						console.log(e)
+							},
+						]))
 					}
-					this.$emit('reload')
-					this.$emit('close')
-				} else {
-					this.errorType = 'is-danger'
-					this.errors = res.data.message
-				}
-			}).catch((error) => {
-				this.errorType = 'is-danger'
-				this.errors = error.response?.data?.message || error.message
-			}).finally(() => {
-				this.isloading = false
-			})
+				},
+			}
 		},
-		// TODO refresh file list
-		// reload() {
-		//   this.$EventBus.$on(events.RELOAD_FILE_LIST, this.getNewList);
-		// }
 	},
-
 }
 </script>
 

@@ -1,64 +1,37 @@
-/*
- * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
- * @LastEditTime: 2023/1/3 下午8:51
- * @Description:
- *
- * Copyright (c) 2022 by IceWhale, All Rights Reserved.
- */
-
-const fs = require('node:fs')
-const path = require('node:path')
+const { copyFile, mkdir, writeFile } = require('node:fs/promises')
+const { join } = require('node:path')
+const process = require('node:process')
 const events = require('../../src/events/message_bus.js')
 
-const outPath = './build/sysroot/var/lib/casaos/'
-const outName = 'ui-message-bus.json'
-const registerShellPath = './build/sysroot/etc/casaos/start.d/'
-const array = []
+async function buildEvents(root, definitions) {
+	// Preserve declaration order even if individual event builders finish late.
+	const entries = await Promise.all(Object.values(definitions).map(async (makeEvent) => {
+		const { properties, ...event } = await makeEvent()
+		return {
+			...event,
+			// The registration API uses this spelling.
+			propertyTypeList: Object.keys(properties).map(name => ({ name, discription: '', example: '' })),
+		}
+	}))
 
-// Parse the event to array
-Object.keys(events).forEach((key) => {
-	events[key]().then((eventObj) => {
-		eventObj.propertyTypeList = Object.keys(eventObj.properties)
-		eventObj.propertyTypeList = eventObj.propertyTypeList.map((key) => {
-			return {
-				name: key,
-				discription: '',
-				example: '',
-			}
-		})
-		delete eventObj.properties
-		array.push(eventObj)
+	const catalog = join(root, 'var/lib/casaos')
+	const scripts = join(root, 'etc/casaos/start.d')
+	const script = 'register-ui-events.sh'
+	await Promise.all([
+		mkdir(catalog, { recursive: true }),
+		mkdir(scripts, { recursive: true }),
+	])
+	await Promise.all([
+		writeFile(join(catalog, 'ui-message-bus.json'), JSON.stringify(entries, null, '\t')),
+		copyFile(join(__dirname, script), join(scripts, script)),
+	])
+}
+
+if (require.main === module) {
+	buildEvents('build/sysroot', events).catch((error) => {
+		console.error('Failed to build the dashboard event catalogue', error)
+		process.exitCode = 1
 	})
-})
+}
 
-// Create the output folder
-fs.mkdir(outPath, { recursive: true }, (err) => {
-	if (err) {
-		console.log(err)
-	} else {
-		// Write the output file
-		fs.writeFile(path.join(outPath, outName), JSON.stringify(array, '', '\t'), (err) => {
-			if (err) {
-				console.log(err)
-			} else {
-				console.log('The json file has been saved!')
-			}
-		})
-	}
-})
-
-// Copy the register shell file to the output folder
-
-fs.mkdir(registerShellPath, { recursive: true }, (err) => {
-	if (err) {
-		console.log(err)
-	} else {
-		fs.copyFile(path.join(__dirname, 'register-ui-events.sh'), path.join(registerShellPath, 'register-ui-events.sh'), (err) => {
-			if (err) {
-				console.log(err)
-			} else {
-				console.log('The shell file has been saved!')
-			}
-		})
-	}
-})
+module.exports = { buildEvents }

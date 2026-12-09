@@ -1,9 +1,8 @@
 import { Buffer } from 'node:buffer'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { constants } from 'node:fs'
-import { open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { createChangeQueue, readState, writeState } from './state.mjs'
 import { RequestError } from './storage.mjs'
 import { acceptedStep, newSecret } from './totp.mjs'
 
@@ -34,29 +33,19 @@ function validAccount(user) {
 }
 
 async function loadAccount(path) {
-	let file
-	try {
-		file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
-		const stat = await file.stat()
-		if (!stat.isFile() || stat.size > 1024 * 1024)
-			throw new Error('Invalid Files accounts file.')
-		const { version, users } = JSON.parse(await file.readFile('utf8'))
-		if (version !== 1 || !Array.isArray(users) || !users.every(validAccount))
-			throw new Error('Invalid Files accounts file.')
-		if (new Set(users.map(user => keyOf(user.username))).size !== users.length)
-			throw new Error('Duplicate usernames in the Files accounts file.')
-		// Older installations stored accounts in creation order.
-		const administrator = users.find(user => user.role === 'admin')
-		if (!administrator)
-			throw new Error('Invalid Files accounts file.')
-		return administrator
-	} catch (error) {
-		if (error.code === 'ENOENT')
-			return null
-		throw error
-	} finally {
-		await file?.close()
-	}
+	const saved = await readState(path, { label: 'accounts', maxBytes: 1024 * 1024 })
+	if (saved === undefined)
+		return null
+	if (saved?.version !== 1 || !Array.isArray(saved.users) || !saved.users.every(validAccount))
+		throw new Error('Invalid Files accounts file.')
+	const { users } = saved
+	if (new Set(users.map(user => keyOf(user.username))).size !== users.length)
+		throw new Error('Duplicate usernames in the Files accounts file.')
+	// Older installations stored accounts in creation order.
+	const administrator = users.find(user => user.role === 'admin')
+	if (!administrator)
+		throw new Error('Invalid Files accounts file.')
+	return administrator
 }
 
 async function passwordRecord(password) {
@@ -92,33 +81,11 @@ export async function openAccounts(state, setupCode) {
 	let account = await loadAccount(path)
 	const sessions = new Map()
 	const attempts = new Map()
-	let pending = Promise.resolve()
-	let queued = 0
-
-	function change(operation) {
-		if (queued >= 16)
-			throw new RequestError(429, 'Files is busy. Try again in a moment.')
-		queued++
-		const result = pending.then(operation).finally(() => queued--)
-		pending = result.catch(() => {})
-		return result
-	}
+	const change = createChangeQueue(16, () => new RequestError(429, 'Files is busy. Try again in a moment.'))
 
 	async function save(user) {
-		const temporary = `${path}.${randomHex(12)}.tmp`
-		try {
-			const file = await open(temporary, 'wx', 0o600)
-			try {
-				await file.writeFile(JSON.stringify({ version: 1, users: [user] }))
-				await file.sync()
-			} finally {
-				await file.close()
-			}
-			await rename(temporary, path)
-			account = user
-		} finally {
-			await rm(temporary, { force: true })
-		}
+		await writeState(path, { version: 1, users: [user] })
+		account = user
 	}
 
 	function setupRequired() {

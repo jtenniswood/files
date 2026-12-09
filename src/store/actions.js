@@ -1,47 +1,85 @@
-/*
- * @Author: Jerryk jerry@icewhale.org
- * @Date: 2022-06-02 19:50:08
- * @LastEditors: zhanghengxin ezreal.ice@icloud.com
- * @LastEditTime: 2022-08-30 16:16:32
- * @FilePath: /CasaOS-UI/src/store/actions.js
- * @Description:
- *
- * Copyright (c) 2022 by IceWhale, All Rights Reserved.
- */
-
 import $api from '@/service/api.js'
 
-const actions = {
-	// GET_HARDWARE_INFO(context, val) {
-	//     context.commit("GET_HARDWARE_INFO",val)
-	// },
-	// set shortcut data: the sidebar's Starred list, folders and files
-	async SET_SHORTCUT_DATA(context, val) {
-		try {
-			// new objects, so the list in the store is not changed before the save answers
-			const shortcuts = val.map((item) => {
-				const type = item.type === 'file' ? 'file' : 'folder'
-				return { ...item, type, icon: type === 'file' ? 'files-outline' : 'folder', pack: 'casa', visible: true, selected: true, extensions: null }
-			})
-			const data = await $api.users.saveShutcutDetail(shortcuts).then(v => v.data.data)
-			context.commit('SET_SHORTCUT_DATA', data)
-		} catch (e) {
-			console.log(e)
-		}
-	},
+// The server replaces the full list. Serialize reads and changes per store
+// so a later edit can use the last accepted list, even after a failed write.
+const pending = new WeakMap()
 
-	// get shortcut data
-	async GET_SHORTCUT_DATA(context, val) {
-		try {
-			let data = await $api.users.getShutcutDetail(val).then(v => v.data.data)
-			if (!data) {
-				data = []
-			}
-			context.commit('SET_SHORTCUT_DATA', data)
-		} catch (e) {
-			console.log(e)
-		}
-	},
-
+function enqueue(context, operation) {
+	const key = context.state ?? context
+	const session = key.shortcutSession
+	const current = () => key.shortcutSession === session
+	// A new login must never wait for an old session's stalled request.
+	const queue = pending.get(key)
+	const previous = queue && queue.session === session
+		? queue.pending
+		: Promise.resolve()
+	const result = previous.then(() => current() && operation(current))
+	pending.set(key, {
+		session,
+		pending: result.catch(() => {}),
+	})
+	return result
 }
-export default actions
+
+function shortcutsFrom({ data }) {
+	if (data?.success != null && Number(data.success) !== 200)
+		throw new Error(data.message)
+	const items = data?.data
+	if (!Array.isArray(items) || items.some(item => typeof item?.path !== 'string' || typeof item.name !== 'string'))
+		throw new Error('Files could not read starred items.')
+	return items
+}
+
+async function load(context, current) {
+	const response = await $api.users.getShutcutDetail()
+	// Older dashboards return null when there are no pins.
+	const items = response.data?.data === null && Number(response.data.success) === 200
+		? []
+		: shortcutsFrom(response)
+	if (current())
+		context.commit('SET_SHORTCUT_DATA', items)
+	return items
+}
+
+function serializeShortcut(item) {
+	const type = item.type === 'file'
+		? 'file'
+		: 'folder'
+	return {
+		...item,
+		type,
+		icon: type === 'file'
+			? 'files-outline'
+			: 'folder',
+		pack: 'casa',
+		visible: true,
+		selected: true,
+		extensions: null,
+	}
+}
+
+export default {
+	GET_SHORTCUT_DATA(context) {
+		return enqueue(context, current => load(context, current))
+	},
+
+	SET_SHORTCUT_DATA(context, update) {
+		return enqueue(context, async (current) => {
+			let next = update
+			if (typeof update === 'function') {
+				// Never replace an unknown list with just the newest pin.
+				const items = context.state.shortcutsLoaded
+					? context.state.shortcutData
+					: await load(context, current)
+				if (!current())
+					return
+				next = update(items)
+				if (next === items)
+					return
+			}
+			const response = await $api.users.saveShutcutDetail(next.map(serializeShortcut))
+			if (current())
+				context.commit('SET_SHORTCUT_DATA', shortcutsFrom(response))
+		})
+	},
+}

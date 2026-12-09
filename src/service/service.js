@@ -1,16 +1,15 @@
 import axios from 'axios'
 import { ToastProgrammatic } from 'buefy'
+import { savedLanguage } from '@/browserPreferences'
+import i18n from '@/plugins/i18n'
 import router from '@/router'
 import store from '@/store'
-import i18n from '@/plugins/i18n'
 import { filesSessionExpired } from './filesAccounts'
 
-const axiosBaseURL = ``
 const standaloneFiles = process.env.VUE_APP_STANDALONE_FILES === '1'
 
-// Create a axios instance, And set timeout to 30s
+// Files also streams long-running operations through this client.
 const instance = axios.create({
-	baseURL: axiosBaseURL,
 	timeout: standaloneFiles ? 0 : 60000,
 	headers: {
 		'Content-Type': 'application/json',
@@ -18,66 +17,69 @@ const instance = axios.create({
 	withCredentials: false,
 })
 
-function getLangFromBrowser() {
-	let lang = navigator.language || navigator.userLanguage
-	lang = lang.toLowerCase().replace('-', '_')
-	return lang
-}
-
-function getInitLang() {
-	const lang = localStorage.getItem('lang') || getLangFromBrowser()
-	return lang
-}
-
-// Interception before request initiation
-instance.interceptors.request.use(
-	(config) => {
-		config.headers.set('Language', getInitLang())
-		if (standaloneFiles)
-			return config
-		const token = localStorage.getItem('access_token')
-		const rtoken = localStorage.getItem('refresh_token')
-		if (token) {
-			config.headers.Authorization = token
-			store.commit('SET_ACCESS_TOKEN', token)
-			store.commit('SET_REFRESH_TOKEN', rtoken)
-		}
+instance.interceptors.request.use((config) => {
+	const browserLanguage = navigator.language || navigator.userLanguage || 'en-US'
+	config.headers.set('Language', savedLanguage() || browserLanguage.toLowerCase().replace('-', '_'))
+	if (standaloneFiles)
 		return config
-	},
-	(error) => {
-		// Do something with request error
-		return Promise.reject(error)
-	},
-)
 
-// Response interception
-
-let isRefreshing = false
-let requests = []
+	const token = localStorage.getItem('access_token')
+	if (config.replayed && config.headers.Authorization !== token)
+		throw new Error('The session changed before the request could be retried.')
+	if (token) {
+		config.headers.Authorization = token
+		store.commit('SET_ACCESS_TOKEN', token)
+		store.commit('SET_REFRESH_TOKEN', localStorage.getItem('refresh_token'))
+	}
+	return config
+})
 
 function logout() {
 	store.commit('SET_ACCESS_TOKEN', '')
 	store.commit('SET_REFRESH_TOKEN', '')
-	router.replace({ // Jump to the logout page
-		path: '/logout',
-	})
+	router.replace({ path: '/logout' })
 }
 
-// A refresh that failed used to sign the user out and leave `isRefreshing` true
-// with the queue full: every later 401 was parked in `requests` behind a refresh
-// that would never be attempted again, so those requests hung for the lifetime of
-// the page and their callers' error handling never ran. The flag goes back and the
-// queue is turned away, so the next 401 gets a refresh of its own.
-function giveUp(signOut = true) {
-	isRefreshing = false
+const refreshPath = '/v1/users/refresh'
+const publicRequests = new Set([refreshPath, '/v1/users/register', '/v1/users/login'])
+let refreshing
 
-	const waiting = requests
-	requests = []
-	waiting.forEach(cb => cb(null))
-
-	if (signOut) {
-		logout()
+// One shared promise settles every waiting request. A late response from a
+// previous session must neither replace the next user's tokens nor log them out.
+async function refreshSession(access, refresh) {
+	const current = () => localStorage.getItem('access_token') === access
+		&& localStorage.getItem('refresh_token') === refresh
+	try {
+		const { data } = await instance.post(refreshPath, { refresh_token: refresh })
+		if (!current())
+			return null
+		const tokens = data?.data
+		if (Number(data?.success) !== 200 || !tokens?.access_token || !tokens.refresh_token) {
+			logout()
+			return null
+		}
+		localStorage.setItem('access_token', tokens.access_token)
+		localStorage.setItem('refresh_token', tokens.refresh_token)
+		localStorage.setItem('expires_at', tokens.expires_at)
+		store.commit('SET_ACCESS_TOKEN', tokens.access_token)
+		store.commit('SET_REFRESH_TOKEN', tokens.refresh_token)
+		return tokens.access_token
+	} catch (error) {
+		if (current() && error?.response?.status !== 503)
+			logout()
+		return null
 	}
+}
+
+function refreshOnce(access, refresh) {
+	if (refreshing && refreshing.access === access && refreshing.refresh === refresh)
+		return refreshing.promise
+	const promise = refreshSession(access, refresh).finally(() => {
+		if (refreshing?.promise === promise)
+			refreshing = undefined
+	})
+	refreshing = { access, refresh, promise }
+	return promise
 }
 
 // What the box says when it refuses on account of the role (the Gateway's INSUFFICIENT_PERMISSIONS) or cannot answer (503): one
@@ -93,10 +95,17 @@ function refuse(error, sentence) {
 	const now = Date.now()
 	if (!(now - (lastToast[sentence] ?? -Infinity) < TOAST_QUIET_MS)) {
 		lastToast[sentence] = now
-		toaster.open({ message: i18n.global.t(sentence), type: 'is-danger', position: 'is-top', duration: 4000 })
+		toaster.open({
+			message: i18n.global.t(sentence),
+			type: 'is-danger',
+			position: 'is-top',
+			duration: 4000,
+		})
 	}
 	const text = i18n.global.t(sentence)
-	const body = error.response.data && typeof error.response.data === 'object' ? error.response.data : {}
+	const body = error.response.data && typeof error.response.data === 'object'
+		? error.response.data
+		: {}
 	error.response.data = { ...body, data: text, message: text }
 }
 
@@ -110,84 +119,36 @@ function explainRefusal(error) {
 	}
 }
 
-instance.interceptors.response.use(
-	(response) => {
-		return response
-	},
-	async (error) => {
-		const originalConfig = error?.config
-		const refresh_token = localStorage.getItem('refresh_token')
-		explainRefusal(error)
-		if (standaloneFiles) {
-			if (error?.response?.status === 401)
-				window.dispatchEvent(new Event(filesSessionExpired))
-			return Promise.reject(error)
-		}
-		if (originalConfig?.url !== '/users/register' && error?.response?.status === 401) {
-			// The refresh itself was refused, or a call was refused again with the token it
-			// was replayed with: no newer token is coming. The refresh used to be parked in
-			// its own queue, so it never ended and `isRefreshing` stayed true until the page
-			// was reloaded; rejected, its catch below gives up and signs the user out.
-			if (originalConfig.url === '/v1/users/refresh' || originalConfig.replayed) {
-				// a token the box hands out and then refuses is a session that cannot go on
-				if (originalConfig.replayed) {
-					logout()
-				}
-				return Promise.reject(error)
-			}
-			// Access Token was expired
-			if (!isRefreshing) {
-				isRefreshing = true
+instance.interceptors.response.use(undefined, async (error) => {
+	explainRefusal(error)
+	const config = error?.config
+	if (error?.response?.status !== 401)
+		throw error
+	if (standaloneFiles) {
+		window.dispatchEvent(new Event(filesSessionExpired))
+		throw error
+	}
+	if (!config || publicRequests.has(config.url))
+		throw error
 
-				instance.post('/v1/users/refresh', {
-					refresh_token,
-				}).then((tokenRes) => {
-					if (tokenRes.data.success == 200) {
-						localStorage.setItem('access_token', tokenRes.data.data.access_token)
-						localStorage.setItem('refresh_token', tokenRes.data.data.refresh_token)
-						localStorage.setItem('expires_at', tokenRes.data.data.expires_at)
+	const access = localStorage.getItem('access_token')
+	if ((config.headers?.Authorization ?? null) !== access)
+		throw error
+	if (config.replayed) {
+		logout()
+		throw error
+	}
 
-						store.commit('SET_ACCESS_TOKEN', tokenRes.data.data.access_token)
-						store.commit('SET_REFRESH_TOKEN', tokenRes.data.data.refresh_token)
-						originalConfig.headers.Authorization = tokenRes.data.data.access_token
-						instance.defaults.headers.Authorization = tokenRes.data.data.access_token
-						isRefreshing = false
-						return tokenRes.data.data.access_token
-					} else {
-						giveUp()
-					}
-				}).then((token) => {
-					requests.forEach(cb => cb(token))
-					requests = []
-				}).catch((error) => {
-					// the box that cannot be reached right now is no reason to sign out: its 503 is told in a toast by the next call
-					giveUp(error?.response?.status !== 503)
-					console.log(error)
-				})
-			}
-			return new Promise((resolve, reject) => {
-				requests.push((token) => {
-					// null means the refresh gave up: fail the call rather than replaying
-					// it unauthenticated, which would 401 again and start the whole dance
-					// a second time.
-					if (!token) {
-						reject(error)
-						return
-					}
+	const token = await refreshOnce(access, localStorage.getItem('refresh_token'))
+	if (!token)
+		throw error
+	// Reuse the caller's content type, body, cancellation and progress hooks.
+	config.headers.Authorization = token
+	config.replayed = true
+	return instance(config)
+})
 
-					// The request keeps its own headers: a text/plain body retried
-					// under the JSON default would be re-encoded as a JSON string.
-					originalConfig.headers.Authorization = token
-					originalConfig.replayed = true
-					resolve(instance(originalConfig))
-				})
-			})
-		}
-		return Promise.reject(error)
-	},
-)
-
-function testVisionNum(prefix) {
+function versionedUrl(prefix) {
 	// default version number is /v1
 	if (prefix.startsWith('http') || /^\/v[2-9]/.test(prefix)) {
 		return prefix
@@ -201,7 +162,7 @@ const CancelToken = axios.CancelToken
 const api = {
 
 	get(url, data, _this) {
-		url = testVisionNum(url)
+		url = versionedUrl(url)
 		if (_this) {
 			return instance.get(url, {
 				params: data,
@@ -217,7 +178,7 @@ const api = {
 	},
 	// Preserve file contents even when they look like JSON, including large numbers and whitespace.
 	getText(url, params) {
-		return instance.get(testVisionNum(url), {
+		return instance.get(versionedUrl(url), {
 			params,
 			responseType: 'text',
 			transformResponse: [
@@ -238,19 +199,19 @@ const api = {
 		})
 	},
 	post(url, data, config) {
-		url = testVisionNum(url)
+		url = versionedUrl(url)
 		return instance.post(url, data, config)
 	},
 	put(url, data, config) {
-		url = testVisionNum(url)
+		url = versionedUrl(url)
 		return instance.put(url, data, config)
 	},
 	delete(url, data) {
-		url = testVisionNum(url)
+		url = versionedUrl(url)
 		return instance.delete(url, { data })
 	},
 	patch(url, data) {
-		url = testVisionNum(url)
+		url = versionedUrl(url)
 		return instance.patch(url, data)
 	},
 }

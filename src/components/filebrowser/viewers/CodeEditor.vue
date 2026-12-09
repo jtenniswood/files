@@ -84,6 +84,7 @@ export default {
 			isSaving: false,
 			lineSeparator: '\n',
 			fileReadFailed: false,
+			fileVersion: null,
 			showSource: false,
 			isChange: false,
 		}
@@ -123,6 +124,7 @@ export default {
 			this.$api.file.download(this.item.path).then((res) => {
 				if (!this.$refs.cmEditor)
 					return
+				this.fileVersion = res.headers?.['x-files-version']
 				const source = res.data
 				this.lineSeparator = source.includes('\r\n')
 					? '\r\n'
@@ -149,7 +151,9 @@ export default {
 			this.isSaving = true
 			try {
 				const content = snapshot.replaceAll('\n', this.lineSeparator)
-				const { data } = await this.$api.file.update(this.item.path, content)
+				const { data, headers } = this.fileVersion
+					? await this.$api.file.update(this.item.path, content, this.fileVersion)
+					: await this.$api.file.update(this.item.path, content)
 				if (Number(data.success) !== 200) {
 					this.$buefy.toast.open({
 						message: escape(data.message),
@@ -157,6 +161,7 @@ export default {
 					})
 					return
 				}
+				this.fileVersion = headers?.['x-files-version']
 				// Edits made while the request was in flight still need a save.
 				this.isChange = this.code !== snapshot
 				if (this.isChange)

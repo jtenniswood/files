@@ -4,14 +4,40 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The 401 interceptor keeps its state in the module (one refresh at a time, the
 // calls that wait for it): each test loads service.js anew, with a fake adapter
 // that sees the requests as XHR would.
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }))
-vi.mock('@/router', () => ({ default: { replace } }))
-vi.mock('@/store', () => ({ default: { commit() {} } }))
+const { replace } = vi.hoisted(() => ({
+	replace: vi.fn(),
+}))
+vi.mock('@/router', () => ({
+	default: { replace },
+}))
+vi.mock('@/store', () => ({
+	default: {
+		commit() {},
+	},
+}))
 
-const answer = (config, data) => Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config })
+function answer(config, data) {
+	return Promise.resolve({
+		data,
+		status: 200,
+		statusText: 'OK',
+		headers: {},
+		config,
+	})
+}
 const fine = config => answer(config, 'ok')
-const refused = config => Promise.reject(Object.assign(new Error('401'), { config, response: { status: 401, data: '{}', config } }))
-const newToken = config => answer(config, { success: 200, data: { access_token: 'new', refresh_token: 'r1', expires_at: 1 } })
+function refused(config) {
+	return Promise.reject(Object.assign(new Error('401'), {
+		config,
+		response: { status: 401, data: '{}', config },
+	}))
+}
+function newToken(config) {
+	return answer(config, {
+		success: 200,
+		data: { access_token: 'new', refresh_token: 'r1', expires_at: 1 },
+	})
+}
 
 let instance
 let adapter
@@ -21,7 +47,7 @@ let adapter
 function outcome(call) {
 	return Promise.race([
 		call.then(() => 'answered', () => 'failed'),
-		new Promise(resolve => setTimeout(() => resolve('left waiting'), 100)),
+		new Promise(resolve => setTimeout(resolve, 100, 'left waiting')),
 	])
 }
 
@@ -82,11 +108,61 @@ describe('several calls waiting for a refresh that is refused', () => {
 			? new Promise((resolve, reject) => held.push(() => refused(config).catch(reject)))
 			: refused(config))
 
-		const calls = [instance.get('/v1/a'), instance.get('/v1/b'), instance.get('/v1/c')].map(outcome)
+		const calls = [
+			instance.get('/v1/a'),
+			instance.get('/v1/b'),
+			instance.get('/v1/c'),
+		].map(outcome)
 		await vi.waitFor(() => expect(held).toHaveLength(1)) // one refresh for the three
 		held[0]()
 
 		expect(await Promise.all(calls)).toEqual(['failed', 'failed', 'failed'])
 		expect(urls().filter(url => url === '/v1/users/refresh')).toHaveLength(1)
 	})
+})
+
+it('shares one successful refresh and never puts a credential on later signed-out requests', async () => {
+	const gate = Promise.withResolvers()
+	adapter.mockImplementation((config) => {
+		if (config.url === '/v1/users/refresh')
+			return gate.promise.then(() => newToken(config))
+		return config.replayed
+			? fine(config)
+			: refused(config)
+	})
+	const calls = ['/a', '/b', '/c'].map(url => instance.get(url))
+	await vi.waitFor(() => expect(urls()).toContain('/v1/users/refresh'))
+	gate.resolve()
+	const replies = await Promise.all(calls)
+	expect(urls().filter(url => url === '/v1/users/refresh')).toHaveLength(1)
+	expect(replies.every(reply => reply.config.headers.Authorization === 'new')).toBe(true)
+	localStorage.clear()
+	adapter.mockImplementation(fine)
+	const signedOut = await instance.get('/v1/users/status')
+	expect(signedOut.config.headers.Authorization).toBeUndefined()
+})
+
+it.each(['success', 'refusal'])('ignores a late refresh %s after switching accounts', async (result) => {
+	const gate = Promise.withResolvers()
+	adapter.mockImplementationOnce(refused).mockImplementationOnce(config =>
+		gate.promise.then(() => result === 'success'
+			? newToken(config)
+			: refused(config)))
+	const request = instance.get('/v1/a')
+	await vi.waitFor(() => expect(urls()).toContain('/v1/users/refresh'))
+	localStorage.setItem('access_token', 'other')
+	localStorage.setItem('refresh_token', 'other-refresh')
+	gate.resolve()
+	await expect(request).rejects.toThrow('401')
+	expect(localStorage.getItem('access_token')).toBe('other')
+	expect(localStorage.getItem('refresh_token')).toBe('other-refresh')
+	expect(urls()).toEqual(['/v1/a', '/v1/users/refresh'])
+	expect(replace).not.toHaveBeenCalled()
+})
+
+it.each(['/v1/users/login', '/v1/users/register'])('leaves refused credentials to the form at %s', async (path) => {
+	adapter.mockImplementationOnce(refused)
+	await expect(instance.post(path, {})).rejects.toThrow('401')
+	expect(urls()).toEqual([path])
+	expect(replace).not.toHaveBeenCalled()
 })

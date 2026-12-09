@@ -19,11 +19,13 @@ vi.mock('dompurify', () => ({
 }))
 
 function replaceText(view, text) {
-	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+	view.dispatch({
+		changes: { from: 0, to: view.state.doc.length, insert: text },
+	})
 }
 
-function setup(text = 'metisro', name = 'sample.ass') {
-	const download = vi.fn(async () => ({ data: await text }))
+function setup(text = 'metisro', name = 'sample.ass', headers) {
+	const download = vi.fn(async () => ({ data: await text, headers }))
 	const update = vi.fn().mockResolvedValue({
 		data: { success: 200 },
 	})
@@ -50,6 +52,26 @@ function setup(text = 'metisro', name = 'sample.ass') {
 }
 
 describe('codeEditor', () => {
+	it('keeps a conflicting edit open and sends the updated revision on later saves', async () => {
+		const { wrapper, editor, update } = setup('original', 'note.txt', { 'x-files-version': 'first' })
+		await flushPromises()
+		update.mockResolvedValueOnce({
+			data: { success: 200 },
+			headers: { 'x-files-version': 'next' },
+		})
+		replaceText(editor(), 'saved')
+		await wrapper.vm.saveFile()
+		expect(update).toHaveBeenCalledWith('/DATA/test/note.txt', 'saved', 'first')
+		replaceText(editor(), 'my edits')
+		update.mockRejectedValueOnce(new Error('This file changed'))
+		await wrapper.vm.saveFile(true)
+		expect(update).toHaveBeenLastCalledWith('/DATA/test/note.txt', 'my edits', 'next')
+		expect(wrapper.vm.isChange).toBe(true)
+		expect(wrapper.emitted('close')).toBeUndefined()
+		expect(editor().state.doc.toString()).toBe('my edits')
+		wrapper.unmount()
+	})
+
 	it('shows the text of the file it opened', async () => {
 		const { editor } = setup('metisro')
 		await flushPromises()

@@ -106,6 +106,7 @@
 
 <script>
 import has from 'lodash/has'
+import { hasPasteData, operate, pinItem } from '../fileOperations'
 import ShareAccessModal from '../shared/ShareAccessModal.vue'
 import { mixin } from '@/mixins/mixin'
 
@@ -123,11 +124,11 @@ export default {
 			ani: 'fade1',
 			item: {},
 			items: [],
-			hasPasteData: this.$store.state.operateObject != null,
 		}
 	},
 
 	computed: {
+		hasPasteData,
 		close() {
 			return this.item == undefined
 		},
@@ -154,13 +155,7 @@ export default {
 		},
 	},
 	watch: {
-		'$store.state.operateObject': {
-			handler(val) {
-				this.hasPasteData = (val != null)
-			},
-			deep: true,
-		},
-		showDetial(val) {
+		showDetail(val) {
 			if (!val) {
 				this.assignBtn()
 			}
@@ -170,6 +165,7 @@ export default {
 		this.assignBtn()
 	},
 	methods: {
+		operate,
 		open(event, item) {
 			const bounced = event.target.closest('.dropdown-menu')
 			if (!bounced) {
@@ -271,11 +267,7 @@ export default {
 		// the sidebar's TreeList watches the store and refreshes the sidebar entries
 		toggleStar() {
 			this.$refs.dropDown.toggle()
-			const starred = this.$store.state.shortcutData || []
-			const next = this.isStarred
-				? starred.filter(s => s.path !== this.item.path)
-				: [...starred, { name: this.item.name, path: this.item.path, type: this.item.is_dir ? 'folder' : 'file' }]
-			this.$store.dispatch('SET_SHORTCUT_DATA', next)
+			return pinItem(this, this.item, !this.isStarred)
 		},
 
 	},

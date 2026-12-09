@@ -1,7 +1,16 @@
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
+# CI runs the same locked dependency tree as the production build.
+FROM dependencies AS tests
+COPY . .
+RUN corepack pnpm build
+RUN install -d -o node -g node node_modules/.vite node_modules/.vite-temp
+USER node
+CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3"]
+
+FROM dependencies AS build
 COPY babel.config.js jsconfig.json vue.config.js ./
 COPY src ./src
 COPY standalone/assets.mjs standalone/build.mjs standalone/index.html ./standalone/
@@ -12,7 +21,7 @@ FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production FILES_HOST=0.0.0.0 FILES_PORT=8080 FILES_DIRECTORY=/data FILES_MOUNT_POINTS=[]
 COPY --from=build /app/build/file-browser ./build/file-browser
-COPY standalone/assets.mjs standalone/server.mjs standalone/storage.mjs standalone/accounts.mjs standalone/totp.mjs standalone/samba.mjs ./standalone/
+COPY standalone/assets.mjs standalone/server.mjs standalone/storage.mjs standalone/state.mjs standalone/accounts.mjs standalone/totp.mjs standalone/samba.mjs ./standalone/
 COPY src/assets/img/filebrowser/folder-icons.json ./src/assets/img/filebrowser/
 COPY LICENSE NOTICE ./
 COPY --from=build --chown=node:node /data /data

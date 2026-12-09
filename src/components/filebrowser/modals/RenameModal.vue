@@ -16,10 +16,7 @@
 						<img :class="iconType(item)" :src="getIconFile(item)" alt="folder">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errorType" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input ref="rinput" v-model="fileName" @keyup.enter="saveNewName"
-						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
-				</b-field>
+				<file-name-input v-model="fileName" :disabled="isSubmitting" :errors="errors" class="mb-3" @submit="submitName" />
 			</div>
 
 		</section>
@@ -28,7 +25,7 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :label="$t('Submit')" expaned rounded type="is-primary" @click="saveNewName" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')" rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -38,47 +35,27 @@
 <script>
 import path from 'path'
 import { mixin } from '@/mixins/mixin'
+import FileNameInput from './FileNameInput.vue'
+import { nameForm } from './nameForm'
 
 export default {
-	mixins: [mixin],
+	components: { FileNameInput },
+	mixins: [mixin, nameForm],
 	props: {
 		item: Object,
 	},
 	data() {
 		return {
 			fileName: this.item.name,
-			errorType: 'is-success',
-			errors: '',
 		}
 	},
-	mounted() {
-		this.$nextTick(() => {
-			this.$refs.rinput.getElement().select()
-		})
-	},
-
 	methods: {
-		saveNewName() {
-			const newPath = path.join(this.$store.state.currentPath, this.fileName)
-			if (this.item.name === this.fileName) {
-				this.$emit('close')
-				return false
+		nameRequest(name) {
+			return {
+				request: this.$api.file.rename(this.item.path, path.join(path.dirname(this.item.path), name)),
 			}
-			this.$api.file.rename(this.item.path, newPath).then((res) => {
-				if (res.data.success == 200) {
-					this.$emit('reload')
-					this.$emit('close')
-				} else {
-					this.errorType = 'is-danger'
-					this.errors = res.data.message
-				}
-			}).catch((error) => {
-				this.errorType = 'is-danger'
-				this.errors = error.response?.data?.message || error.message
-			})
 		},
 	},
-
 }
 </script>
 

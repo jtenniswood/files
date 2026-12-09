@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { createHash } from 'node:crypto'
 import { constants, createWriteStream } from 'node:fs'
 import { access, chmod, cp, link, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -6,6 +7,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { createChangeQueue, readState, writeState } from './state.mjs'
 
 const require = createRequire(import.meta.url)
 const folderIconLabels = require('../src/assets/img/filebrowser/folder-icons.json')
@@ -31,6 +33,10 @@ async function withPermissionMessage(operation, action, guidance) {
 			throw new RequestError(403, `Files could not ${action()}. ${guidance}`)
 		throw error
 	}
+}
+
+function validShortcuts(items) {
+	return Array.isArray(items) && items.every(item => typeof item?.name === 'string' && typeof item.path === 'string')
 }
 
 function invalidPart(part) {
@@ -87,6 +93,18 @@ function fileDescription(path, stat) {
 	}
 }
 
+// Check the same file identity and revision on read and save, without
+// exposing host paths or reading the entire document twice. Renaming the
+// staged file into place changes ctime, so it is deliberately excluded.
+export function fileVersion({ dev, ino, birthtimeMs, mtimeMs, size }) {
+	return createHash('sha256').update([dev, ino, birthtimeMs, mtimeMs, size].join(':')).digest('hex')
+}
+
+function checkVersion(stat, expected) {
+	if (expected !== undefined && expected !== fileVersion(stat))
+		throw new RequestError(409, 'This file changed since you opened it. Copy your edits before reopening the file.')
+}
+
 // A folder keeps its identity when renamed or moved.
 function folderIdentity({ dev, ino, birthtimeMs }) {
 	return `${dev}:${ino}:${birthtimeMs}`
@@ -141,10 +159,11 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			await rm(join(state, name), { recursive: true, force: true })
 	}
 
+	const activeStages = new Set()
 	const folderIconsFile = join(state, 'folder-icons.json')
-	let folderIcons = await optionalStat(folderIconsFile)
-		? JSON.parse(await readFile(folderIconsFile, 'utf8'))
-		: {}
+	let folderIcons = await readState(folderIconsFile, { missing: {}, label: 'folder icons' })
+	if (!folderIcons || typeof folderIcons !== 'object' || Array.isArray(folderIcons))
+		throw new Error('Invalid Files folder icons file.')
 
 	function folderIcon(stat) {
 		return stat.isDirectory()
@@ -160,6 +179,8 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		let stat
 		for (const [index, part] of parts.entries()) {
 			target = join(target, part)
+			if (activeStages.has(target))
+				throw new RequestError(409, 'A file operation is in progress.')
 			stat = await optionalStat(target)
 			if (!stat && (requireEntry || index < parts.length - 1))
 				throw new RequestError(404, 'The file or folder was not found.')
@@ -178,7 +199,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 
 	async function describeChild(target, path, name) {
 		// locate() has already validated the parent. Only the new component needs checking.
-		if (invalidPart(name) || (target === root && name.toLowerCase() === stateName))
+		if (invalidPart(name) || (target === root && name.toLowerCase() === stateName) || activeStages.has(join(target, name)))
 			return
 		let child
 		try {
@@ -246,27 +267,58 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		return target
 	}
 
-	let pending = Promise.resolve()
-	function change(operation) {
-		const result = pending.then(operation)
-		pending = result.catch(() => {})
-		return result
-	}
+	const change = createChangeQueue()
 
-	async function staged(operation, prefix = join(state, 'temp-')) {
+	// Keep uploads private until the entire request is received. Files that
+	// need a final rename must be staged on the destination mount.
+	async function staged(operation, destination) {
+		const prefix = destination
+			? join(dirname(destination), '.files-temp-')
+			: join(state, 'temp-')
 		const directory = await mkdtemp(prefix)
+		activeStages.add(directory)
 		try {
 			return await operation(join(directory, 'data'))
 		} finally {
-			await rm(directory, { recursive: true, force: true })
+			try {
+				await rm(directory, { recursive: true, force: true })
+			} finally {
+				activeStages.delete(directory)
+			}
 		}
 	}
 
-	async function saveFolderIcons(updated) {
+	async function publishUpload(temporary, destination) {
+		try {
+			await link(temporary, destination)
+		} catch (error) {
+			if (error.code !== 'EXDEV')
+				throw error
+			// link cannot cross mounts. Keep its no-overwrite guarantee when
+			// publishing the complete local copy, even if a host file appeared.
+			await staged(async (local) => {
+				await cp(temporary, local, { force: false, errorOnExist: true })
+				await link(local, destination)
+			}, destination)
+		}
+	}
+
+	async function copyEntry(source, destination, preserveTimestamps = false) {
 		await staged(async (temporary) => {
-			await writeFile(temporary, JSON.stringify(updated), { mode: 0o600 })
-			await rename(temporary, folderIconsFile)
-		})
+			await cp(source, temporary, {
+				recursive: true,
+				force: false,
+				errorOnExist: true,
+				preserveTimestamps,
+			})
+			if (await optionalStat(destination))
+				throw new RequestError(409, 'A file or folder already has that name.')
+			await rename(temporary, destination)
+		}, destination)
+	}
+
+	async function saveFolderIcons(updated) {
+		await writeState(folderIconsFile, updated)
 		folderIcons = updated
 	}
 
@@ -307,7 +359,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 					else if (!entry.stat.isDirectory())
 						throw new RequestError(409, 'A file already has the name of an upload folder.')
 				}
-				await link(temporary, await newEntry(`${rootPath}/${parts.join('/')}`))
+				await publishUpload(temporary, await newEntry(`${rootPath}/${parts.join('/')}`))
 			})
 		})
 	}
@@ -340,18 +392,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			if (folderIcons[identity])
 				icons.set(relative(target, path), identity)
 		})
-		// Stage on the destination filesystem so the final rename publishes the complete copy.
-		await staged(async (temporary) => {
-			await cp(target, temporary, {
-				recursive: true,
-				force: false,
-				errorOnExist: true,
-				preserveTimestamps: true,
-			})
-			if (await optionalStat(newPath))
-				throw new RequestError(409, 'A file or folder already has that name.')
-			await rename(temporary, newPath)
-		}, join(dirname(newPath), '.files-move-'))
+		await copyEntry(target, newPath, true)
 		if (icons.size) {
 			const updated = { ...folderIcons }
 			for (const [path, identity] of icons) {
@@ -388,16 +429,16 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			}
 			await checkMounts(sources)
 		}
-		for (const { target, newPath } of entries) {
-			if (type === 'move') {
-				await moveEntry(target, newPath)
-			} else {
+		// Reject unsupported contents before copying any earlier selection.
+		if (type === 'copy') {
+			for (const { target } of entries)
 				await inspectTree(target)
-				await staged(async (temporary) => {
-					await cp(target, temporary, { recursive: true, force: false, errorOnExist: true })
-					await rename(temporary, newPath)
-				})
-			}
+		}
+		for (const { target, newPath } of entries) {
+			if (type === 'move')
+				await moveEntry(target, newPath)
+			else
+				await copyEntry(target, newPath)
 		}
 	}
 
@@ -463,19 +504,25 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			const destination = await newEntry(newPath)
 			if (dirname(target) !== dirname(destination))
 				throw new RequestError(400, 'A rename must stay in the same folder.')
+			await checkMounts([oldPath])
 			await rename(target, destination)
 		}),
-		update: (path, content) => change(async () => {
+		update: (path, content, version) => change(async () => {
 			if (typeof content !== 'string')
 				throw new RequestError(400, 'The file content must be text.')
 			const { target, stat } = await locate(path, { allowRoot: false })
 			if (!stat.isFile())
 				throw new RequestError(400, 'Choose a regular file.')
-			await staged(async (temporary) => {
-				await writeFile(temporary, content, { mode: stat.mode & 0o777 })
+			checkVersion(stat, version)
+			return staged(async (temporary) => {
+				await writeFile(temporary, content, { mode: stat.mode & 0o777, flag: 'wx', flush: true })
 				await chmod(temporary, stat.mode & 0o777)
+				const next = fileVersion(await lstat(temporary))
+				// A separate host program can also write during staging.
+				checkVersion(await lstat(target), fileVersion(stat))
 				await rename(temporary, target)
-			})
+				return next
+			}, target)
 		}),
 		batchTask: task => change(() => withPermissionMessage(
 			() => batchTask(task),
@@ -485,16 +532,16 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 				: 'Check that the Files service account can read the source and write to the destination folder on the server.',
 		)),
 		remove: paths => change(() => remove(paths)),
-		shortcuts: async () => (await optionalStat(shortcutFile))
-			? JSON.parse(await readFile(shortcutFile, 'utf8'))
-			: [],
+		shortcuts: async () => {
+			const items = await readState(shortcutFile, { missing: [], label: 'shortcuts' })
+			if (!validShortcuts(items))
+				throw new RequestError(500, 'Files could not read starred items. Check shortcuts.json in .files-state.')
+			return items
+		},
 		setShortcuts: items => change(async () => {
-			if (!Array.isArray(items) || items.some(item => !item || typeof item.name !== 'string' || typeof item.path !== 'string'))
+			if (!validShortcuts(items))
 				throw new RequestError(400, 'Invalid starred files.')
-			await staged(async (temporary) => {
-				await writeFile(temporary, JSON.stringify(items))
-				await rename(temporary, shortcutFile)
-			})
+			await writeState(shortcutFile, items)
 			return items
 		}),
 	}

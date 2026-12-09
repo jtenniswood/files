@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import messages from '@/assets/lang'
+import { savedLanguage } from '@/browserPreferences'
 
 // legacy: true keeps $t / $i18n injected on every component, so none of the
 // 710 call sites change. silentFallbackWarn is new and necessary: 86 keys
@@ -9,7 +10,7 @@ import messages from '@/assets/lang'
 // dialog's checkbox that way) — do not "fix" those by escaping them.
 export default createI18n({
 	legacy: true,
-	locale: (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) || 'en_us',
+	locale: savedLanguage() || 'en_us',
 	fallbackLocale: 'en_us',
 	silentTranslationWarn: true,
 	silentFallbackWarn: true,

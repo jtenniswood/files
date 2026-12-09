@@ -274,6 +274,7 @@ import { defineAsyncComponent } from 'vue'
 import dropRight from 'lodash/dropRight'
 import escape from 'lodash/escape'
 
+import { deleteItem, hasPasteData, operate, transferFiles } from './fileOperations'
 import { parentOf } from './sidebar/starred.js'
 import TreeList from './sidebar/TreeList.vue'
 import MountList from './sidebar/MountList.vue'
@@ -405,7 +406,6 @@ export default {
 			file: null,
 			timeout: null,
 			uploadPercentage: 0,
-			hasPasteData: this.$store.state.operateObject != null,
 			uploaderInstance: {},
 			selectState: 'none',
 			isSelectAll: false,
@@ -464,6 +464,7 @@ export default {
 	},
 
 	computed: {
+		hasPasteData,
 		// an account given folders, not the owner: Files shows its folders only
 		isAccount() {
 			return this.accountFolders !== null
@@ -510,12 +511,6 @@ export default {
 		'$store.state.access_token': {
 			handler(val) {
 				this.options.headers.Authorization = val
-			},
-			deep: true,
-		},
-		'$store.state.operateObject': {
-			handler(val) {
-				this.hasPasteData = val != null
 			},
 			deep: true,
 		},
@@ -569,6 +564,10 @@ export default {
 	},
 
 	methods: {
+		operate,
+		deleteItem,
+		transferFiles,
+
 		async signOut() {
 			this.isSigningOut = true
 			try {
@@ -629,6 +628,7 @@ export default {
 			this.folderRequest++
 			this.removeShortcuts()
 			clearTimeout(this.timeout)
+			clearTimeout(this.diskReloadTimer)
 			for (const name of [
 				'fileAdded',
 				'dragover',
@@ -860,7 +860,7 @@ export default {
 		},
 
 		canDragFile(item) {
-			return this.$standaloneFiles && !this.isLoading && !this.isMovingFiles && this.canChangeHere
+			return this.$standaloneFiles && !this.isLoading && !this.isMovingFiles && !this.isPasting && this.canChangeHere
 				&& item.write !== false && !this.mountPoints.includes(item.path)
 		},
 
@@ -912,55 +912,17 @@ export default {
 			event.stopPropagation()
 			const item = this.draggedFiles.map(file => ({ from: file.path }))
 			this.clearFileDrag()
-			this.isMovingFiles = true
-			try {
-				const { data } = await this.$api.batch.task({ type: 'move', to: target.path, item, style: 'skip' })
-				if (data.success !== 200)
-					throw new Error(data.message)
-			} catch (error) {
-				this.$buefy.toast.open({ message: escape(error.response?.data?.message || error.message), type: 'is-danger' })
-			} finally {
-				this.isMovingFiles = false
-				this.reload()
-			}
+			await this.transferFiles({ type: 'move', to: target.path, item, style: 'skip' })
 		},
 
-		/**
-		 * @description: Paste Files
-		 * @return {*}
-		 */
 		paste(style = 'overwrite') {
-			if (this.$store.state.operateObject == null)
-				return false
-			this.isPasting = true
-			const operateObject = this.$store.state.operateObject
-			operateObject.to = this.$store.state.currentPath
-			operateObject.style = style
-
-			this.$api.batch.task(operateObject).then((res) => {
-				this.isPasting = false
-				if (res.data.success == 200) {
-					this.$store.commit('SET_OPERATE_OBJECT', null)
-					if (this.$standaloneFiles)
-						this.reload()
-				} else {
-					this.$buefy.toast.open({
-						message: escape(res.data.message),
-						type: 'is-danger',
-					})
-				}
-			}).catch((error) => {
-				this.isPasting = false
-				if (this.$standaloneFiles)
-					this.reload()
-				this.$buefy.toast.open({ message: escape(error.response?.data?.message || error.message), type: 'is-danger' })
-			})
+			const clipboard = this.$store.state.operateObject
+			if (!clipboard || !this.canChangeHere || this.isLoading)
+				return
+			// A new copy or cut may replace the clipboard while this is running.
+			return this.transferFiles({ ...clipboard, to: this.currentPath, style }, clipboard)
 		},
 
-		/**
-		 * @description: Hide Context Menu
-		 * @return {*}
-		 */
 		hideContextMenu() {
 			if (this.$refs.moreBtn) {
 				this.$refs.moreBtn.isActive = false
@@ -1076,72 +1038,24 @@ export default {
 			}
 		},
 
-		/**
-		 * @description: Show New Folder Modal
-		 * @return {*}
-		 */
 		showNewFolderModal() {
-			this.isModalOpen = true
-			this.$buefy.modal.open({
-				component: NewFolderModal,
-				hasModalCard: true,
-				customClass: 'file-modal',
-				trapFocus: true,
-				canCancel: [''],
-				scroll: 'keep',
-				animation: 'zoom-in',
-				props: {
-					currentPath: this.currentPath,
-					rootPath: this.rootPath,
-				},
-				events: {
-					reload: () => {
-						this.reload()
-					},
-					close: () => {
-						this.isModalOpen = false
-					},
-				},
-			})
+			this.openNameDialog(NewFolderModal, { currentPath: this.currentPath, rootPath: this.rootPath })
 		},
 
-		/**
-		 * @description: Show New File Modal
-		 * @return {*}
-		 */
 		showNewFileModal() {
-			this.isModalOpen = true
-			this.$buefy.modal.open({
-				component: NewFileModal,
-				hasModalCard: true,
-				customClass: 'file-modal',
-				trapFocus: true,
-				canCancel: [''],
-				scroll: 'keep',
-				animation: 'zoom-in',
-				props: {
-					currentPath: this.currentPath,
-				},
-				events: {
-					reload: () => {
-						this.reload()
-					},
-					close: () => {
-						this.isModalOpen = false
-					},
-				},
-			})
+			this.openNameDialog(NewFileModal, { currentPath: this.currentPath })
 		},
 
-		/**
-		 * @description: Show Rename Modal
-		 * @param {object} item
-		 * @return {*}
-		 */
 		showRenameModal(item) {
+			this.openNameDialog(RenameModal, { item })
+		},
+
+		openNameDialog(component, props) {
+			const path = this.currentPath
 			this.isModalOpen = true
 			this.$buefy.modal.open({
-				component: RenameModal,
+				component,
+				props,
 				hasModalCard: true,
 				customClass: 'file-modal',
 				trapFocus: true,
@@ -1150,14 +1064,12 @@ export default {
 				animation: 'zoom-in',
 				events: {
 					reload: () => {
-						this.reload()
+						if (!this.isUnmounted && this.currentPath === path)
+							this.reload()
 					},
 					close: () => {
 						this.isModalOpen = false
 					},
-				},
-				props: {
-					item,
 				},
 			})
 		},
@@ -1386,13 +1298,14 @@ export default {
 	},
 	sockets: {
 		'casaos:file:operate': function (res) {
-			const file_operate = JSON.parse(res.Properties.file_operate)
-			const taskList = file_operate.data
-			taskList.forEach((task) => {
-				if (task.finished && task.to === this.currentPath) {
-					this.reload()
-				}
-			})
+			let tasks
+			try {
+				tasks = JSON.parse(res?.Properties?.file_operate)?.data
+			} catch {
+				return
+			}
+			if (Array.isArray(tasks) && tasks.some(task => task?.finished && task.to === this.currentPath))
+				this.reload()
 		},
 		'casaos:system:utilization': function () {
 			// USB
@@ -1403,8 +1316,9 @@ export default {
 			this.reload()
 		},
 		'local-storage:disk:added': function () {
-			setTimeout(() => {
-				if (this.currentPath == this.rootPath) {
+			clearTimeout(this.diskReloadTimer)
+			this.diskReloadTimer = setTimeout(() => {
+				if (!this.isUnmounted && this.currentPath === this.rootPath) {
 					this.reload()
 				}
 			}, 500)

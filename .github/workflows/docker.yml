@@ -18,6 +18,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the dashboard and run the full regression suite
+        run: |
+          docker build --target tests --tag file-browser:tests .
+          docker run --rm --init file-browser:tests
       - name: Build the container
         run: docker build --tag file-browser:test .
       - name: Check direct sign-in and file access with Docker Compose
@@ -28,6 +32,15 @@ jobs:
           FILES_DIRECTORY=$(mktemp -d)
           export FILES_DIRECTORY
           work=$(mktemp -d)
+          # Exercise a separate Linux filesystem, including the real EXDEV path.
+          mkdir "$FILES_DIRECTORY/Drive"
+          export COMPOSE_FILE="compose.yaml:$work/drive.yaml"
+          cat > "$work/drive.yaml" <<EOF
+          services:
+            files:
+              tmpfs:
+                - /data/Drive:uid=$FILES_UID,gid=$FILES_GID,mode=0750
+          EOF
           trap 'docker compose down; rm -rf "$FILES_DIRECTORY" "$work"' EXIT
           docker compose up -d --pull never --wait --wait-timeout 45
           url="http://$FILES_BIND_ADDRESS:$FILES_PUBLISH_PORT"
@@ -47,6 +60,19 @@ jobs:
           curl -fsS --cookie "$work/cookies" --header "Origin: $url" --header 'Content-Type: application/json' \
             --data '{"path":"/DATA/smoke"}' "$url/v1/folder"
           curl -fsS --cookie "$work/cookies" "$url/v1/folder?path=/DATA" | jq -e '.data.content[] | select(.name == "smoke")'
+
+          upload="$url/v2/casaos/file/upload?path=/DATA/Drive&relativePath=notes.txt&totalChunks=1&chunkNumber=1"
+          curl -fsS --cookie "$work/cookies" --data-binary 'initial' "$upload"
+          test "$(curl -sS --cookie "$work/cookies" -o /dev/null -w '%{http_code}' --data-binary 'duplicate' "$upload")" = 409
+          test "$(curl -fsS --cookie "$work/cookies" "$url/v1/file?path=/DATA/Drive/notes.txt")" = initial
+          curl -fsS --cookie "$work/cookies" -X PUT --header 'Content-Type: application/json' \
+            --data '{"path":"/DATA/Drive/notes.txt","content":"edited"}' "$url/v1/file"
+          curl -fsS --cookie "$work/cookies" --header 'Content-Type: application/json' \
+            --data '{"type":"copy","to":"/DATA/Drive","item":[{"from":"/DATA/smoke"}]}' "$url/v1/batch/task"
+          curl -fsS --cookie "$work/cookies" --header 'Content-Type: application/json' \
+            --data '{"type":"move","to":"/DATA/smoke","item":[{"from":"/DATA/Drive/notes.txt"}]}' "$url/v1/batch/task"
+          test "$(cat "$FILES_DIRECTORY/smoke/notes.txt")" = edited
+          curl -fsS --cookie "$work/cookies" "$url/v1/folder?path=/DATA/Drive" | jq -e '[.data.content[].name] == ["smoke"]'
 
   publish:
     name: Publish to GitHub Container Registry

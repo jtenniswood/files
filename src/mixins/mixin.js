@@ -1,6 +1,6 @@
-import escape from 'lodash/escape'
 import union from 'lodash/union'
 import qs from 'qs'
+import { savedLanguage, savePreference } from '@/browserPreferences'
 import { formatFileDate, renderSize } from './file_utils'
 import { automaticFolderIcon } from '@/components/filebrowser/automaticFolderIcon'
 import { customFolderIcon } from '@/components/filebrowser/folderIcons'
@@ -87,7 +87,7 @@ export const mixin = {
 		//
 		setLang(lang) {
 			this.$store.commit('SET_LANGUAGE', lang)
-			localStorage.setItem('lang', lang)
+			savePreference('lang', lang)
 			this.$i18n.locale = lang
 		},
 
@@ -214,114 +214,6 @@ export const mixin = {
 			}
 			this.$refs.ctxMenu.open(e, item)
 		},
-		/**
-		 * @description: Copy Or Cut File
-		 * @param {string} type
-		 * @param {Object,Array} items
-		 * @return {void}
-		 */
-		operate(type, items) {
-			const operateObject = {
-				type,
-			}
-			if (items.constructor === Object) {
-				operateObject.item = [
-					{
-						from: items.path,
-
-					},
-				]
-			} else if (items.constructor === Array) {
-				operateObject.item = items.map((o) => {
-					return {
-						from: o.path,
-					}
-				})
-			}
-			this.$store.commit('SET_OPERATE_OBJECT', operateObject)
-			if (this.$refs.dropDown !== undefined) {
-				this.$refs.dropDown.toggle()
-			}
-		},
-
-		/**
-		 * @description: Permanently delete the selected files or folders
-		 * @param {Object,Array} items
-		 * @return {void}
-		 */
-		deleteItem(items) {
-			const deleteShare = async (shareId) => {
-				try {
-					await this.$api.samba.deleteShare(shareId)
-				} catch (e) {
-					console.log(`${e} in delete shortcut`)
-				}
-			}
-
-			const deleteShortcut = async (item) => {
-				try {
-					await deleteShare(item.extensions.share.id)
-				} catch (e) {
-					console.log(`${e} in delete shortcut`)
-				}
-			}
-
-			const reload = () => {
-				if (this.$refs.dropDown !== undefined) {
-					this.$refs.dropDown.isActive = false
-					this.$emit('reload')
-				}
-				if (typeof this.reload === 'function') {
-					this.reload()
-				}
-			}
-
-			// the paths are gone from where they were: their shortcuts go, and the list is read again
-			const removed = async (paths) => {
-				const shortcuts = this.$store.state.shortcutData
-				const remaining = shortcuts.filter((item) => {
-					if (paths.includes(item.path)) {
-						deleteShortcut(item)
-						return false
-					}
-					return item.type === 'file' || !paths.some(path => item.path.startsWith(`${path}/`))
-				})
-				if (remaining.length !== shortcuts.length)
-					await this.$store.dispatch('SET_SHORTCUT_DATA', remaining)
-				reload()
-			}
-
-			const deleteItems = async (paths) => {
-				try {
-					const res = await this.$api.batch.delete(JSON.stringify(paths))
-					if (res.data.success === 200) {
-						await removed(paths)
-					} else {
-						this.$buefy.toast.open({
-							message: escape(res.data.message),
-							type: 'is-danger',
-						})
-					}
-				} catch (e) {
-					const data = e?.response?.data
-					if (data?.message) {
-						this.$buefy.toast.open({ message: escape(data.message), type: 'is-danger' })
-					}
-					reload()
-					console.log(`${e} in deleteItem`)
-				}
-			}
-
-			let paths = []
-			if (items.constructor === Object) {
-				paths = [items.path]
-			} else if (items.constructor === Array) {
-				paths = items.map(o => o.path)
-			}
-
-			deleteItems(paths)
-		},
-
 		toFahrenheit(value) {
 			return (32 + value * 1.8).toFixed(1)
 		},
@@ -350,7 +242,7 @@ export const mixin = {
 		},
 
 		dateFmt(value) {
-			return formatFileDate(value, window.localStorage.getItem('lang') || navigator.language || 'en')
+			return formatFileDate(value, savedLanguage() || navigator.language || 'en')
 		},
 		coverType(item) {
 			return item.is_dir ? 'folder-cover' : 'file-cover'
