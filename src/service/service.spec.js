@@ -6,6 +6,20 @@ vi.mock('@/store', () => ({ default: { commit: vi.fn() } }))
 
 const { api, instance } = await import('@/service/service.js')
 
+it('sends the selected language on the request alongside its own headers', async () => {
+	localStorage.setItem('lang', 'fr_fr')
+	try {
+		const { config } = await instance.get('/v1/folder', {
+			headers: { 'X-Test': 'kept' },
+			adapter: async config => ({ config, status: 200, data: {} }),
+		})
+		expect(config.headers.get('Language')).toBe('fr_fr')
+		expect(config.headers.get('X-Test')).toBe('kept')
+	} finally {
+		localStorage.removeItem('lang')
+	}
+})
+
 // An upload sends the file itself: the instance's JSON default and its minute
 // of timeout must give way to what the call says.
 describe('a PUT with a config of its own', () => {
