@@ -16,8 +16,8 @@
 						<img :class="iconType(item)" :src="getIconFile(item)" alt="folder">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errorType" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input ref="rinput" v-model="fileName" @keyup.enter="saveNewName"
+				<b-field :message="errors" :type="errors ? 'is-danger' : 'is-success'" class="mb-3 mt-5 has-text-light" expanded>
+					<b-input ref="nameInput" v-model="fileName" :disabled="isSubmitting" @keyup.enter="submitName"
 						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
 				</b-field>
 			</div>
@@ -28,7 +28,7 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :label="$t('Submit')" expaned rounded type="is-primary" @click="saveNewName" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')" expaned rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -37,48 +37,24 @@
 
 <script>
 import path from 'path'
+import { nameForm } from './nameForm'
 import { mixin } from '@/mixins/mixin'
 
 export default {
-	mixins: [mixin],
+	mixins: [mixin, nameForm],
 	props: {
 		item: Object,
 	},
 	data() {
 		return {
 			fileName: this.item.name,
-			errorType: 'is-success',
-			errors: '',
 		}
 	},
-	mounted() {
-		this.$nextTick(() => {
-			this.$refs.rinput.getElement().select()
-		})
-	},
-
 	methods: {
-		saveNewName() {
-			const newPath = path.join(this.$store.state.currentPath, this.fileName)
-			if (this.item.name === this.fileName) {
-				this.$emit('close')
-				return false
-			}
-			this.$api.file.rename(this.item.path, newPath).then((res) => {
-				if (res.data.success == 200) {
-					this.$emit('reload')
-					this.$emit('close')
-				} else {
-					this.errorType = 'is-danger'
-					this.errors = res.data.message
-				}
-			}).catch((error) => {
-				this.errorType = 'is-danger'
-				this.errors = error.response?.data?.message || error.message
-			})
+		nameRequest(name) {
+			return { request: this.$api.file.rename(this.item.path, path.join(path.dirname(this.item.path), name)) }
 		},
 	},
-
 }
 </script>
 

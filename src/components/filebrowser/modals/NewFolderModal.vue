@@ -17,9 +17,9 @@
 							class="folder-icon">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errorType" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input v-model="folderName" @keyup.enter="createFolder" ref="inputs"
-						@update:model-value="folderName = folderName.replace(/\//g, '')"></b-input>
+				<b-field :message="errors" :type="errors ? 'is-danger' : 'is-success'" class="mb-3 mt-5 has-text-light" expanded>
+					<b-input v-model="fileName" :disabled="isSubmitting" @keyup.enter="submitName" ref="nameInput"
+						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
 				</b-field>
 				<div v-if="!$standaloneFiles || isRootorDATA" class="notification pl-4 pri-height">
 					<b-field>
@@ -60,8 +60,8 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :disabled="shared && requireAccount && !username" :label="$t('Submit')" :loading="isloading"
-					expaned rounded type="is-primary" @click="createFolder" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')"
+					expaned rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -70,12 +70,13 @@
 
 <script>
 import path from 'path'
-import { pinItem } from '../fileOperations'
+import { nameForm } from './nameForm'
+import { pinItem, requireSuccess } from '../fileOperations'
 import { mixin } from '@/mixins/mixin'
 import SambaUsersModal from '@/components/filebrowser/shared/SambaUsersModal.vue'
 
 export default {
-	mixins: [mixin],
+	mixins: [mixin, nameForm],
 	props: {
 		currentPath: String,
 		rootPath: {
@@ -85,18 +86,18 @@ export default {
 	},
 	data() {
 		return {
-			folderName: 'New Folder',
-			errorType: 'is-success',
-			errors: '',
+			fileName: 'New Folder',
 			shortcut: false,
 			shared: false,
 			requireAccount: false,
 			username: '',
 			users: [],
-			isloading: false,
 		}
 	},
 	computed: {
+		missingShareAccount() {
+			return this.shared && this.requireAccount && !this.username
+		},
 		isRootorDATA() {
 			return this.currentPath === '/' || this.currentPath === this.rootPath
 		},
@@ -104,10 +105,7 @@ export default {
 	mounted() {
 		if (!this.$standaloneFiles)
 			this.loadUsers()
-		this.isRootorDATA ? this.shortcut = true : this.shortcut = false
-		this.$nextTick(() => {
-			this.$refs.inputs.getElement().select()
-		})
+		this.shortcut = this.isRootorDATA
 	},
 	methods: {
 
@@ -132,51 +130,26 @@ export default {
 			})
 		},
 
-		async createFolder() {
-			this.isloading = true
-
-			// shortcut
-			// src/components/filebrowser/components/ActionButton.vue:121
-			const newPath = path.join(this.currentPath, this.folderName)
-
-			this.$api.folder.create(newPath).then(async (res) => {
-				if (res.data.success == 200) {
-					try {
-						if (this.shortcut) {
-							await pinItem(this, { name: this.folderName, path: newPath, is_dir: true }, true)
-						}
-
-						if (this.shared) {
-							const username = this.requireAccount ? this.username : ''
-							await this.$api.samba.createShare([{
-								path: newPath,
-								anonymous: username === '',
-								username,
-								time_machine: false,
-							}])
-						}
-					} catch (e) {
-						console.log(e)
+		nameRequest(name) {
+			const newPath = path.join(this.currentPath, name)
+			const { shortcut, shared, requireAccount, username } = this
+			return {
+				request: this.$api.folder.create(newPath),
+				afterCreate: async () => {
+					if (shortcut)
+						await pinItem(this, { name, path: newPath, is_dir: true }, true)
+					if (shared) {
+						requireSuccess(await this.$api.samba.createShare([{
+							path: newPath,
+							anonymous: !requireAccount,
+							username: requireAccount ? username : '',
+							time_machine: false,
+						}]))
 					}
-					this.$emit('reload')
-					this.$emit('close')
-				} else {
-					this.errorType = 'is-danger'
-					this.errors = res.data.message
-				}
-			}).catch((error) => {
-				this.errorType = 'is-danger'
-				this.errors = error.response?.data?.message || error.message
-			}).finally(() => {
-				this.isloading = false
-			})
+				},
+			}
 		},
-		// TODO refresh file list
-		// reload() {
-		//   this.$EventBus.$on(events.RELOAD_FILE_LIST, this.getNewList);
-		// }
 	},
-
 }
 </script>
 

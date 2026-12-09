@@ -17,8 +17,8 @@
 							class="folder-icon">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errorType" class="mb-0 mt-5 has-text-light" expanded>
-					<b-input v-model="fileName" @keyup.enter="createFolder" ref="inputs"
+				<b-field :message="errors" :type="errors ? 'is-danger' : 'is-success'" class="mb-0 mt-5 has-text-light" expanded>
+					<b-input v-model="fileName" :disabled="isSubmitting" @keyup.enter="submitName" ref="nameInput"
 						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
 				</b-field>
 			</div>
@@ -29,7 +29,7 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :label="$t('Submit')" expaned rounded type="is-primary" @click="createFolder" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')" expaned rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -38,44 +38,24 @@
 
 <script>
 import path from 'path'
+import { nameForm } from './nameForm'
 import { mixin } from '@/mixins/mixin'
 
 export default {
-	mixins: [mixin],
+	mixins: [mixin, nameForm],
 	props: {
 		currentPath: String,
 	},
 	data() {
 		return {
 			fileName: 'New File',
-			errorType: 'is-success',
-			errors: '',
 		}
 	},
-	mounted() {
-		this.$nextTick(() => {
-			this.$refs.inputs.getElement().select()
-		})
-	},
 	methods: {
-
-		createFolder() {
-			const newPath = path.join(this.currentPath, this.fileName)
-			this.$api.file.create(newPath).then((res) => {
-				if (res.data.success == 200) {
-					this.$emit('reload')
-					this.$emit('close')
-				} else {
-					this.errorType = 'is-danger'
-					this.errors = res.data.message
-				}
-			}).catch((error) => {
-				this.errorType = 'is-danger'
-				this.errors = error.response?.data?.message || error.message
-			})
+		nameRequest(name) {
+			return { request: this.$api.file.create(path.join(this.currentPath, name)) }
 		},
 	},
-
 }
 </script>
 
