@@ -1,30 +1,58 @@
 // @vitest-environment happy-dom
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import Buefy from 'buefy'
-import { h } from 'vue'
 import { expect, it, vi } from 'vitest'
-import FilePanel from './FilePanel.vue'
+import { h } from 'vue'
 import createEventBus from '@/events/eventBus'
 import events from '@/events/events'
+import FilePanel from './FilePanel.vue'
 
-vi.mock('@/plugins/i18n', () => ({ default: { global: { t: key => key } } }))
-vi.mock('lottie-web-vue', () => ({ default: { template: '<div/>' } }))
+vi.mock('@/plugins/i18n', () => ({
+	default: {
+		global: {
+			t: key => key,
+		},
+	},
+}))
+vi.mock('lottie-web-vue', () => ({
+	default: { template: '<div/>' },
+}))
 
-const listing = path => ({
-	data: { success: 200, data: { content: [{ path, name: path.split('/').pop(), is_dir: false }] } },
-})
+function listing(path) {
+	return {
+		data: {
+			success: 200,
+			data: {
+				content: [
+					{
+						path,
+						name: path.split('/').pop(),
+						is_dir: false,
+					},
+				],
+			},
+		},
+	}
+}
 
 async function setup(t) {
 	const bus = createEventBus()
 	const state = { currentPath: '/DATA', isViewGird: true }
 	const getList = vi.fn().mockResolvedValue(listing('/DATA/initial'))
-	const uploader = { assignDrop() {}, on() {}, off() {} }
+	const uploader = {
+		assignDrop() {},
+		on() {},
+		off() {},
+	}
 	const wrapper = shallowMount(FilePanel, {
 		global: {
 			plugins: [Buefy],
 			stubs: {
 				RouterLink: true,
-				Uploader: { render: () => h('div'), data: () => ({ uploader }) },
+				Uploader: {
+					render: () => h('div'),
+					data: () => ({ uploader }),
+				},
 			},
 			mocks: {
 				$t: key => key,
@@ -33,7 +61,15 @@ async function setup(t) {
 				$route: { path: '/files', query: {} },
 				$api: {
 					folder: { getList },
-					file: { getRoots: async () => ({ data: { data: { roots: ['/DATA'] } } }) },
+					file: {
+						getRoots: async () => ({
+							data: {
+								data: {
+									roots: ['/DATA'],
+								},
+							},
+						}),
+					},
 				},
 				$store: {
 					state,
@@ -48,7 +84,12 @@ async function setup(t) {
 	t.onTestFinished(() => wrapper.unmount())
 	await flushPromises()
 	getList.mockClear()
-	return { wrapper, panel: wrapper.vm, getList, bus }
+	return {
+		wrapper,
+		panel: wrapper.vm,
+		getList,
+		bus,
+	}
 }
 
 it.for(['success', 'failure'])('ignores late %s responses from the previous folder', async (result, t) => {

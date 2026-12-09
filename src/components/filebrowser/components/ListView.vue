@@ -31,7 +31,7 @@
 					<!-- Table header End -->
 					<!-- Table body Start -->
 					<div class="tbody card-container">
-						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-rel="index"
+						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-select-index="index"
 							class="tr-wrapper rdata">
 							<div :class="{
 									'isCutting': getCardState(item),
@@ -82,7 +82,7 @@
 					</div>
 					<!-- Table body End -->
 					<!-- SelectDivLayer Start -->
-					<div v-show="isShowSeBox" id="selection"></div>
+					<div id="selection" ref="selection" hidden></div>
 					<!-- SelectDivLayer End -->
 				</div>
 			</div>
@@ -134,12 +134,6 @@ export default {
 		}
 	},
 
-	created() {
-		this.SELECT_BOX = 'selection'
-		this.PARENT_BOX = 'select-container'
-		this.SELECT_ITEM = '.tr-wrapper'
-		this.M_WIDTH = 768
-	},
 	computed: {
 		containerHeight() {
 			return this.isMobile ? 'mobile-list-height' : ''

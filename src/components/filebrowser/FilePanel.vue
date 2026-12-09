@@ -785,9 +785,6 @@ export default {
 			this.selectState = 'none'
 			this.isSelectAll = false
 			this.isToolbarShow = false
-			if (this.$refs.listview) {
-				this.$refs.listview.selectList = []
-			}
 		},
 
 		/**
@@ -804,17 +801,9 @@ export default {
 		 * @return {*}
 		 */
 		handleSelect(bool) {
-			if (bool) {
-				this.listData.forEach((item, index) => {
-					item.isSelected = true
-					this.$refs.listview.selectList.push(index)
-				})
-			} else {
-				this.listData.forEach((item) => {
-					item.isSelected = false
-				})
-				this.$refs.listview.selectList = []
-			}
+			this.listData.forEach((item) => {
+				item.isSelected = bool
+			})
 			this.handelListChange(this.listData)
 		},
 

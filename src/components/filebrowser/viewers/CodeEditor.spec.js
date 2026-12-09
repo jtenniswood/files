@@ -1,29 +1,43 @@
+import { flushPromises, mount } from '@vue/test-utils'
 // @vitest-environment happy-dom
 import Buefy from 'buefy'
-import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import CodeEditor from './CodeEditor.vue'
 import i18n from '@/plugins/i18n'
+import CodeEditor from './CodeEditor.vue'
 
 // require.context has no Vite equivalent; an empty table makes $t return its key.
-vi.mock('@/assets/lang', () => ({ default: { en_us: {} } }))
+vi.mock('@/assets/lang', () => ({
+	default: { en_us: {} },
+}))
 
 // happy-dom cannot run DOMPurify's whole-document sanitization. Exercise that
 // behavior in a real browser and test the editor's mode switching here.
 vi.mock('dompurify', () => ({
-	default: { sanitize: source => new DOMParser().parseFromString(source, 'text/html').documentElement },
+	default: {
+		sanitize: source => new DOMParser().parseFromString(source, 'text/html').documentElement,
+	},
 }))
 
 function setup(text = 'metisro', name = 'sample.ass') {
 	const download = vi.fn(async () => ({ data: await text }))
-	const update = vi.fn().mockResolvedValue({ data: { success: 200 } })
+	const update = vi.fn().mockResolvedValue({
+		data: { success: 200 },
+	})
 	const wrapper = mount(CodeEditor, {
-		props: { item: { name, path: `/DATA/test/${name}` } },
+		props: {
+			item: { name, path: `/DATA/test/${name}` },
+		},
 		global: {
 			plugins: [Buefy, i18n],
 			mocks: {
-				$api: { file: { download, update } },
-				$buefy: { toast: { open: vi.fn() } },
+				$api: {
+					file: { download, update },
+				},
+				$buefy: {
+					toast: {
+						open: vi.fn(),
+					},
+				},
 			},
 		},
 	})
@@ -85,7 +99,9 @@ describe('codeEditor', () => {
 		editor().setValue('Second edit')
 		wrapper.vm.saveFile()
 		expect(update).toHaveBeenCalledTimes(1)
-		save.resolve({ data: { success: 200 } })
+		save.resolve({
+			data: { success: 200 },
+		})
 		await flushPromises()
 		expect(wrapper.vm.isChange).toBe(true)
 		expect(wrapper.emitted('close')).toBeUndefined()

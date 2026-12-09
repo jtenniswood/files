@@ -13,10 +13,9 @@
 			<div class="card-container">
 				<div v-for="(item, index) in listData"
 					:key="`list-${index}${item.name}`"
-					:data-rel="index"
 					class="grid-card rdata selectable">
 					<div class="file-card">
-						<div :data-rel="index" class="file-card-item" @mousedown.stop="">
+						<div :data-select-index="index" class="file-card-item" @mousedown.stop="">
 							<div class="node-card-container">
 								<div :class="{ active: item.isSelected }" class="outer-wrapper">
 									<div :class="{ 'isCutting': getCardState(item), 'file-move-target': filePanel?.moveTarget === item.path }"
@@ -54,7 +53,7 @@
 				</div>
 			</div>
 			<!-- SelectDivLayer Start -->
-			<div v-show="isShowSeBox" id="selection"></div>
+			<div id="selection" ref="selection" hidden></div>
 			<!-- SelectDivLayer End -->
 		</div>
 
@@ -79,12 +78,6 @@ export default {
 		ActionButton,
 		ContextMenu,
 		IconContainer,
-	},
-	created() {
-		this.SELECT_BOX = 'selection'
-		this.PARENT_BOX = 'select-container'
-		this.SELECT_ITEM = '.file-card-item'
-		this.M_WIDTH = 768
 	},
 }
 </script>
