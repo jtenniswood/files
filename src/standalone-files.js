@@ -4,6 +4,7 @@ import Buefy from 'buefy'
 import VueFullscreen from 'vue-fullscreen'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
 import router from './standalone-files-router'
+import { loadFilesLocale } from './assets/lang/standalone'
 import store from '@/store'
 import i18n from '@/plugins/i18n'
 import api from '@/service/api'
@@ -35,4 +36,4 @@ Object.assign(app.config.globalProperties, {
 	$baseURL: location.host,
 	$protocol: location.protocol,
 })
-app.mount('#app')
+loadFilesLocale(i18n.global).then(() => app.mount('#app'))
