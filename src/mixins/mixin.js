@@ -1,8 +1,7 @@
-import qs from 'qs'
-import has from 'lodash/has'
 import escape from 'lodash/escape'
 import union from 'lodash/union'
-import { renderSize } from './file_utils'
+import qs from 'qs'
+import { formatFileDate, renderSize } from './file_utils'
 import { automaticFolderIcon } from '@/components/filebrowser/automaticFolderIcon'
 import { customFolderIcon } from '@/components/filebrowser/folderIcons'
 
@@ -42,6 +41,19 @@ const filePanelMap = {
 	'stl-viewer': typeMap['application-x-model'],
 	'psd-viewer': ['psd'],
 }
+
+// Match the old scan's last-match precedence for extensions in multiple groups.
+function indexExtensions(groups) {
+	const index = new Map()
+	for (const [type, extensions] of Object.entries(groups)) {
+		for (const extension of extensions)
+			index.set(extension, type)
+	}
+	return index
+}
+
+const iconByExtension = indexExtensions(typeMap)
+const panelByExtension = indexExtensions(filePanelMap)
 
 export const mixin = {
 	data() {
@@ -86,34 +98,19 @@ export const mixin = {
 		 */
 		//
 		getIconFile(item) {
-			const isDir = (has(item, 'is_dir') || has(item, 'isFolder')) ? item.is_dir : false
-			let icon = 'unknown'
-			if (isDir) {
+			let icon
+			if (item.is_dir) {
 				const custom = customFolderIcon(item.folder_icon)
 				if (custom)
 					return custom
 				icon = `folder-${automaticFolderIcon(item)}`
 			} else {
-				const ext = this.getFileExt(item)
-				Object.keys(typeMap).forEach((_type) => {
-					const extensions = typeMap[_type]
-					if (extensions.includes(ext.toLowerCase())) {
-						icon = _type
-					}
-				})
+				icon = iconByExtension.get(this.getFileExt(item).toLowerCase()) ?? 'unknown'
 			}
 			return require(`@/assets/img/filebrowser/${icon}.svg`)
 		},
 		getPanelType(item) {
-			const ext = this.getFileExt(item)
-			let type = null
-			Object.keys(filePanelMap).forEach((_type) => {
-				const extensions = filePanelMap[_type]
-				if (extensions.includes(ext.toLowerCase())) {
-					type = _type
-				}
-			})
-			return type
+			return panelByExtension.get(this.getFileExt(item).toLowerCase()) ?? null
 		},
 		getFileExt(item) {
 			return item.name.substring(item.name.lastIndexOf('.') + 1)
@@ -353,32 +350,7 @@ export const mixin = {
 		},
 
 		dateFmt(value) {
-			const fileDate = new Date(value)
-			const currentDate = new Date()
-			const isSameYear = fileDate.getFullYear() === currentDate.getFullYear()
-
-			// 获取当前语言环境，默认为浏览器语言
-			const locale = (window.localStorage.getItem('lang') || navigator.language || 'en').replace('_', '-')
-
-			if (isSameYear) {
-				// 当前年份：只显示月日和时间
-				return new Intl.DateTimeFormat(locale, {
-					month: 'long',
-					day: 'numeric',
-					hour: '2-digit',
-					minute: '2-digit',
-					hour12: false,
-				}).format(fileDate)
-			}
-			// 不同年份：显示完整日期和时间
-			return new Intl.DateTimeFormat(locale, {
-				year: 'numeric',
-				month: 'long',
-				day: 'numeric',
-				hour: '2-digit',
-				minute: '2-digit',
-				hour12: false,
-			}).format(fileDate)
+			return formatFileDate(value, window.localStorage.getItem('lang') || navigator.language || 'en')
 		},
 		coverType(item) {
 			return item.is_dir ? 'folder-cover' : 'file-cover'
