@@ -106,7 +106,7 @@
 
 <script>
 import has from 'lodash/has'
-import { hasPasteData, operate } from '../fileOperations'
+import { hasPasteData, operate, pinItem } from '../fileOperations'
 import ShareAccessModal from '../shared/ShareAccessModal.vue'
 import { mixin } from '@/mixins/mixin'
 
@@ -267,11 +267,7 @@ export default {
 		// the sidebar's TreeList watches the store and refreshes the sidebar entries
 		toggleStar() {
 			this.$refs.dropDown.toggle()
-			const starred = this.$store.state.shortcutData || []
-			const next = this.isStarred
-				? starred.filter(s => s.path !== this.item.path)
-				: [...starred, { name: this.item.name, path: this.item.path, type: this.item.is_dir ? 'folder' : 'file' }]
-			this.$store.dispatch('SET_SHORTCUT_DATA', next)
+			return pinItem(this, this.item, !this.isStarred)
 		},
 
 	},

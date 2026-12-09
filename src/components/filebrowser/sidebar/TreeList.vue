@@ -22,6 +22,7 @@
 
 <script>
 import draggable from 'vuedraggable'
+import { pinItem, reportFileError } from '../fileOperations'
 import { accountFolderItems, homeFolders } from '../fileRoot.js'
 import TreeListItem from './TreeListItem.vue'
 import { SIDEBAR_ORDER_STORAGE_KEY, checkStarred, orderSidebarItems, saveSidebarOrder, savedSidebarOrder } from './starred.js'
@@ -68,6 +69,9 @@ export default {
 			sidebarOrder: savedSidebarOrder(),
 			pinPath: '',
 			unpinPending: false,
+			pinRequest: 0,
+			folderRequest: 0,
+			disposed: false,
 		}
 	},
 	computed: {
@@ -108,10 +112,11 @@ export default {
 		// Get the shortcut detail for the first time and save it to store
 		try {
 			await this.$store.dispatch('GET_SHORTCUT_DATA')
-		} catch (e) {
-			console.log(e)
+		} catch (error) {
+			if (!this.disposed)
+				reportFileError(this, error)
 		}
-		if (this.filePanel.fileRootReady) {
+		if (!this.disposed && this.filePanel.fileRootReady) {
 			this.getNewList()
 		}
 	},
@@ -122,33 +127,50 @@ export default {
 		this.dataList = [...this.initFolders]
 	},
 	beforeUnmount() {
+		this.disposed = true
+		this.pinRequest++
+		this.folderRequest++
 		this.$EventBus.$off(events.RELOAD_FILE_LIST, this.getNewList)
 	},
 	methods: {
 		async getNewList() {
-			if (this.accountItems) {
-				this.refreshStarred()
-				return
+			const request = ++this.folderRequest
+			if (this.$standaloneFiles || this.accountItems)
+				return this.refreshStarred()
+			const folders = this.initFolders
+			try {
+				const results = await Promise.all([
+					this.$api.folder.getList(this.rootDataList[0].path),
+					this.$api.folder.getList(folders[0].path),
+				])
+				if (request !== this.folderRequest)
+					return
+				const entries = new Map()
+				for (const response of results) {
+					for (const item of response.data.data.content) {
+						if (item.is_dir)
+							entries.set(item.path, item)
+					}
+				}
+				this.dataList = folders.map(dir => ({
+					...dir,
+					visible: entries.has(dir.path),
+					extensions: entries.get(dir.path)?.extensions ?? null,
+				}))
+			} catch (error) {
+				if (request === this.folderRequest)
+					reportFileError(this, error)
 			}
-			const newList = await this.$api.folder.getList(this.rootDataList[0].path)
-			const dataList = await this.$api.folder.getList(this.initFolders[0].path)
-
-			this.dataList = [...this.initFolders]
-			const contactList = []
-			contactList.push(...newList.data.data.content, ...dataList.data.data.content)
-			this.dataList.forEach((dir) => {
-				dir.visible = contactList.some(item => item.path == dir.path && item.is_dir)
-				const isInArray = contactList.find(item => item.path == dir.path && item.is_dir)
-				dir.extensions = isInArray ? isInArray.extensions : null
-			})
-			this.refreshStarred()
+			if (request === this.folderRequest)
+				await this.refreshStarred()
 		},
 
 		async refreshStarred() {
+			const request = ++this.pinRequest
 			const starred = this.$store.state.shortcutData || []
 			const list = await checkStarred(starred, path => this.$api.folder.getList(path).then(res => res.data.data.content))
 			// a newer refresh may have started meanwhile: only the store's current list is drawn
-			if (starred === this.$store.state.shortcutData) {
+			if (request === this.pinRequest && starred === this.$store.state.shortcutData) {
 				this.starredList = list
 			}
 		},
@@ -186,8 +208,7 @@ export default {
 			this.closePinMenu()
 			this.unpinPending = true
 			try {
-				const remaining = this.$store.state.shortcutData.filter(item => item.path !== this.pinPath)
-				await this.$store.dispatch('SET_SHORTCUT_DATA', remaining)
+				await pinItem(this, { path: this.pinPath }, false)
 			} finally {
 				this.unpinPending = false
 			}

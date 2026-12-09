@@ -70,6 +70,7 @@
 
 <script>
 import path from 'path'
+import { pinItem } from '../fileOperations'
 import { mixin } from '@/mixins/mixin'
 import SambaUsersModal from '@/components/filebrowser/shared/SambaUsersModal.vue'
 
@@ -142,23 +143,7 @@ export default {
 				if (res.data.success == 200) {
 					try {
 						if (this.shortcut) {
-							// get shortcut detail
-							// let shortcut = await this.$api.users.getShutcutDetail().then(v => v.data.data);
-							// let shortcut = await this.$store.dispatch('SET_SHORTCUT_DATA').then(v => v.data.data);
-							let shortcut = this.$store.state.shortcutData
-							// shortcut data preprocess
-							if (!shortcut) {
-								shortcut = []
-							}
-							// add new shortcut
-							shortcut.push({
-								name: this.folderName,
-								path: newPath,
-								type: 'folder',
-							})
-							// save shortcut
-							// await this.$api.users.saveShutcutDetail(shortcut);
-							await this.$store.dispatch('SET_SHORTCUT_DATA', shortcut)
+							await pinItem(this, { name: this.folderName, path: newPath, is_dir: true }, true)
 						}
 
 						if (this.shared) {

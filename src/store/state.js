@@ -89,6 +89,8 @@ const state = {
 
 	// shortcut data
 	shortcutData: [],
+	shortcutsLoaded: false,
+	shortcutSession: 0,
 
 	// public params
 	device_id: 'xxx',

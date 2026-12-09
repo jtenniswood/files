@@ -47,6 +47,9 @@ const mutations = {
 	// signed out: nobody is known any more
 	CLEAR_USER(state) {
 		state.user = emptyUser()
+		state.shortcutData = []
+		state.shortcutsLoaded = false
+		state.shortcutSession++
 		state.roleConfirmed = false
 		state.roleFailed = false
 	},
@@ -148,6 +151,7 @@ const mutations = {
 	// shortcut data mutations
 	SET_SHORTCUT_DATA(state, val) {
 		state.shortcutData = val
+		state.shortcutsLoaded = true
 	},
 	GET_SHORTCUT_DATA(state) {
 		return state.shortcutData

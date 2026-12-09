@@ -53,21 +53,40 @@ export async function transferFiles(task, clipboard) {
 	}
 }
 
+export async function updatePins(vm, update) {
+	try {
+		await vm.$store.dispatch('SET_SHORTCUT_DATA', update)
+	} catch (error) {
+		reportFileError(vm, error)
+	}
+}
+
+export function pinItem(vm, item, pinned) {
+	const { name, path } = item
+	const type = item.is_dir ? 'folder' : 'file'
+	return updatePins(vm, (items) => {
+		if (items.some(entry => entry.path === path) === pinned)
+			return items
+		return pinned ? [...items, { name, path, type }] : items.filter(entry => entry.path !== path)
+	})
+}
+
 export async function deleteItem(items) {
 	const paths = asList(items).map(item => item.path)
 	try {
 		requireSuccess(await this.$api.batch.delete(JSON.stringify(paths)))
-		const shortcuts = this.$store.state.shortcutData
-		const remaining = shortcuts.filter(item => !paths.includes(item.path)
-			&& (item.type === 'file' || !paths.some(path => item.path.startsWith(`${path}/`))))
-		if (remaining.length !== shortcuts.length) {
-			for (const item of shortcuts) {
-				const shareId = item.extensions?.share?.id
-				if (shareId != null && paths.includes(item.path))
-					await this.$api.samba.deleteShare(shareId).catch(error => reportFileError(this, error))
-			}
-			await this.$store.dispatch('SET_SHORTCUT_DATA', remaining)
+		if (this.isUnmounted)
+			return
+		for (const item of this.$store.state.shortcutData) {
+			const shareId = item.extensions?.share?.id
+			if (shareId != null && paths.includes(item.path))
+				await this.$api.samba.deleteShare(shareId).catch(error => reportFileError(this, error))
 		}
+		await updatePins(this, (shortcuts) => {
+			const remaining = shortcuts.filter(item => !paths.includes(item.path)
+				&& (item.type === 'file' || !paths.some(path => item.path.startsWith(path + '/'))))
+			return remaining.length === shortcuts.length ? shortcuts : remaining
+		})
 	} catch (error) {
 		reportFileError(this, error)
 	} finally {

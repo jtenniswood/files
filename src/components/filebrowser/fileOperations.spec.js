@@ -16,5 +16,7 @@ it('removes nested folder pins after a successful deletion and keeps similarly n
 	await deleteItem.call(context, { path: '/DATA/Photos' })
 
 	expect(reload).toHaveBeenCalledOnce()
-	expect(dispatch).toHaveBeenCalledExactlyOnceWith('SET_SHORTCUT_DATA', [other])
+	expect(dispatch).toHaveBeenCalledExactlyOnceWith('SET_SHORTCUT_DATA', expect.any(Function))
+	const update = dispatch.mock.calls[0][1]
+	expect(update([nested, other])).toEqual([other])
 })
