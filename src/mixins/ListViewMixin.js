@@ -1,5 +1,10 @@
 import VueBreakpointMixin from '@/mixins/breakpoint'
 
+// Keep every filename and selection target in the document for native Find
+// and drag selection. Only build the interactive controls near the viewport.
+const groupSize = 48
+const largeFolder = 100
+
 export default {
 	mixins: [VueBreakpointMixin],
 	inject: {
@@ -9,7 +14,25 @@ export default {
 		listData: Array,
 		isLoading: Boolean,
 	},
+	data() {
+		return {
+			nearbyRows: new Set(),
+		}
+	},
 	computed: {
+		rowGroups() {
+			const groups = []
+			for (let start = 0; start < this.listData.length; start += groupSize) {
+				groups.push({
+					start,
+					items: this.listData.slice(start, start + groupSize),
+				})
+			}
+			return groups
+		},
+		deferRows() {
+			return this.listData.length > largeFolder && typeof IntersectionObserver !== 'undefined'
+		},
 		movingPaths() {
 			const operation = this.$store.state.operateObject
 			return new Set(operation?.type === 'move'
@@ -18,17 +41,56 @@ export default {
 		},
 	},
 	watch: {
-		listData() {
-			this.cancelSelection()
+		listData: {
+			flush: 'post',
+			handler() {
+				this.cancelSelection()
+				this.observeRows()
+			},
 		},
+	},
+	mounted() {
+		this.observeRows()
 	},
 	deactivated() {
 		this.cancelSelection()
 	},
 	beforeUnmount() {
+		this.rowObserver?.disconnect()
+		this.rowObserver = null
 		this.cancelSelection()
 	},
 	methods: {
+		rowVisible(index) {
+			return !this.deferRows || index < groupSize || this.nearbyRows.has(index)
+		},
+		observeRows() {
+			this.rowObserver?.disconnect()
+			this.rowObserver = null
+			this.nearbyRows.clear()
+			if (!this.deferRows)
+				return
+			const observer = new IntersectionObserver((entries) => {
+				if (observer !== this.rowObserver)
+					return
+				for (const { target, isIntersecting } of entries) {
+					const index = Number(target.dataset.selectIndex)
+					if (isIntersecting)
+						this.nearbyRows.add(index)
+					else if (!target.contains(document.activeElement))
+						this.nearbyRows.delete(index)
+				}
+			}, {
+				root: this.$el,
+				rootMargin: '500px 0px',
+			})
+			this.rowObserver = observer
+			for (const row of this.$el.querySelectorAll('[data-select-index]')) {
+				if (Number(row.dataset.selectIndex) >= groupSize)
+					observer.observe(row)
+			}
+		},
+
 		handleCheckboxInput(value, index) {
 			if (value)
 				this.anchorPath = this.listData[index].path
@@ -111,6 +173,7 @@ export default {
 			const drag = this.drag
 			drag.frame = null
 			const box = this.$refs.selection
+			box.hidden = false
 			const bounds = box.parentElement.getBoundingClientRect()
 			const x = bounds.left + drag.x
 			const y = bounds.top + drag.y
@@ -135,7 +198,6 @@ export default {
 				width: `${right - left}px`,
 				height: `${bottom - top}px`,
 			})
-			box.hidden = false
 			if (changed)
 				this.$emit('change', this.listData)
 		},
