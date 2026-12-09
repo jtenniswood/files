@@ -215,6 +215,28 @@ const api = {
 			})
 		}
 	},
+	// Preserve file contents even when they look like JSON, including large numbers and whitespace.
+	getText(url, params) {
+		return instance.get(testVisionNum(url), {
+			params,
+			responseType: 'text',
+			transformResponse: [
+				data => data,
+			],
+		}).catch((error) => {
+			// The identity transform applies to error bodies too: hand the
+			// caller the server's {message}, not a JSON string.
+			const data = error.response && error.response.data
+			if (typeof data === 'string') {
+				try {
+					error.response.data = JSON.parse(data)
+				} catch {
+					// not JSON: leave the text
+				}
+			}
+			throw error
+		})
+	},
 	post(url, data, config) {
 		url = testVisionNum(url)
 		return instance.post(url, data, config)
