@@ -41,7 +41,9 @@ export function formatFileDate(value, language) {
 		}
 		dateLocale = language
 	}
-	const formatter = date.getFullYear() === new Date().getFullYear() ? dateFormats.recent : dateFormats.full
+	const formatter = date.getFullYear() === new Date().getFullYear()
+		? dateFormats.recent
+		: dateFormats.full
 	return formatter.format(date)
 }
 

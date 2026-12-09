@@ -1,6 +1,6 @@
-import qs from 'qs'
 import escape from 'lodash/escape'
 import union from 'lodash/union'
+import qs from 'qs'
 import { formatFileDate, renderSize } from './file_utils'
 import { automaticFolderIcon } from '@/components/filebrowser/automaticFolderIcon'
 import { customFolderIcon } from '@/components/filebrowser/folderIcons'

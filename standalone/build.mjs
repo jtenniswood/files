@@ -15,5 +15,9 @@ const build = spawnSync(process.execPath, [
 if (build.error)
 	throw build.error
 process.exitCode = build.status ?? 1
-if (build.status === 0)
-	await compressAssets('build/file-browser')
+if (build.status === 0) {
+	compressAssets('build/file-browser').catch((error) => {
+		console.error('Failed to compress frontend assets', error)
+		process.exitCode = 1
+	})
+}

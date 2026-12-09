@@ -42,7 +42,10 @@ it('serves precompressed frontend assets with the original type and correct cach
 	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
 	await writeFile(join(assetsDirectory, asset), source)
 	await compressAssets(assetsDirectory)
-	const { origin } = await startServer({ directory: join(root, 'data'), assetsDirectory }, t)
+	const { origin } = await startServer({
+		directory: join(root, 'data'),
+		assetsDirectory,
+	}, t)
 	for (const [accept, encoding] of [
 		['gzip, br', 'br'],
 		['br;q=0.3, gzip', 'gzip'],
@@ -65,10 +68,10 @@ it('serves precompressed frontend assets with the original type and correct cach
 		assert.equal(await head.text(), '')
 	}
 	await writeFile(join(assetsDirectory, 'legacy.js'), source)
-	const legacy = await fetch(origin + '/legacy.js')
+	const legacy = await fetch(`${origin}/legacy.js`)
 	assert.equal(legacy.headers.get('content-encoding'), null)
 	assert.equal(await legacy.text(), source)
-	const home = await fetch(origin + '/')
+	const home = await fetch(`${origin}/`)
 	assert.equal(home.headers.get('cache-control'), 'no-store')
 })
 
