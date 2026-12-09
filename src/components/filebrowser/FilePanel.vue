@@ -196,8 +196,8 @@
 								</div>
 								<!-- Drag and Drop Mask End -->
 
-								<component :is="listView" ref="listview" :list-data="listData" :is-loading="isLoading"
-									@change="handelListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
+								<component :is="listView" :list-data="listData" :is-loading="isLoading"
+									@change="handleListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
 									@showDetailModal="showDetailModal">
 									<empty-holder v-if="isEmpty" @newFile="showNewFileModal"
 										@newFolder="showNewFolderModal"></empty-holder>
@@ -504,7 +504,7 @@ export default {
 		showHiddenFiles() {
 			this.clearSelection()
 			this.updateVisibleList()
-			this.handelListChange(this.listData)
+			this.handleListChange(this.listData)
 		},
 		'$store.state.access_token': {
 			handler(val) {
@@ -628,7 +628,12 @@ export default {
 			this.folderRequest++
 			this.removeShortcuts()
 			clearTimeout(this.timeout)
-			for (const name of ['fileAdded', 'dragover', 'uploadStart', 'complete'])
+			for (const name of [
+				'fileAdded',
+				'dragover',
+				'uploadStart',
+				'complete',
+			])
 				this.uploaderInstance.off?.(name)
 			if (this.pageType === 'file')
 				this.$store.commit('SET_OPERATE_OBJECT', null)
@@ -646,7 +651,7 @@ export default {
 
 		async openFirstFolder() {
 			await this.resolveFileRoot()
-			// the panel was closed while the root was being asked
+			// A closed panel or an explicit navigation takes precedence over startup.
 			if (this.isUnmounted || this.folderRequest) {
 				return
 			}
@@ -679,10 +684,11 @@ export default {
 		 * @return {*}
 		 */
 		init(path) {
-			const initPath = path || this.rootPath
+			const initPath = typeof path === 'string' && path
+				? path
+				: this.rootPath
 			if (this.isCreated) {
 				this.getFileList(initPath)
-				// this.$refs.mountedList.getStorageList();
 			} else {
 				this.isCreated = true
 			}
@@ -713,7 +719,7 @@ export default {
 				const { data } = await this.$api.folder.getList(path)
 				if (request !== this.folderRequest)
 					return
-				if (data.success != 200)
+				if (Number(data.success) !== 200)
 					throw new Error(data.message || this.$t('Something went wrong'))
 				this.allListData = data.data.content.map(item => ({ ...item, isSelected: false }))
 				this.updateVisibleList()
@@ -728,7 +734,7 @@ export default {
 				this.errorMsg = error.response?.data?.data || error.message || this.$t('Something went wrong')
 			}
 			this.isLoading = false
-			this.handelListChange(this.listData)
+			this.handleListChange(this.listData)
 		},
 
 		/**
@@ -804,7 +810,7 @@ export default {
 			this.listData.forEach((item) => {
 				item.isSelected = bool
 			})
-			this.handelListChange(this.listData)
+			this.handleListChange(this.listData)
 		},
 
 		/**
@@ -812,7 +818,7 @@ export default {
 		 * @param {*} list
 		 * @return {*}
 		 */
-		handelListChange(list) {
+		handleListChange(list) {
 			this.selectedArray = list.filter((item) => {
 				return item.isSelected
 			})

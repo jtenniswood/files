@@ -254,7 +254,9 @@ export default {
 				if (!this.$refs.cmEditor)
 					return
 				const source = res.data
-				this.lineSeparator = source.includes('\r\n') ? '\r\n' : '\n'
+				this.lineSeparator = source.includes('\r\n')
+					? '\r\n'
+					: '\n'
 				this.codemirror.setValue(source)
 				// Undo must not take the user back to the empty loading placeholder.
 				this.codemirror.clearHistory()
@@ -281,14 +283,22 @@ export default {
 			try {
 				const content = this.codemirror.getValue(this.lineSeparator)
 				const { data } = await this.$api.file.update(this.item.path, content)
-				if (data.success != 200) {
-					this.$buefy.toast.open({ message: escape(data.message), type: 'is-danger' })
+				if (Number(data.success) !== 200) {
+					this.$buefy.toast.open({
+						message: escape(data.message),
+						type: 'is-danger',
+					})
 					return
 				}
 				// Edits made while the request was in flight still need a save.
 				this.isChange = this.code !== snapshot
-				this.$buefy.toast.open({ message: this.$t('Saved'), type: 'is-success' })
-				if (leave && !this.isChange)
+				if (this.isChange)
+					return
+				this.$buefy.toast.open({
+					message: this.$t('Saved'),
+					type: 'is-success',
+				})
+				if (leave)
 					this.$emit('close')
 			} catch (error) {
 				this.showFileError(error)

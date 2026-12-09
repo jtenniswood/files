@@ -52,9 +52,8 @@
 					</div>
 				</div>
 			</div>
-			<!-- SelectDivLayer Start -->
+			<!-- eslint-disable-next-line vue/no-unused-refs -- used by ListViewMixin during drag selection -->
 			<div id="selection" ref="selection" hidden></div>
-			<!-- SelectDivLayer End -->
 		</div>
 
 		<!-- Context Menu Start -->

@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
 // @vitest-environment happy-dom
+import { flushPromises, mount } from '@vue/test-utils'
 import Buefy from 'buefy'
 import { describe, expect, it, vi } from 'vitest'
 import i18n from '@/plugins/i18n'
@@ -107,6 +107,7 @@ describe('codeEditor', () => {
 		expect(wrapper.emitted('close')).toBeUndefined()
 		wrapper.vm.saveFile(true)
 		await flushPromises()
+		expect(wrapper.vm.$buefy.toast.open).toHaveBeenCalledOnce()
 		expect(update).toHaveBeenLastCalledWith('/DATA/test/sample.ass', 'Second edit')
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})

@@ -112,7 +112,7 @@ it.for(['success', 'failure'])('ignores late %s responses from the previous fold
 it('discards the old selection immediately and keeps the loading indicator until the latest refresh settles', async (t) => {
 	const { panel, getList } = await setup(t)
 	panel.listData[0].isSelected = true
-	panel.handelListChange(panel.listData)
+	panel.handleListChange(panel.listData)
 	const refresh = Promise.withResolvers()
 	const latest = Promise.withResolvers()
 	getList.mockReturnValueOnce(refresh.promise).mockReturnValueOnce(latest.promise)

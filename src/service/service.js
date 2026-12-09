@@ -220,7 +220,9 @@ const api = {
 		return instance.get(testVisionNum(url), {
 			params,
 			responseType: 'text',
-			transformResponse: [d => d],
+			transformResponse: [
+				data => data,
+			],
 		}).catch((error) => {
 			// The identity transform applies to error bodies too: hand the
 			// caller the server's {message}, not a JSON string.
