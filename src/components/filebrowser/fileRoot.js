@@ -49,13 +49,16 @@ export function accountFolderItems(folders) {
 	return folders.map(path => ({ name: path.split('/').filter(Boolean).pop() || path, icon: 'folder-outline', pack: 'casa', path, visible: true, selected: true, extensions: null }))
 }
 
-export function withTimeout(promise, ms) {
-	return Promise.race([
-		promise,
-		new Promise((_, reject) => {
-			setTimeout(() => reject(new Error('timeout')), ms)
-		}),
-	])
+export async function withTimeout(promise, ms) {
+	let timer
+	const timeout = new Promise((_, reject) => {
+		timer = setTimeout(() => reject(new Error('timeout')), ms)
+	})
+	try {
+		return await Promise.race([promise, timeout])
+	} finally {
+		clearTimeout(timer)
+	}
 }
 
 export function homeFolders(root) {

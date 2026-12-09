@@ -317,6 +317,10 @@ import { filesAccountRequest, filesSessionExpired } from '@/service/filesAccount
 
 const fileMoveDragType = 'application/x-files-move'
 
+function isTextInput(event) {
+	return event.target?.closest?.('input, textarea, [contenteditable]') != null
+}
+
 export default {
 	name: 'file-panel',
 	mixins: [mixin, VueBreakpointMixin],
@@ -366,6 +370,7 @@ export default {
 		return {
 			isCreated: false,
 			isUnmounted: false,
+			folderRequest: 0,
 			isLoading: true,
 			isModalOpen: false,
 			isDragIn: false,
@@ -514,22 +519,10 @@ export default {
 			deep: true,
 		},
 		pageType(val) {
-			switch (val) {
-				case 'file':
-					this.$nextTick(() => {
-						this.beforeInit()
-					})
-
-					break
-				case 'share':
-					this.destroyedAction()
-					break
-				case 'drop':
-					this.destroyedAction()
-					break
-				default:
-					break
-			}
+			if (val === 'file')
+				this.$nextTick(this.beforeInit)
+			else
+				this.destroyedAction()
 		},
 		isMobile(val) {
 			if (val) {
@@ -548,11 +541,7 @@ export default {
 
 		this.isSideBarOpen = !this.isMobile
 
-		document.addEventListener('contextmenu', this.hideContextMenu)
-		this.$EventBus.$on(events.GOTO, (event) => {
-			this.getFileList(event.path)
-		})
-
+		this.$EventBus.$on(events.GOTO, this.goToFolder)
 		this.$EventBus.$on(events.SELECT_SHARE, this.handleSelectShare)
 		this.$EventBus.$on(events.UN_SHARE, this.handleUnShare)
 		this.$EventBus.$on(events.SHOW_FILES_SIDEBAR, this.handleShowSideBar)
@@ -560,8 +549,19 @@ export default {
 
 		this.openFirstFolder()
 	},
-	unmounted() {
+	// Settings keeps Files mounted so uploads can continue in the background.
+	activated() {
+		if (this.pageType === 'file')
+			this.listenForShortcuts()
+	},
+	deactivated() {
+		this.removeShortcuts()
+	},
+	beforeUnmount() {
 		this.isUnmounted = true
+		this.$EventBus.$off(events.GOTO, this.goToFolder)
+		this.$EventBus.$off(events.SELECT_SHARE, this.handleSelectShare)
+		this.$EventBus.$off(events.UN_SHARE, this.handleUnShare)
 		this.$EventBus.$off(events.SHOW_FILES_SIDEBAR, this.handleShowSideBar)
 		this.$EventBus.$off(events.HIDE_FILES_SIDEBAR, this.handleHideSideBar)
 		this.destroyedAction()
@@ -585,57 +585,53 @@ export default {
 		 * PART 0  Self
 		 **************************************************/
 
+		goToFolder(event) {
+			this.getFileList(event.path)
+		},
+
 		beforeInit() {
 			this.setUploaderOpts()
-			// Listen to ESC button to exit preview
-			document.onkeyup = (e) => {
-				switch (e.code) {
-					case 'Escape':
-						if (this.isShowDetial) {
-							if (this.$refs.previewPanel?.close) {
-								this.$refs.previewPanel.close()
-							} else {
-								this.isShowDetial = false
-								this.isModalOpen = false
-							}
-						}
-						break
-					case 'Backspace':
-						this.backLevel()
-						break
+			this.listenForShortcuts()
+		},
 
-					default:
-						break
+		listenForShortcuts() {
+			document.addEventListener('contextmenu', this.hideContextMenu)
+			document.addEventListener('keyup', this.handleKeyUp)
+			document.addEventListener('paste', this.handlePaste)
+		},
+
+		removeShortcuts() {
+			document.removeEventListener('contextmenu', this.hideContextMenu)
+			document.removeEventListener('keyup', this.handleKeyUp)
+			document.removeEventListener('paste', this.handlePaste)
+		},
+
+		handleKeyUp(event) {
+			if (event.code === 'Escape' && this.isShowDetial) {
+				if (this.$refs.previewPanel?.close) {
+					this.$refs.previewPanel.close()
+				} else {
+					this.isShowDetial = false
+					this.isModalOpen = false
 				}
-			}
-			// paste
-			document.onpaste = () => {
-				if (!this.isShowDetial && !this.isModalOpen) {
-					this.paste('overwrite')
-				}
+			} else if (event.code === 'Backspace' && !isTextInput(event)) {
+				this.backLevel()
 			}
 		},
 
-		destroyedAction() {
-			if (this.pageType == 'file') {
-				this.uploaderInstance.off('fileSuccess')
-				this.uploaderInstance.off('fileError')
-				this.uploaderInstance.off('fileProgress')
-				this.uploaderInstance.off('dragleave')
-				this.uploaderInstance.off('dragover')
-				this.uploaderInstance.off('uploadStart')
+		handlePaste(event) {
+			if (!this.isShowDetial && !this.isModalOpen && !this.isPasting && !isTextInput(event))
+				this.paste('overwrite')
+		},
 
+		destroyedAction() {
+			this.folderRequest++
+			this.removeShortcuts()
+			clearTimeout(this.timeout)
+			for (const name of ['fileAdded', 'dragover', 'uploadStart', 'complete'])
+				this.uploaderInstance.off?.(name)
+			if (this.pageType === 'file')
 				this.$store.commit('SET_OPERATE_OBJECT', null)
-				document.onpaste = null
-				document.onkeyup = null
-			}
-			document.removeEventListener('contextmenu', this.hideContextMenu)
-			// this.uploaderInstance.off('dragover')
-			// this.uploaderInstance.off('uploadStart')
-			// document.removeEventListener('contextmenu', this.hideContextMenu)
-			// this.$store.commit('SET_OPERATE_OBJECT', null)
-			// document.onpaste = null;
-			// document.onkeyup = null;
 		},
 
 		showSharedList() {
@@ -651,7 +647,7 @@ export default {
 		async openFirstFolder() {
 			await this.resolveFileRoot()
 			// the panel was closed while the root was being asked
-			if (this.isUnmounted) {
+			if (this.isUnmounted || this.folderRequest) {
 				return
 			}
 			this.init()
@@ -697,49 +693,42 @@ export default {
 		 * @param {string} path
 		 * @return {*}
 		 */
-		getFileList(path) {
+		async getFileList(path) {
+			// Reloads of the same path can also finish out of order.
+			const request = ++this.folderRequest
 			this.clearFileDrag()
 			this.isLoading = true
-			// path = path.replace("//", "/")
 			this.pageType = 'file'
+			if (path !== this.currentPath) {
+				this.allListData = []
+				this.listData = []
+				this.clearSelection()
+			}
 			this.currentPath = path
+			this.currentPathName = path.split('/').pop()
 			this.$store.commit('SET_CURRENT_PATH', path)
-			this.$api.folder
-				.getList(path)
-				.then((res) => {
-					if (res.data.success == 200) {
-						this.isLoading = false
-						this.currentPathName = path.split('/').pop()
-						const fileList = res.data.data.content
-						this.allListData = fileList.map((item) => {
-							return {
-								date: item.date,
-								isSelected: false,
-								is_dir: item.is_dir,
-								name: item.name,
-								path: item.path,
-								size: item.size,
-								write: item.write,
-								extensions: item.extensions,
-								folder_icon: item.folder_icon,
-							}
-						})
-						this.updateVisibleList()
-						this.handelListChange(this.listData)
-						this.errorMsg = ''
-						this.isEmpty = true
-					}
-				})
-				.catch((error) => {
-					this.isLoading = false
-					this.isEmpty = false
-					this.allListData = []
-					this.listData = []
-					this.errorMsg = error.response?.data?.data || this.$t('Something went wrong')
-					this.handelListChange(this.listData)
-				})
-
 			this.hideMobileSidebar()
+
+			try {
+				const { data } = await this.$api.folder.getList(path)
+				if (request !== this.folderRequest)
+					return
+				if (data.success != 200)
+					throw new Error(data.message || this.$t('Something went wrong'))
+				this.allListData = data.data.content.map(item => ({ ...item, isSelected: false }))
+				this.updateVisibleList()
+				this.errorMsg = ''
+				this.isEmpty = true
+			} catch (error) {
+				if (request !== this.folderRequest)
+					return
+				this.isEmpty = false
+				this.allListData = []
+				this.listData = []
+				this.errorMsg = error.response?.data?.data || error.message || this.$t('Something went wrong')
+			}
+			this.isLoading = false
+			this.handelListChange(this.listData)
 		},
 
 		/**
