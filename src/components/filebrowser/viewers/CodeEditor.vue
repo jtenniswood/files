@@ -45,100 +45,20 @@
 		</div>
 		<!-- Editor Start -->
 		<div v-show="!isPreviewingHtml" class="is-flex is-justify-content-center is-align-items-center is-flex-grow-1 v-container pb-5">
-			<codemirror ref="cmEditor" :value="code" :options="cmOptions" @input="onCmCodeChange" @ready="onCmReady" />
+			<codemirror ref="cmEditor" :value="code" :filename="item.name" :read-only="!hasFileContent"
+				:extensions="lintExtensions" @input="onCmCodeChange" @save="saveFile()" />
 		</div>
 		<!-- Editor End -->
 	</div>
 </template>
 
 <script>
-import mime from 'mime'
-// Core
-import 'codemirror/lib/codemirror.css'
-// theme css
-import 'codemirror/theme/monokai.css'
-// import 'codemirror/theme/elegant.css'
-// require active-line.js
-import 'codemirror/addon/selection/active-line.js'
-
-// styleSelectedText
-import 'codemirror/addon/selection/mark-selection.js'
-import 'codemirror/addon/search/searchcursor.js'
-
-// hint
-import 'codemirror/addon/hint/show-hint.js'
-import 'codemirror/addon/hint/show-hint.css'
-import 'codemirror/addon/hint/javascript-hint.js'
-
-// lint
-import 'codemirror/addon/lint/css-lint.js'
-import 'codemirror/addon/lint/html-lint.js'
-import 'codemirror/addon/lint/javascript-lint.js'
-import 'codemirror/addon/lint/json-lint.js'
-import 'codemirror/addon/lint/yaml-lint.js'
-import 'codemirror/addon/lint/lint.js'
-import 'codemirror/addon/lint/lint.css'
-
-// highlightSelectionMatches
-import 'codemirror/addon/scroll/annotatescrollbar.js'
-import 'codemirror/addon/scroll/simplescrollbars'
-import 'codemirror/addon/scroll/simplescrollbars.css'
-import 'codemirror/addon/search/matchesonscrollbar.js'
-import 'codemirror/addon/search/match-highlighter.js'
-
-// keyMap
-import 'codemirror/mode/clike/clike.js'
-import 'codemirror/addon/edit/matchbrackets.js'
-import 'codemirror/addon/comment/comment.js'
-import 'codemirror/addon/dialog/dialog.js'
-import 'codemirror/addon/dialog/dialog.css'
-import 'codemirror/addon/search/search.js'
-import 'codemirror/keymap/sublime.js'
-
-// foldGutter
-import 'codemirror/addon/fold/foldgutter.css'
-import 'codemirror/addon/fold/brace-fold.js'
-import 'codemirror/addon/fold/comment-fold.js'
-import 'codemirror/addon/fold/foldcode.js'
-import 'codemirror/addon/fold/foldgutter.js'
-import 'codemirror/addon/fold/indent-fold.js'
-import 'codemirror/addon/fold/markdown-fold.js'
-import 'codemirror/addon/fold/xml-fold.js'
-
-// Mode
-import 'codemirror/mode/javascript/javascript'
-import 'codemirror/mode/go/go'
-import 'codemirror/mode/htmlmixed/htmlmixed'
-import 'codemirror/mode/htmlembedded/htmlembedded'
-import 'codemirror/mode/http/http'
-import 'codemirror/mode/php/php'
-import 'codemirror/mode/python/python'
-import 'codemirror/mode/sql/sql'
-import 'codemirror/mode/vue/vue'
-import 'codemirror/mode/xml/xml'
-import 'codemirror/mode/yaml/yaml'
-import 'codemirror/mode/css/css'
-import 'codemirror/mode/cmake/cmake'
-import 'codemirror/mode/markdown/markdown'
-import 'codemirror/mode/lua/lua'
-import 'codemirror/mode/ruby/ruby'
-import 'codemirror/mode/rust/rust'
-import 'codemirror/mode/shell/shell'
-
-// Lint libs
-import { CSSLint } from 'csslint'
-import { JSHINT } from 'jshint'
-import jsonlint from 'jsonlint-mod'
-import jsyaml from 'js-yaml'
+import { markRaw } from 'vue'
+import { fileLint } from './fileLint'
 import escape from 'lodash/escape'
 import HtmlPreview from './HtmlPreview.vue'
 import codemirror from '@/components/basicComponents/CodeMirror.vue'
 import { mixin } from '@/mixins/mixin'
-
-window.CSSLint = CSSLint
-window.JSHINT = JSHINT
-window.jsonlint = jsonlint
-window.jsyaml = jsyaml
 
 export default {
 	components: {
@@ -166,38 +86,6 @@ export default {
 			fileReadFailed: false,
 			showSource: false,
 			isChange: false,
-			cmOptions: {
-				readOnly: true,
-				tabSize: 4,
-				styleActiveLine: true,
-				lineNumbers: true,
-				styleSelectedText: false,
-				line: true,
-				lint: true,
-				foldGutter: true,
-				gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter', 'CodeMirror-lint-markers'],
-				highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
-				mode: 'text/javascript',
-				// hint.js options
-				hintOptions: {
-					completeSingle: false,
-				},
-				keyMap: 'sublime',
-				matchBrackets: true,
-				showCursorWhenSelecting: true,
-				theme: 'monokai',
-				extraKeys: {
-					'Ctrl': 'autocomplete',
-					'Ctrl-S': () => {
-						this.saveFile()
-					},
-					'Cmd-S': () => {
-						this.saveFile()
-					},
-				},
-				scrollbarStyle: 'overlay',
-
-			},
 		}
 	},
 
@@ -208,8 +96,8 @@ export default {
 		isPreviewingHtml() {
 			return this.isHtml && !this.showSource
 		},
-		codemirror() {
-			return this.$refs.cmEditor.codemirror
+		lintExtensions() {
+			return markRaw(fileLint(this.item.name))
 		},
 		pathArray() {
 			return this.item.path.substr(1).split('/')
@@ -223,7 +111,7 @@ export default {
 		toggleHtmlPreview() {
 			this.showSource = !this.showSource
 			if (this.showSource)
-				this.$nextTick(() => this.codemirror.refresh())
+				this.$nextTick(() => this.$refs.cmEditor?.refresh())
 		},
 		// The editor wrapper takes `value` and emits `input`: a v-model here would pass `modelValue`,
 		// which it ignores, and every file would open empty.
@@ -231,25 +119,7 @@ export default {
 			this.code = text
 			this.isChange = true
 		},
-		onCmReady() {
-			this.isChange = false
-		},
 		readFile() {
-			const ext = this.getFileExt(this.item)
-			let mode = mime.getType(ext) == null ? 'text/javascript' : mime.getType(ext)
-			if (ext.toLowerCase() == 'makefile') {
-				mode = 'text/x-cmake'
-			} else if (ext.toLowerCase() == 'py') {
-				mode = 'text/x-python'
-			} else if (ext.toLowerCase() == 'go') {
-				mode = 'text/x-go'
-			} else if (ext.toLowerCase() == 'vue') {
-				mode = 'text/x-vue'
-			} else if (ext.toLowerCase() === 'env' || /^\.env(?:\.|$)/i.test(this.item.name)) {
-				// .env, .env.local, app.env: KEY=value lines, which read best as shell
-				mode = 'text/x-sh'
-			}
-			this.codemirror.setOption('mode', mode)
 			this.$api.file.download(this.item.path).then((res) => {
 				if (!this.$refs.cmEditor)
 					return
@@ -257,10 +127,7 @@ export default {
 				this.lineSeparator = source.includes('\r\n')
 					? '\r\n'
 					: '\n'
-				this.codemirror.setValue(source)
-				// Undo must not take the user back to the empty loading placeholder.
-				this.codemirror.clearHistory()
-				this.codemirror.setOption('readOnly', false)
+				this.code = source.replace(/\r\n?/g, '\n')
 				this.isChange = false
 				this.hasFileContent = true
 			}).catch((error) => {
@@ -281,7 +148,7 @@ export default {
 			const snapshot = this.code
 			this.isSaving = true
 			try {
-				const content = this.codemirror.getValue(this.lineSeparator)
+				const content = snapshot.replaceAll('\n', this.lineSeparator)
 				const { data } = await this.$api.file.update(this.item.path, content)
 				if (Number(data.success) !== 200) {
 					this.$buefy.toast.open({

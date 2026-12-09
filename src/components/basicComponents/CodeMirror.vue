@@ -1,77 +1,121 @@
-<!--
- * Replaces vue-codemirror@4, a Vue 2-only wrapper. Its successor (v6) requires
- * CodeMirror 6, a rewrite in which modes become Lezer packages and addons
- * become extensions; codemirror@5 itself is still maintained and has no
- * framework binding, so the wrapper was the only Vue 2 piece to own.
- *
- * Covers what the two call sites use and nothing more: `value` in, `input` out,
- * a `ready` event carrying the instance, and the same `.vue-codemirror` root
- * element - _filebrowser.scss sizes the file editor through that class.
- *
- * Dropped with the library: the merge view, `code` as an alias of `value`, the
- * gutter markers (`marker` / `unseenLines`), the `name` and `placeholder`
- * attributes, global options and events, the deep `options` watcher, and the 18
- * CodeMirror events it re-emitted under two spellings each. No call site used
- * one; both change their options through the instance, not through the prop.
- -->
 <template>
-	<div class="vue-codemirror">
-		<textarea ref="textarea"></textarea>
-	</div>
+	<div class="vue-codemirror"></div>
 </template>
 
 <script>
-import CodeMirror from 'codemirror'
+import { indentWithTab } from '@codemirror/commands'
+import { LanguageDescription } from '@codemirror/language'
+import { languages } from '@codemirror/language-data'
+import { Compartment, EditorState } from '@codemirror/state'
+import { EditorView, keymap } from '@codemirror/view'
+import { basicSetup } from 'codemirror'
+import { editorTheme } from './editorTheme'
+
+function languageFor(filename) {
+	if (/^\.env(?:\.|$)|\.env$/i.test(filename))
+		return LanguageDescription.matchLanguageName(languages, 'Shell')
+	if (/^makefile$/i.test(filename))
+		return LanguageDescription.matchLanguageName(languages, 'CMake')
+	return LanguageDescription.matchFilename(languages, filename)
+}
+
+function access(readOnly) {
+	return [
+		EditorState.readOnly.of(readOnly),
+		EditorView.editable.of(!readOnly),
+	]
+}
 
 export default {
 	name: 'CodeMirrorEditor',
-	// Declared, or Vue 3 also passes `@input` down to the root element as a native listener: the
-	// hidden textarea of CodeMirror fires a real `input` event that bubbles up to it, and the
-	// parent's handler then received that Event where it expected the text (the .env editor sent
-	// the JSON of an Event as the app's .env).
-	emits: ['input', 'ready'],
 	props: {
-		value: {
-			type: String,
-			default: '',
-		},
-		options: {
-			type: Object,
-			default: () => ({}),
+		value: { type: String, default: '' },
+		filename: { type: String, default: '' },
+		readOnly: Boolean,
+		wrap: Boolean,
+		tabSize: { type: Number, default: 4 },
+		extensions: {
+			type: Array,
+			default: () => [],
 		},
 	},
+	// Native input events must never be passed to a parent as document text.
+	emits: ['input', 'ready', 'save'],
 	watch: {
 		value(next) {
-			// A parent bound with v-model hands us back the value we just emitted.
-			// Writing it in again would reset the cursor to the end of the document
-			// on every keystroke, so only write a value the editor does not hold.
-			if (this.codemirror && next !== this.codemirror.getValue()) {
-				const scroll = this.codemirror.getScrollInfo()
-				this.codemirror.setValue(next)
-				this.codemirror.scrollTo(scroll.left, scroll.top)
-			}
+			// An echoed edit must keep its cursor and history. A new document
+			// must never undo back to the previous file or loading placeholder.
+			if (next !== this.view.state.doc.toString())
+				this.view.setState(this.createState(next))
 		},
+		readOnly(value) {
+			this.view.dispatch({
+				effects: this.access.reconfigure(access(value)),
+			})
+		},
+		filename: 'loadLanguage',
 	},
 	mounted() {
-		// Deliberately not in data(): Vue 2 would deep-observe the editor, its
-		// document and its DOM. The library did that, nothing needs it.
-		this.codemirror = CodeMirror.fromTextArea(this.$refs.textarea, this.options)
-		// Before the listener, so mounting with a value does not emit `input`.
-		this.codemirror.setValue(this.value)
-		this.codemirror.on('change', cm => this.$emit('input', cm.getValue()))
-		this.$emit('ready', this.codemirror)
-		// The editor measures itself as it is created, when a container inside a
-		// modal or behind a v-if is often not laid out yet.
-		this.$nextTick(() => this.refresh())
+		this.access = new Compartment()
+		this.language = new Compartment()
+		this.view = new EditorView({
+			parent: this.$el,
+			state: this.createState(this.value),
+		})
+		this.loadLanguage()
+		this.$emit('ready', this.view)
 	},
 	beforeUnmount() {
-		// Puts the textarea back and unhooks the editor, rather than the library's
-		// "remove the wrapper element and leave the instance running".
-		this.codemirror.toTextArea()
+		this.view.destroy()
+		this.view = null
 	},
 	methods: {
+		createState(doc) {
+			const save = () => {
+				this.$emit('save')
+				return true
+			}
+			return EditorState.create({
+				doc,
+				extensions: [
+					basicSetup,
+					editorTheme,
+					EditorState.tabSize.of(this.tabSize),
+					this.wrap
+						? EditorView.lineWrapping
+						: [],
+					this.access.of(access(this.readOnly)),
+					this.language.of(this.support || []),
+					keymap.of([
+						indentWithTab,
+						{ key: 'Ctrl-s', run: save },
+						{ key: 'Meta-s', run: save },
+					]),
+					EditorView.updateListener.of((update) => {
+						if (update.docChanged)
+							this.$emit('input', update.state.doc.toString())
+					}),
+					...this.extensions,
+				],
+			})
+		},
+		async loadLanguage() {
+			const filename = this.filename
+			let support
+			try {
+				support = await languageFor(filename)?.load()
+			} catch {
+				// A missing syntax chunk must leave the plain-text editor usable.
+			}
+			if (!this.view || this.filename !== filename)
+				return
+			this.support = support
+			this.view.dispatch({
+				effects: this.language.reconfigure(support || []),
+			})
+		},
 		refresh() {
-			this.codemirror.refresh()
+			this.view?.requestMeasure()
 		},
 	},
 }

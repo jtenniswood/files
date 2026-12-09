@@ -279,11 +279,11 @@ describe('gitAppModal review step', () => {
 
 	it('prefills .env from the template and deploys with it', async () => {
 		const { wrapper, gitApps, click } = await reviewed()
-		const editor = wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.codemirror
-		expect(editor.getValue()).toBe('TOKEN=\n')
-		expect(editor.getOption('readOnly')).toBe(false)
+		const editor = wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.view
+		expect(editor.state.doc.toString()).toBe('TOKEN=\n')
+		expect(editor.state.readOnly).toBe(false)
 
-		editor.setValue('TOKEN=abc\n')
+		editor.dispatch({ changes: { from: 6, insert: 'abc' } })
 		await click('Deploy')
 		expect(gitApps.deploy).toHaveBeenCalledWith('jarvis', { env: 'TOKEN=abc\n' })
 		wrapper.unmount()
@@ -291,7 +291,7 @@ describe('gitAppModal review step', () => {
 
 	it('keeps a tracked .env read-only and does not send it', async () => {
 		const { wrapper, gitApps, click } = await reviewed(cloned({ env_tracked: true, env_template: null }))
-		expect(wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.codemirror.getOption('readOnly')).toBe(true)
+		expect(wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.view.state.readOnly).toBe(true)
 		expect(wrapper.text()).toContain('The repository tracks its .env file')
 
 		await click('Deploy')

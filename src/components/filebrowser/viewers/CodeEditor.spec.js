@@ -18,6 +18,10 @@ vi.mock('dompurify', () => ({
 	},
 }))
 
+function replaceText(view, text) {
+	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+}
+
 function setup(text = 'metisro', name = 'sample.ass') {
 	const download = vi.fn(async () => ({ data: await text }))
 	const update = vi.fn().mockResolvedValue({
@@ -41,7 +45,7 @@ function setup(text = 'metisro', name = 'sample.ass') {
 			},
 		},
 	})
-	const editor = () => wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.codemirror
+	const editor = () => wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.view
 	return { wrapper, editor, update }
 }
 
@@ -49,7 +53,7 @@ describe('codeEditor', () => {
 	it('shows the text of the file it opened', async () => {
 		const { editor } = setup('metisro')
 		await flushPromises()
-		expect(editor().getValue()).toBe('metisro')
+		expect(editor().state.doc.toString()).toBe('metisro')
 	})
 
 	it('saves what the editor holds, and a fresh read is not a pending change', async () => {
@@ -57,7 +61,7 @@ describe('codeEditor', () => {
 		await flushPromises()
 		expect(wrapper.vm.isChange).toBe(false)
 
-		editor().setValue('metisro edited')
+		replaceText(editor(), 'metisro edited')
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.isChange).toBe(true)
 
@@ -70,21 +74,21 @@ describe('codeEditor', () => {
 		const { wrapper, editor, update } = setup(read.promise)
 		const save = wrapper.findAll('button').find(button => button.text().trim() === 'Save')
 		expect(save.element.disabled).toBe(true)
-		editor().getOption('extraKeys')['Ctrl-S']()
+		editor().contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }))
 		read.reject(new Error('Read failed'))
 		await flushPromises()
 		expect(wrapper.vm.fileReadFailed).toBe(true)
-		expect(editor().getOption('readOnly')).toBe(true)
+		expect(editor().state.readOnly).toBe(true)
 		expect(save.element.disabled).toBe(true)
-		editor().getOption('extraKeys')['Cmd-S']()
+		editor().contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true }))
 		expect(update).not.toHaveBeenCalled()
 	})
 
 	it('allows writing an initially empty file', async () => {
 		const { wrapper, editor, update } = setup('')
 		await flushPromises()
-		expect(editor().getOption('readOnly')).toBe(false)
-		editor().setValue('New text')
+		expect(editor().state.readOnly).toBe(false)
+		replaceText(editor(), 'New text')
 		wrapper.vm.saveFile()
 		expect(update).toHaveBeenCalledWith('/DATA/test/sample.ass', 'New text')
 	})
@@ -94,9 +98,9 @@ describe('codeEditor', () => {
 		await flushPromises()
 		const save = Promise.withResolvers()
 		update.mockReturnValueOnce(save.promise)
-		editor().setValue('First edit')
+		replaceText(editor(), 'First edit')
 		wrapper.vm.saveFile(true)
-		editor().setValue('Second edit')
+		replaceText(editor(), 'Second edit')
 		wrapper.vm.saveFile()
 		expect(update).toHaveBeenCalledTimes(1)
 		save.resolve({
@@ -115,7 +119,7 @@ describe('codeEditor', () => {
 	it('keeps edits available for retry and preserves Windows line endings', async () => {
 		const { wrapper, editor, update } = setup('one\r\ntwo\r\n')
 		await flushPromises()
-		editor().setValue('one\ntwo\nthree\n')
+		replaceText(editor(), 'one\ntwo\nthree\n')
 		update.mockRejectedValueOnce(new Error('Disk full'))
 		wrapper.vm.saveFile(true)
 		await flushPromises()
@@ -143,8 +147,8 @@ describe('codeEditor', () => {
 		await button('Edit').trigger('click')
 		expect(wrapper.find('iframe').exists()).toBe(false)
 		expect(editorContainer.style.display).not.toBe('none')
-		expect(editor().getValue()).toBe(source)
-		editor().setValue('<h1>Updated page</h1>')
+		expect(editor().state.doc.toString()).toBe(source)
+		replaceText(editor(), '<h1>Updated page</h1>')
 		await wrapper.vm.$nextTick()
 		await button('Preview').trigger('click')
 		expect(wrapper.get('iframe').attributes('srcdoc')).toContain('<h1>Updated page</h1>')

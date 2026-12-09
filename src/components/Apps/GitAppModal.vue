@@ -91,7 +91,7 @@
 				<p v-if="app.env_tracked" class="is-size-7 _has-text-gray mb-2">
 					{{ $t('The repository tracks its .env file, so it cannot be edited here: an edit would modify a tracked file and block every later deployment.') }}
 				</p>
-				<Codemirror :options="envOptions" :value="env" class="git-app__env" @input="env = $event"></Codemirror>
+				<Codemirror filename=".env" wrap :read-only="Boolean(app && app.env_tracked)" :value="env" class="git-app__env" @input="env = $event"></Codemirror>
 			</template>
 
 			<!-- 3. the deployment, and the build as it goes -->
@@ -131,9 +131,6 @@ import copy from 'clipboard-copy'
 import { appendLog, checkEnded, projectName, sensitiveLabel, sensitiveServices } from './gitApps'
 import Codemirror from '@/components/basicComponents/CodeMirror.vue'
 import events from '@/events/events'
-import 'codemirror/lib/codemirror.css'
-import 'codemirror/theme/monokai.css'
-import 'codemirror/mode/shell/shell.js'
 
 // An app from a git repository, in three steps: register it (a deploy key is
 // made there), clone it and review what it runs, then deploy it and follow the
@@ -181,10 +178,6 @@ export default {
 		// tags asked for, and a branch app registered: a server older than tags
 		tagsRefused() {
 			return this.follow === 'tags' && Boolean(this.app) && this.app.follow !== 'tags'
-		},
-		// read once, as the editor mounts on the review step
-		envOptions() {
-			return { mode: 'text/x-sh', theme: 'monokai', lineNumbers: true, lineWrapping: true, readOnly: Boolean(this.app && this.app.env_tracked) }
 		},
 		status() {
 			if (this.outcome === 'deployed')
@@ -402,7 +395,7 @@ export default {
 	overflow-y: auto;
 }
 
-.git-app__env :deep(.CodeMirror) {
+.git-app__env :deep(.cm-editor) {
 	height: 12rem;
 	border-radius: 0.5rem;
 	font-size: 0.8125rem;
