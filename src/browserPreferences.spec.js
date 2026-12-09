@@ -21,7 +21,9 @@ it.each(['{', 'null', '{}', '"a drive"'])('opens with safe defaults when the dri
 })
 
 it('applies choices in memory when a browser denies access to localStorage', async () => {
-	const broken = () => { throw new Error('Storage denied') }
+	const broken = () => {
+		throw new Error('Storage denied')
+	}
 	vi.stubGlobal('localStorage', { getItem: broken, setItem: broken })
 	vi.resetModules()
 	const { default: state } = await import('./store/state')
@@ -40,7 +42,9 @@ it('applies choices in memory when a browser denies access to localStorage', asy
 })
 
 it('keeps existing JSON formats and ignores an invalid HTTP language header', () => {
-	const records = [{ name: 'archive', path: '/DATA/Archive' }]
+	const records = [
+		{ name: 'archive', path: '/DATA/Archive' },
+	]
 	saveJsonPreference('networkStorage', records)
 	expect(readJsonPreference('networkStorage')).toEqual(records)
 	localStorage.setItem('lang', 'fr_fr')

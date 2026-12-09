@@ -1,9 +1,9 @@
-import { savedLanguage } from '@/browserPreferences'
 import axios from 'axios'
 import { ToastProgrammatic } from 'buefy'
+import { savedLanguage } from '@/browserPreferences'
+import i18n from '@/plugins/i18n'
 import router from '@/router'
 import store from '@/store'
-import i18n from '@/plugins/i18n'
 import { filesSessionExpired } from './filesAccounts'
 
 const standaloneFiles = process.env.VUE_APP_STANDALONE_FILES === '1'
@@ -95,10 +95,17 @@ function refuse(error, sentence) {
 	const now = Date.now()
 	if (!(now - (lastToast[sentence] ?? -Infinity) < TOAST_QUIET_MS)) {
 		lastToast[sentence] = now
-		toaster.open({ message: i18n.global.t(sentence), type: 'is-danger', position: 'is-top', duration: 4000 })
+		toaster.open({
+			message: i18n.global.t(sentence),
+			type: 'is-danger',
+			position: 'is-top',
+			duration: 4000,
+		})
 	}
 	const text = i18n.global.t(sentence)
-	const body = error.response.data && typeof error.response.data === 'object' ? error.response.data : {}
+	const body = error.response.data && typeof error.response.data === 'object'
+		? error.response.data
+		: {}
 	error.response.data = { ...body, data: text, message: text }
 }
 

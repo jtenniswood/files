@@ -272,7 +272,9 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	// Keep uploads private until the entire request is received. Files that
 	// need a final rename must be staged on the destination mount.
 	async function staged(operation, destination) {
-		const prefix = destination ? join(dirname(destination), '.files-temp-') : join(state, 'temp-')
+		const prefix = destination
+			? join(dirname(destination), '.files-temp-')
+			: join(state, 'temp-')
 		const directory = await mkdtemp(prefix)
 		activeStages.add(directory)
 		try {

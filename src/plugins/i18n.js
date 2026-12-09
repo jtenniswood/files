@@ -1,6 +1,6 @@
-import { savedLanguage } from '@/browserPreferences'
 import { createI18n } from 'vue-i18n'
 import messages from '@/assets/lang'
+import { savedLanguage } from '@/browserPreferences'
 
 // legacy: true keeps $t / $i18n injected on every component, so none of the
 // 710 call sites change. silentFallbackWarn is new and necessary: 86 keys

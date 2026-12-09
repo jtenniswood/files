@@ -10,7 +10,11 @@ import { openStorage } from './storage.mjs'
 // device numbers match. Exercise that boundary with real files and streams.
 vi.mock('node:fs/promises', async (importOriginal) => {
 	const fs = await importOriginal()
-	return { ...fs, link: vi.fn(fs.link), rename: vi.fn(fs.rename) }
+	return {
+		...fs,
+		link: vi.fn(fs.link),
+		rename: vi.fn(fs.rename),
+	}
 })
 
 async function mountedDrive(t) {
@@ -20,7 +24,10 @@ async function mountedDrive(t) {
 	const drive = join(store.root, 'Drive')
 	await mkdir(drive)
 	const fs = await vi.importActual('node:fs/promises')
-	for (const [mock, operation] of [[link, fs.link], [rename, fs.rename]]) {
+	for (const [mock, operation] of [
+		[link, fs.link],
+		[rename, fs.rename],
+	]) {
 		mock.mockImplementation(async (from, to) => {
 			if (from.startsWith(drive + sep) !== to.startsWith(drive + sep))
 				throw Object.assign(new Error('Cross-device operation'), { code: 'EXDEV' })
@@ -63,7 +70,9 @@ it('validates a whole copy selection before publishing and keeps folder icons on
 	await writeFile(join(store.root, 'docs', 'notes'), 'original')
 	await symlink(store.state, join(store.root, 'unsafe', 'link'))
 	const task = (type, ...names) => store.batchTask({
-		type, to: '/DATA/Drive', item: names.map(name => ({ from: '/DATA/' + name })),
+		type,
+		to: '/DATA/Drive',
+		item: names.map(name => ({ from: `/DATA/${name}` })),
 	})
 	await assert.rejects(task('copy', 'docs', 'unsafe'), { status: 403 })
 	assert.deepEqual(await readdir(drive), [])

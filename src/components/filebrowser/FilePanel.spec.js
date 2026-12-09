@@ -177,13 +177,20 @@ it('takes a paste snapshot, blocks duplicate submission and preserves a newer cl
 	const paste = panel.paste('skip')
 	panel.paste()
 	expect(task).toHaveBeenCalledExactlyOnceWith({
-		type: 'copy', item: [{ from: '/DATA/old/a' }], to: '/DATA', style: 'skip',
+		type: 'copy',
+		item: [
+			{ from: '/DATA/old/a' },
+		],
+		to: '/DATA',
+		style: 'skip',
 	})
 	expect(clipboard).not.toHaveProperty('to')
 	panel.operate('move', { path: '/DATA/new/b' })
 	await panel.getFileList('/DATA/new')
 	getList.mockClear()
-	pending.resolve({ data: { success: 200 } })
+	pending.resolve({
+		data: { success: 200 },
+	})
 	await paste
 	expect(state.operateObject.type).toBe('move')
 	expect(panel.isPasting).toBe(false)
@@ -195,12 +202,16 @@ it('preserves a failed paste for retry and clears only a successful operation', 
 	const toast = vi.spyOn(panel.$buefy.toast, 'open').mockImplementation(() => {})
 	t.onTestFinished(() => toast.mockRestore())
 	panel.operate('copy', { path: '/DATA/docs/a' })
-	task.mockResolvedValueOnce({ data: { success: 409, message: 'File <exists>' } })
+	task.mockResolvedValueOnce({
+		data: { success: 409, message: 'File <exists>' },
+	})
 	await panel.paste()
 	await flushPromises()
 	expect(state.operateObject.type).toBe('copy')
 	expect(toast).toHaveBeenCalledWith({ type: 'is-danger', message: 'File &lt;exists&gt;' })
-	task.mockResolvedValueOnce({ data: { success: 200 } })
+	task.mockResolvedValueOnce({
+		data: { success: 200 },
+	})
 	await panel.paste()
 	expect(state.operateObject).toBeNull()
 	expect(panel.isPasting).toBe(false)
@@ -208,11 +219,15 @@ it('preserves a failed paste for retry and clears only a successful operation', 
 
 it('ignores malformed progress events and refreshes once for a completed batch', async (t) => {
 	const { panel, getList } = await setup(t)
-	const notify = value => FilePanel.sockets['casaos:file:operate'].call(panel, { Properties: { file_operate: value } })
+	const notify = value => FilePanel.sockets['casaos:file:operate'].call(panel, {
+		Properties: { file_operate: value },
+	})
 	notify('broken')
 	notify('{}')
 	expect(getList).not.toHaveBeenCalled()
 	const done = { finished: true, to: panel.currentPath }
-	notify(JSON.stringify({ data: [done, done] }))
+	notify(JSON.stringify({
+		data: [done, done],
+	}))
 	expect(getList).toHaveBeenCalledOnce()
 })

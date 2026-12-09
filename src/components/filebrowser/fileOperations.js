@@ -7,7 +7,10 @@ export function fileErrorMessage(error, fallback) {
 
 export function reportFileError(vm, error) {
 	const message = fileErrorMessage(error, vm.$t('Something went wrong.'))
-	vm.$buefy.toast.open({ message: escape(message), type: 'is-danger' })
+	vm.$buefy.toast.open({
+		message: escape(message),
+		type: 'is-danger',
+	})
 }
 
 // Some servers return an error inside a successful HTTP response.
@@ -18,7 +21,9 @@ export function requireSuccess({ data }) {
 }
 
 function asList(items) {
-	return Array.isArray(items) ? items : [items]
+	return Array.isArray(items)
+		? items
+		: [items]
 }
 
 export function operate(type, items) {
@@ -48,8 +53,9 @@ export async function transferFiles(task, clipboard) {
 		// A failed batch can leave some entries changed. Never refresh a
 		// different folder or reopen a panel the user already left.
 		if (this.$standaloneFiles && !this.isUnmounted && this.pageType === 'file'
-			&& (this.currentPath === task.to || task.item.some(entry => parentOf(entry.from) === this.currentPath)))
+			&& (this.currentPath === task.to || task.item.some(entry => parentOf(entry.from) === this.currentPath))) {
 			this.reload()
+		}
 	}
 }
 
@@ -67,7 +73,12 @@ export function pinItem(vm, item, pinned) {
 	return updatePins(vm, (items) => {
 		if (items.some(entry => entry.path === path) === pinned)
 			return items
-		return pinned ? [...items, { name, path, type }] : items.filter(entry => entry.path !== path)
+		return pinned
+			? [
+					...items,
+					{ name, path, type },
+				]
+			: items.filter(entry => entry.path !== path)
 	})
 }
 
@@ -84,8 +95,10 @@ export async function deleteItem(items) {
 		}
 		await updatePins(this, (shortcuts) => {
 			const remaining = shortcuts.filter(item => !paths.includes(item.path)
-				&& (item.type === 'file' || !paths.some(path => item.path.startsWith(path + '/'))))
-			return remaining.length === shortcuts.length ? shortcuts : remaining
+				&& (item.type === 'file' || !paths.some(path => item.path.startsWith(`${path}/`))))
+			return remaining.length === shortcuts.length
+				? shortcuts
+				: remaining
 		})
 	} catch (error) {
 		reportFileError(this, error)

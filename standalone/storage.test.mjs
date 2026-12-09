@@ -20,7 +20,7 @@ it('protects hidden mounts and their parents before changing any item in a batch
 	const store = await fixture(t, async () => `1 0 0:1 / ${store.root}/Media/Drive rw - ext4 /dev/test rw`)
 	for (const path of ['/DATA/Media', '/DATA/Media/Drive']) {
 		const paths = ['/DATA/first', path]
-		await assert.rejects(store.rename(path, path + '-new'), { status: 409 })
+		await assert.rejects(store.rename(path, `${path}-new`), { status: 409 })
 		await assert.rejects(store.remove(paths), { status: 409 })
 		await assert.rejects(store.batchTask({
 			type: 'move',

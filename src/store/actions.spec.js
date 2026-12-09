@@ -6,21 +6,35 @@ const api = vi.hoisted(() => ({
 	getShutcutDetail: vi.fn(),
 	saveShutcutDetail: vi.fn(),
 }))
-vi.mock('@/service/api.js', () => ({ default: { users: api } }))
+vi.mock('@/service/api.js', () => ({
+	default: { users: api },
+}))
 
-const pin = name => ({ name, path: '/DATA/' + name, type: 'folder' })
-const reply = items => ({ data: { success: 200, data: items } })
+const pin = name => ({ name, path: `/DATA/${name}`, type: 'folder' })
+function reply(items) {
+	return {
+		data: { success: 200, data: items },
+	}
+}
 
 function setup() {
 	const state = { shortcutSession: 0, shortcutData: [], shortcutsLoaded: false }
-	const context = { state, commit: (key, value) => mutations[key](state, value) }
-	const add = name => actions.SET_SHORTCUT_DATA(context, items => [...items, pin(name)])
+	const context = {
+		state,
+		commit: (key, value) => mutations[key](state, value),
+	}
+	const add = name => actions.SET_SHORTCUT_DATA(context, items => [
+		...items,
+		pin(name),
+	])
 	return { state, context, add }
 }
 
 beforeEach(() => {
 	vi.resetAllMocks()
-	api.getShutcutDetail.mockResolvedValue(reply([pin('old')]))
+	api.getShutcutDetail.mockResolvedValue(reply([
+		pin('old'),
+	]))
 	api.saveShutcutDetail.mockImplementation(async items => reply(items))
 })
 
@@ -56,7 +70,9 @@ it('ignores the previous account’s pending response and queued edits after log
 	const pending = add('new')
 	await Promise.resolve()
 	mutations.CLEAR_USER(state)
-	gate.resolve(reply([pin('private')]))
+	gate.resolve(reply([
+		pin('private'),
+	]))
 	await Promise.all([read, pending])
 	expect(state.shortcutData).toEqual([])
 	expect(api.saveShutcutDetail).not.toHaveBeenCalled()

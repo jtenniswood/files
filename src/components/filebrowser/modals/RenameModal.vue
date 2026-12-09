@@ -16,10 +16,7 @@
 						<img :class="iconType(item)" :src="getIconFile(item)" alt="folder">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errors ? 'is-danger' : 'is-success'" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input ref="nameInput" v-model="fileName" :disabled="isSubmitting" @keyup.enter="submitName"
-						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
-				</b-field>
+				<file-name-input v-model="fileName" :disabled="isSubmitting" :errors="errors" class="mb-3" @submit="submitName" />
 			</div>
 
 		</section>
@@ -28,7 +25,7 @@
 		<footer class="modal-card-foot is-flex is-align-items-center">
 			<div class="is-flex-grow-1"></div>
 			<div>
-				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')" expaned rounded type="is-primary" @click="submitName" />
+				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')" rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -37,10 +34,12 @@
 
 <script>
 import path from 'path'
-import { nameForm } from './nameForm'
 import { mixin } from '@/mixins/mixin'
+import FileNameInput from './FileNameInput.vue'
+import { nameForm } from './nameForm'
 
 export default {
+	components: { FileNameInput },
 	mixins: [mixin, nameForm],
 	props: {
 		item: Object,
@@ -52,7 +51,9 @@ export default {
 	},
 	methods: {
 		nameRequest(name) {
-			return { request: this.$api.file.rename(this.item.path, path.join(path.dirname(this.item.path), name)) }
+			return {
+				request: this.$api.file.rename(this.item.path, path.join(path.dirname(this.item.path), name)),
+			}
 		},
 	},
 }

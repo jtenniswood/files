@@ -6,7 +6,9 @@ import NewFileModal from './NewFileModal.vue'
 import NewFolderModal from './NewFolderModal.vue'
 import RenameModal from './RenameModal.vue'
 
-const ok = { data: { success: 200 } }
+const ok = {
+	data: { success: 200 },
+}
 
 function open(t, component) {
 	const create = vi.fn().mockResolvedValue(ok)
@@ -14,7 +16,9 @@ function open(t, component) {
 	const toast = vi.fn()
 	const wrapper = mount(component, {
 		props: component === RenameModal
-			? { item: { name: 'old.txt', path: '/DATA/Docs/old.txt' } }
+			? {
+					item: { name: 'old.txt', path: '/DATA/Docs/old.txt' },
+				}
 			: { currentPath: '/DATA/Docs' },
 		global: {
 			plugins: [Buefy],
@@ -23,9 +27,18 @@ function open(t, component) {
 				$api: {
 					file: { create, rename: create },
 					folder: { create },
-					samba: { createShare, getUsers: async () => ({ data: { data: ['admin'] } }) },
+					samba: {
+						createShare,
+						getUsers: async () => ({
+							data: {
+								data: ['admin'],
+							},
+						}),
+					},
 				},
-				$buefy: { toast: { open: toast } },
+				$buefy: {
+					toast: { open: toast },
+				},
 			},
 		},
 	})
@@ -49,7 +62,9 @@ it.for([NewFolderModal, NewFileModal, RenameModal])('submits a name once and per
 	await submit()
 	expect(create).toHaveBeenCalledOnce()
 	expect(create.mock.calls[0].at(-1)).toBe('/DATA/Docs/report.txt')
-	pending.resolve({ data: { success: 409, message: 'Already exists' } })
+	pending.resolve({
+		data: { success: 409, message: 'Already exists' },
+	})
 	await flushPromises()
 	expect(wrapper.text()).toContain('Already exists')
 	expect(wrapper.emitted('close')).toBeUndefined()
@@ -75,7 +90,9 @@ it('enforces the selected share account on Enter and keeps the submitted choice 
 	await wrapper.setData({ requireAccount: false })
 	gate.resolve(ok)
 	await flushPromises()
-	expect(createShare).toHaveBeenCalledWith([expect.objectContaining({ anonymous: false, username: 'admin' })])
+	expect(createShare).toHaveBeenCalledWith([
+		expect.objectContaining({ anonymous: false, username: 'admin' }),
+	])
 	expect(toast).toHaveBeenCalledWith({ type: 'is-danger', message: 'Share unavailable' })
 	expect(wrapper.emitted('reload')).toHaveLength(1)
 	expect(wrapper.emitted('close')).toHaveLength(1)

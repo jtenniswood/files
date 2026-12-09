@@ -19,7 +19,9 @@ vi.mock('dompurify', () => ({
 }))
 
 function replaceText(view, text) {
-	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+	view.dispatch({
+		changes: { from: 0, to: view.state.doc.length, insert: text },
+	})
 }
 
 function setup(text = 'metisro', name = 'sample.ass', headers) {
@@ -53,7 +55,10 @@ describe('codeEditor', () => {
 	it('keeps a conflicting edit open and sends the updated revision on later saves', async () => {
 		const { wrapper, editor, update } = setup('original', 'note.txt', { 'x-files-version': 'first' })
 		await flushPromises()
-		update.mockResolvedValueOnce({ data: { success: 200 }, headers: { 'x-files-version': 'next' } })
+		update.mockResolvedValueOnce({
+			data: { success: 200 },
+			headers: { 'x-files-version': 'next' },
+		})
 		replaceText(editor(), 'saved')
 		await wrapper.vm.saveFile()
 		expect(update).toHaveBeenCalledWith('/DATA/test/note.txt', 'saved', 'first')

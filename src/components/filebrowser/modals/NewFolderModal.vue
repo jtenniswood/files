@@ -17,10 +17,7 @@
 							class="folder-icon">
 					</div>
 				</div>
-				<b-field :message="errors" :type="errors ? 'is-danger' : 'is-success'" class="mb-3 mt-5 has-text-light" expanded>
-					<b-input v-model="fileName" :disabled="isSubmitting" @keyup.enter="submitName" ref="nameInput"
-						@update:model-value="fileName = fileName.replace(/\//g, '')"></b-input>
-				</b-field>
+				<file-name-input v-model="fileName" :disabled="isSubmitting" :errors="errors" class="mb-3" @submit="submitName" />
 				<div v-if="!$standaloneFiles || isRootorDATA" class="notification pl-4 pri-height">
 					<b-field>
 						<b-checkbox v-show="isRootorDATA" v-model="shortcut" type="is-info">
@@ -61,7 +58,7 @@
 			<div class="is-flex-grow-1"></div>
 			<div>
 				<b-button :disabled="!canSubmitName" :loading="isSubmitting" :label="$t('Submit')"
-					expaned rounded type="is-primary" @click="submitName" />
+					rounded type="is-primary" @click="submitName" />
 			</div>
 		</footer>
 		<!-- Modal-Card Footer End -->
@@ -70,12 +67,14 @@
 
 <script>
 import path from 'path'
-import { nameForm } from './nameForm'
-import { pinItem, requireSuccess } from '../fileOperations'
-import { mixin } from '@/mixins/mixin'
 import SambaUsersModal from '@/components/filebrowser/shared/SambaUsersModal.vue'
+import { mixin } from '@/mixins/mixin'
+import { pinItem, requireSuccess } from '../fileOperations'
+import FileNameInput from './FileNameInput.vue'
+import { nameForm } from './nameForm'
 
 export default {
+	components: { FileNameInput },
 	mixins: [mixin, nameForm],
 	props: {
 		currentPath: String,
@@ -126,7 +125,9 @@ export default {
 				canCancel: ['escape'],
 				scroll: 'keep',
 				animation: 'zoom-in',
-				events: { close: () => this.loadUsers() },
+				events: {
+					close: () => this.loadUsers(),
+				},
 			})
 		},
 
@@ -139,12 +140,14 @@ export default {
 					if (shortcut)
 						await pinItem(this, { name, path: newPath, is_dir: true }, true)
 					if (shared) {
-						requireSuccess(await this.$api.samba.createShare([{
-							path: newPath,
-							anonymous: !requireAccount,
-							username: requireAccount ? username : '',
-							time_machine: false,
-						}]))
+						requireSuccess(await this.$api.samba.createShare([
+							{
+								path: newPath,
+								anonymous: !requireAccount,
+								username: requireAccount ? username : '',
+								time_machine: false,
+							},
+						]))
 					}
 				},
 			}

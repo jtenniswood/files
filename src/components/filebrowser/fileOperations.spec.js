@@ -7,9 +7,20 @@ it('removes nested folder pins after a successful deletion and keeps similarly n
 	const dispatch = vi.fn()
 	const reload = vi.fn()
 	const context = {
-		$api: { batch: { delete: vi.fn().mockResolvedValue({ data: { success: 200 } }) } },
+		$api: {
+			batch: {
+				delete: vi.fn().mockResolvedValue({
+					data: { success: 200 },
+				}),
+			},
+		},
 		$refs: {},
-		$store: { state: { shortcutData: [nested, other] }, dispatch },
+		$store: {
+			state: {
+				shortcutData: [nested, other],
+			},
+			dispatch,
+		},
 		reload,
 	}
 

@@ -7,7 +7,9 @@ const appLaunch = readAppLaunchPreference()
 // The account stored at sign-in, so the role is known before the first render. Anything unreadable is no role at all.
 function storedUser() {
 	const user = readJsonPreference('user')
-	return user && typeof user === 'object' && !Array.isArray(user) ? user : {}
+	return user && typeof user === 'object' && !Array.isArray(user)
+		? user
+		: {}
 }
 
 export const FILE_SORT_STORAGE_KEY = 'casaos-filebrowser-sort'
@@ -41,7 +43,10 @@ const state = {
 	// User
 	access_token: '',
 	refresh_token: '',
-	user: { ...emptyUser(), ...storedUser() },
+	user: {
+		...emptyUser(),
+		...storedUser(),
+	},
 	// true once the server has said who this is (GET /v1/users/current or the sign-in): the stored role alone is not enough for the Accounts screen
 	roleConfirmed: false,
 	// true once the server could not be asked who this is, twice (TopBar): the Accounts screen says so rather than wait
@@ -85,7 +90,9 @@ const state = {
 	},
 
 	// Samba and nfs data
-	networkStorage: Array.isArray(networkStorage) ? networkStorage : [],
+	networkStorage: Array.isArray(networkStorage)
+		? networkStorage
+		: [],
 
 	// shortcut data
 	shortcutData: [],

@@ -14,17 +14,29 @@ it('waits for all definitions and preserves the event registration format and or
 		fast: async () => ({ name: 'second', properties: {} }),
 	})
 	await Promise.resolve()
-	gate.resolve({ name: 'first', properties: { id: 123 } })
+	gate.resolve({
+		name: 'first',
+		properties: { id: 123 },
+	})
 	await build
 	const catalog = join(root, 'var/lib/casaos/ui-message-bus.json')
 	const original = await readFile(catalog, 'utf8')
 	assert.deepEqual(JSON.parse(original), [
-		{ name: 'first', propertyTypeList: [{ name: 'id', discription: '', example: '' }] },
+		{
+			name: 'first',
+			propertyTypeList: [
+				{ name: 'id', discription: '', example: '' },
+			],
+		},
 		{ name: 'second', propertyTypeList: [] },
 	])
 	const script = await readFile(join(root, 'etc/casaos/start.d/register-ui-events.sh'), 'utf8')
 	assert.ok(script.startsWith('#!/bin/sh'))
-	await assert.rejects(buildEvents(root, { invalid: async () => { throw new Error('missing event') } }), /missing event/)
+	await assert.rejects(buildEvents(root, {
+		invalid: async () => {
+			throw new Error('missing event')
+		},
+	}), /missing event/)
 	assert.equal(await readFile(catalog, 'utf8'), original)
 	const blocked = join(root, 'blocked')
 	await writeFile(blocked, 'not a directory')

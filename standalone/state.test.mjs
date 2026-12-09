@@ -33,7 +33,9 @@ it('does not follow a private state symlink or overwrite its target', async (t) 
 	await writeFile(file, '[]')
 	await symlink(file, join(store.state, 'shortcuts.json'))
 	await assert.rejects(store.shortcuts())
-	await store.setShortcuts([{ name: 'x', path: '/DATA/x' }])
+	await store.setShortcuts([
+		{ name: 'x', path: '/DATA/x' },
+	])
 	assert.equal(await readFile(file, 'utf8'), '[]')
 })
 
@@ -41,7 +43,12 @@ it('never interprets corrupt or oversized accounts as first-time setup', async (
 	const store = await fixture(t)
 	const file = join(store.state, 'accounts.json')
 	assert.equal((await openAccounts(store.state)).setupRequired(), true)
-	for (const invalid of ['{', 'null', '[]', ' '.repeat(1024 ** 2 + 1)]) {
+	for (const invalid of [
+		'{',
+		'null',
+		'[]',
+		' '.repeat(1024 ** 2 + 1),
+	]) {
 		await writeFile(file, invalid)
 		await assert.rejects(openAccounts(store.state))
 	}

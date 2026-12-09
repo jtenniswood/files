@@ -13,9 +13,6 @@ export const nameForm = {
 				&& !this.missingShareAccount
 		},
 	},
-	mounted() {
-		this.$nextTick(() => this.$refs.nameInput?.getElement().select())
-	},
 	methods: {
 		async submitName() {
 			if (!this.canSubmitName)

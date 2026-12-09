@@ -1,5 +1,6 @@
 const { copyFile, mkdir, writeFile } = require('node:fs/promises')
 const { join } = require('node:path')
+const process = require('node:process')
 const events = require('../../src/events/message_bus.js')
 
 async function buildEvents(root, definitions) {
@@ -16,7 +17,10 @@ async function buildEvents(root, definitions) {
 	const catalog = join(root, 'var/lib/casaos')
 	const scripts = join(root, 'etc/casaos/start.d')
 	const script = 'register-ui-events.sh'
-	await Promise.all([mkdir(catalog, { recursive: true }), mkdir(scripts, { recursive: true })])
+	await Promise.all([
+		mkdir(catalog, { recursive: true }),
+		mkdir(scripts, { recursive: true }),
+	])
 	await Promise.all([
 		writeFile(join(catalog, 'ui-message-bus.json'), JSON.stringify(entries, null, '\t')),
 		copyFile(join(__dirname, script), join(scripts, script)),
