@@ -106,6 +106,7 @@
 
 <script>
 import has from 'lodash/has'
+import { hasPasteData, operate } from '../fileOperations'
 import ShareAccessModal from '../shared/ShareAccessModal.vue'
 import { mixin } from '@/mixins/mixin'
 
@@ -123,11 +124,11 @@ export default {
 			ani: 'fade1',
 			item: {},
 			items: [],
-			hasPasteData: this.$store.state.operateObject != null,
 		}
 	},
 
 	computed: {
+		hasPasteData,
 		close() {
 			return this.item == undefined
 		},
@@ -154,13 +155,7 @@ export default {
 		},
 	},
 	watch: {
-		'$store.state.operateObject': {
-			handler(val) {
-				this.hasPasteData = (val != null)
-			},
-			deep: true,
-		},
-		showDetial(val) {
+		showDetail(val) {
 			if (!val) {
 				this.assignBtn()
 			}
@@ -170,6 +165,7 @@ export default {
 		this.assignBtn()
 	},
 	methods: {
+		operate,
 		open(event, item) {
 			const bounced = event.target.closest('.dropdown-menu')
 			if (!bounced) {

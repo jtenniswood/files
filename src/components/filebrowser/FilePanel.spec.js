@@ -38,6 +38,7 @@ function listing(path) {
 async function setup(t) {
 	const bus = createEventBus()
 	const state = { currentPath: '/DATA', isViewGird: true }
+	const task = vi.fn()
 	const getList = vi.fn().mockResolvedValue(listing('/DATA/initial'))
 	const uploader = {
 		assignDrop() {},
@@ -60,6 +61,7 @@ async function setup(t) {
 				$EventBus: bus,
 				$route: { path: '/files', query: {} },
 				$api: {
+					batch: { task },
 					folder: { getList },
 					file: {
 						getRoots: async () => ({
@@ -76,6 +78,8 @@ async function setup(t) {
 					commit(key, path) {
 						if (key === 'SET_CURRENT_PATH')
 							state.currentPath = path
+						if (key === 'SET_OPERATE_OBJECT')
+							state.operateObject = path
 					},
 				},
 			},
@@ -87,6 +91,8 @@ async function setup(t) {
 	return {
 		wrapper,
 		panel: wrapper.vm,
+		task,
+		state,
 		getList,
 		bus,
 	}
@@ -160,4 +166,53 @@ it('ignores Backspace and paste in text fields, and while Files is hidden behind
 	shortcuts(document)
 	expect(getList).toHaveBeenCalledOnce()
 	expect(paste).toHaveBeenCalledOnce()
+})
+
+it('takes a paste snapshot, blocks duplicate submission and preserves a newer clipboard and folder', async (t) => {
+	const { panel, getList, task, state } = await setup(t)
+	const pending = Promise.withResolvers()
+	task.mockReturnValueOnce(pending.promise)
+	panel.operate('copy', { path: '/DATA/old/a' })
+	const clipboard = state.operateObject
+	const paste = panel.paste('skip')
+	panel.paste()
+	expect(task).toHaveBeenCalledExactlyOnceWith({
+		type: 'copy', item: [{ from: '/DATA/old/a' }], to: '/DATA', style: 'skip',
+	})
+	expect(clipboard).not.toHaveProperty('to')
+	panel.operate('move', { path: '/DATA/new/b' })
+	await panel.getFileList('/DATA/new')
+	getList.mockClear()
+	pending.resolve({ data: { success: 200 } })
+	await paste
+	expect(state.operateObject.type).toBe('move')
+	expect(panel.isPasting).toBe(false)
+	expect(getList).not.toHaveBeenCalled()
+})
+
+it('preserves a failed paste for retry and clears only a successful operation', async (t) => {
+	const { panel, state, task } = await setup(t)
+	const toast = vi.spyOn(panel.$buefy.toast, 'open').mockImplementation(() => {})
+	t.onTestFinished(() => toast.mockRestore())
+	panel.operate('copy', { path: '/DATA/docs/a' })
+	task.mockResolvedValueOnce({ data: { success: 409, message: 'File <exists>' } })
+	await panel.paste()
+	await flushPromises()
+	expect(state.operateObject.type).toBe('copy')
+	expect(toast).toHaveBeenCalledWith({ type: 'is-danger', message: 'File &lt;exists&gt;' })
+	task.mockResolvedValueOnce({ data: { success: 200 } })
+	await panel.paste()
+	expect(state.operateObject).toBeNull()
+	expect(panel.isPasting).toBe(false)
+})
+
+it('ignores malformed progress events and refreshes once for a completed batch', async (t) => {
+	const { panel, getList } = await setup(t)
+	const notify = value => FilePanel.sockets['casaos:file:operate'].call(panel, { Properties: { file_operate: value } })
+	notify('broken')
+	notify('{}')
+	expect(getList).not.toHaveBeenCalled()
+	const done = { finished: true, to: panel.currentPath }
+	notify(JSON.stringify({ data: [done, done] }))
+	expect(getList).toHaveBeenCalledOnce()
 })
