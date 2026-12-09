@@ -1,3 +1,4 @@
+import { savedLanguage } from '@/browserPreferences'
 import { createI18n } from 'vue-i18n'
 import messages from '@/assets/lang'
 
@@ -9,7 +10,7 @@ import messages from '@/assets/lang'
 // dialog's checkbox that way) — do not "fix" those by escaping them.
 export default createI18n({
 	legacy: true,
-	locale: (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) || 'en_us',
+	locale: savedLanguage() || 'en_us',
 	fallbackLocale: 'en_us',
 	silentTranslationWarn: true,
 	silentFallbackWarn: true,

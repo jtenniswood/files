@@ -1,3 +1,4 @@
+import { readJsonPreference, saveJsonPreference } from '@/browserPreferences'
 import { automaticFolderIcon } from '../automaticFolderIcon.js'
 import { isCustomFolderIcon } from '../folderIcons.js'
 
@@ -51,18 +52,12 @@ export const parentOf = path => path.replace(/\/[^/]*$/, '') || '/'
 export const SIDEBAR_ORDER_STORAGE_KEY = 'casaos-files-sidebar-order'
 
 export function savedSidebarOrder(key = SIDEBAR_ORDER_STORAGE_KEY) {
-	try {
-		const order = JSON.parse(localStorage.getItem(key))
-		return Array.isArray(order) ? order : []
-	} catch {
-		return []
-	}
+	const order = readJsonPreference(key)
+	return Array.isArray(order) ? order : []
 }
 
 export function saveSidebarOrder(key, order) {
-	try {
-		localStorage.setItem(key, JSON.stringify(order))
-	} catch {}
+	saveJsonPreference(key, order)
 }
 
 export function orderSidebarItems(folders, starred, order) {

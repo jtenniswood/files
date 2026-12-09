@@ -1,3 +1,4 @@
+import { savedLanguage } from '@/browserPreferences'
 /*
  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
  * @LastEditTime: 2023/4/10 下午5:49
@@ -9,7 +10,7 @@
  */
 
 const i18n = function (data, fallback = 'en_us') {
-	const lang = localStorage.getItem('lang')
+	const lang = savedLanguage()
 	return data?.custom || data?.[lang] || data?.[fallback] || data?.en_US
 }
 

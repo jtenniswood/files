@@ -1,3 +1,5 @@
+import { readPreference, savePreference } from '@/browserPreferences'
+
 export const THEME_KEY = 'theme'
 export const THEMES = ['light', 'dark', 'system']
 const DARK_QUERY = '(prefers-color-scheme: dark)'
@@ -11,7 +13,6 @@ const THEME_COLOR = { light: '#ffffff', dark: '#1f2023' }
 // public/index.html for that first paint; keep them in step.
 function environment(env) {
 	return {
-		storage: env?.storage ?? (typeof localStorage === 'undefined' ? null : localStorage),
 		matchMedia: env?.matchMedia ?? (typeof matchMedia === 'undefined' ? null : query => matchMedia(query)),
 		root: env?.root ?? (typeof document === 'undefined' ? null : document.documentElement),
 		meta: env?.meta ?? (typeof document === 'undefined' ? null : document.querySelector('meta[name="theme-color"]')),
@@ -23,14 +24,8 @@ function environment(env) {
  * when storage is unavailable or has no recognized value.
  */
 export function readThemePreference(storage, fallback = 'system') {
-	const { storage: store } = environment({ storage })
-
-	try {
-		const value = store && store.getItem(THEME_KEY)
-		return THEMES.includes(value) ? value : fallback
-	} catch {
-		return fallback
-	}
+	const value = readPreference(THEME_KEY, storage)
+	return THEMES.includes(value) ? value : fallback
 }
 
 /** Collapse a preference to what goes on the attribute: only 'light' | 'dark'. */
@@ -92,15 +87,6 @@ export function applyThemePreference(preference, env) {
 /** Persist the preference (best effort) and apply it. Unknown values become 'system'. */
 export function setThemePreference(preference, env) {
 	const value = THEMES.includes(preference) ? preference : 'system'
-	const { storage } = environment(env)
-
-	try {
-		if (storage) {
-			storage.setItem(THEME_KEY, value)
-		}
-	} catch {
-		// Blocked storage: the choice still applies for this page load.
-	}
-
+	savePreference(THEME_KEY, value, env?.storage)
 	applyThemePreference(value, env)
 }

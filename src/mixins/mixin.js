@@ -1,3 +1,4 @@
+import { savedLanguage, savePreference } from '@/browserPreferences'
 import escape from 'lodash/escape'
 import union from 'lodash/union'
 import qs from 'qs'
@@ -87,7 +88,7 @@ export const mixin = {
 		//
 		setLang(lang) {
 			this.$store.commit('SET_LANGUAGE', lang)
-			localStorage.setItem('lang', lang)
+			savePreference('lang', lang)
 			this.$i18n.locale = lang
 		},
 
@@ -350,7 +351,7 @@ export const mixin = {
 		},
 
 		dateFmt(value) {
-			return formatFileDate(value, window.localStorage.getItem('lang') || navigator.language || 'en')
+			return formatFileDate(value, savedLanguage() || navigator.language || 'en')
 		},
 		coverType(item) {
 			return item.is_dir ? 'folder-cover' : 'file-cover'

@@ -1,3 +1,4 @@
+import { savedLanguage } from '@/browserPreferences'
 import axios from 'axios'
 import { ToastProgrammatic } from 'buefy'
 import router from '@/router'
@@ -25,7 +26,7 @@ function getLangFromBrowser() {
 }
 
 function getInitLang() {
-	const lang = localStorage.getItem('lang') || getLangFromBrowser()
+	const lang = savedLanguage() || getLangFromBrowser()
 	return lang
 }
 
@@ -116,14 +117,13 @@ instance.interceptors.response.use(
 	},
 	async (error) => {
 		const originalConfig = error?.config
-		const refresh_token = localStorage.getItem('refresh_token')
 		explainRefusal(error)
 		if (standaloneFiles) {
 			if (error?.response?.status === 401)
 				window.dispatchEvent(new Event(filesSessionExpired))
 			return Promise.reject(error)
 		}
-		if (originalConfig?.url !== '/users/register' && error?.response?.status === 401) {
+		if (originalConfig && originalConfig.url !== '/users/register' && error?.response?.status === 401) {
 			// The refresh itself was refused, or a call was refused again with the token it
 			// was replayed with: no newer token is coming. The refresh used to be parked in
 			// its own queue, so it never ended and `isRefreshing` stayed true until the page
@@ -137,6 +137,7 @@ instance.interceptors.response.use(
 			}
 			// Access Token was expired
 			if (!isRefreshing) {
+				const refresh_token = localStorage.getItem('refresh_token')
 				isRefreshing = true
 
 				instance.post('/v1/users/refresh', {

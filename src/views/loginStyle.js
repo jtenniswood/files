@@ -1,3 +1,5 @@
+import { readPreference, savePreference } from '@/browserPreferences'
+
 // Which login page the box shows: 'classic' (the default) or 'beta' (the new
 // one, opt-in from the settings menu, as the new dashboard is). The login page
 // has no session to read a user's settings with, so the user service keeps the
@@ -8,26 +10,13 @@
 export const LOGIN_STYLES = ['classic', 'beta']
 export const LOGIN_STYLE_KEY = 'login-style'
 
-function storageOf(storage) {
-	return storage ?? (typeof localStorage === 'undefined' ? null : localStorage)
-}
-
-// The style this browser saw last; 'classic' when it saw none, or cannot say.
 export function cachedLoginStyle(storage) {
-	try {
-		const value = storageOf(storage)?.getItem(LOGIN_STYLE_KEY)
-		return LOGIN_STYLES.includes(value) ? value : 'classic'
-	} catch {
-		return 'classic'
-	}
+	const value = readPreference(LOGIN_STYLE_KEY, storage)
+	return LOGIN_STYLES.includes(value) ? value : 'classic'
 }
 
 export function cacheLoginStyle(style, storage) {
-	try {
-		storageOf(storage)?.setItem(LOGIN_STYLE_KEY, LOGIN_STYLES.includes(style) ? style : 'classic')
-	} catch {
-		// a browser that keeps nothing shows the classic page first, and then the right one
-	}
+	savePreference(LOGIN_STYLE_KEY, LOGIN_STYLES.includes(style) ? style : 'classic', storage)
 }
 
 // The style in an answer of GET /v1/users/status; a user service that does

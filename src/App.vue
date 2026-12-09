@@ -34,6 +34,7 @@
 </template>
 
 <script>
+import { savedLanguage } from '@/browserPreferences'
 import BrandBar from './components/BrandBar.vue'
 import ContactBar from './components/ContactBar.vue'
 import CasaWallpaper from './components/wallpaper/CasaWallpaper.vue'
@@ -133,7 +134,7 @@ _____             _____ _____
 		 * @return {*} void
 		 */
 		setInitLang() {
-			let lang = localStorage.getItem('lang') ? localStorage.getItem('lang') : this.getLangFromBrowser()
+			let lang = savedLanguage() || this.getLangFromBrowser()
 			lang = lang.includes('_') ? lang : 'en_us'
 			this.setLang(lang)
 		},

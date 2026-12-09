@@ -742,6 +742,7 @@
 </template>
 
 <script>
+import { savedLanguage } from '@/browserPreferences'
 import { defineAsyncComponent } from 'vue'
 import escape from 'lodash/escape'
 import AccountPanel from './account/AccountPanel.vue'
@@ -1079,7 +1080,7 @@ export default {
 		 * @return {string} lang
 		 */
 		getInitLang() {
-			let lang = localStorage.getItem('lang') ? localStorage.getItem('lang') : this.getLangFromBrowser()
+			let lang = savedLanguage() || this.getLangFromBrowser()
 			lang = lang.includes('_') ? lang : 'en_us'
 			return lang
 		},

@@ -1,3 +1,5 @@
+import { readJsonPreference, readPreference } from '@/browserPreferences'
+
 export const APP_LAUNCH_IFRAME_KEY = 'appLaunchInIframe'
 export const APP_LAUNCH_EXCEPTIONS_KEY = 'appLaunchExceptions'
 
@@ -66,27 +68,10 @@ export function builtinOpensInNewTab(launchId, state) {
  * nothing has been chosen: apps open in the dialog, qBittorrent excepted.
  */
 export function readAppLaunchPreference(storage) {
-	const store = storage || (typeof localStorage === 'undefined' ? null : localStorage)
-
-	if (!store) {
-		return { inIframe: true, exceptions: [...DEFAULT_APP_LAUNCH_EXCEPTIONS] }
+	const stored = readPreference(APP_LAUNCH_IFRAME_KEY, storage)
+	const saved = readJsonPreference(APP_LAUNCH_EXCEPTIONS_KEY, storage)
+	return {
+		inIframe: stored !== 'false',
+		exceptions: Array.isArray(saved) ? saved : [...DEFAULT_APP_LAUNCH_EXCEPTIONS],
 	}
-
-	const stored = store.getItem(APP_LAUNCH_IFRAME_KEY)
-	let exceptions = [...DEFAULT_APP_LAUNCH_EXCEPTIONS]
-
-	try {
-		const raw = store.getItem(APP_LAUNCH_EXCEPTIONS_KEY)
-		if (raw) {
-			const parsed = JSON.parse(raw)
-			if (Array.isArray(parsed)) {
-				exceptions = parsed
-			}
-		}
-	} catch {
-		// A corrupted entry falls back to the defaults rather than breaking every
-		// app launch on the dashboard.
-	}
-
-	return { inIframe: stored === null ? true : stored === 'true', exceptions }
 }

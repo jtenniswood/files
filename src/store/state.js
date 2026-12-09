@@ -1,3 +1,4 @@
+import { readJsonPreference, readPreference } from '@/browserPreferences'
 import { readAppLaunchPreference } from '@/mixins/app/appLaunchPreference'
 import { cachedLoginStyle } from '@/views/loginStyle'
 
@@ -5,12 +6,8 @@ const appLaunch = readAppLaunchPreference()
 
 // The account stored at sign-in, so the role is known before the first render. Anything unreadable is no role at all.
 function storedUser() {
-	try {
-		const user = JSON.parse(localStorage.getItem('user'))
-		return user && typeof user === 'object' && !Array.isArray(user) ? user : {}
-	} catch {
-		return {}
-	}
+	const user = readJsonPreference('user')
+	return user && typeof user === 'object' && !Array.isArray(user) ? user : {}
 }
 
 export const FILE_SORT_STORAGE_KEY = 'casaos-filebrowser-sort'
@@ -18,21 +15,13 @@ export const SHOW_HIDDEN_FILES_STORAGE_KEY = 'casaos-filebrowser-show-hidden-fil
 
 // How Files sorts, as this browser last left it: name A to Z when nothing usable is stored.
 export function savedFileSort() {
-	try {
-		const { sort, order } = JSON.parse(localStorage.getItem(FILE_SORT_STORAGE_KEY))
-		if (['name', 'date', 'size', 'format'].includes(sort) && ['asc', 'desc'].includes(order))
-			return { sort, order }
-	} catch {}
+	const { sort, order } = readJsonPreference(FILE_SORT_STORAGE_KEY) ?? {}
+	if (['name', 'date', 'size', 'format'].includes(sort) && ['asc', 'desc'].includes(order))
+		return { sort, order }
 	return { sort: 'name', order: 'asc' }
 }
 
-function savedHiddenFilesPreference() {
-	try {
-		return localStorage.getItem(SHOW_HIDDEN_FILES_STORAGE_KEY) === 'true'
-	} catch {
-		return false
-	}
-}
+const networkStorage = readJsonPreference('networkStorage')
 
 export function emptyUser() {
 	return {
@@ -86,7 +75,7 @@ const state = {
 	operateObject: null,
 	currentPath: '',
 	isViewGird: true,
-	showHiddenFiles: savedHiddenFilesPreference(),
+	showHiddenFiles: readPreference(SHOW_HIDDEN_FILES_STORAGE_KEY) === 'true',
 	...savedFileSort(),
 
 	// Wallpaper
@@ -96,7 +85,7 @@ const state = {
 	},
 
 	// Samba and nfs data
-	networkStorage: (typeof localStorage !== 'undefined' && JSON.parse(localStorage.getItem('networkStorage'))) || [],
+	networkStorage: Array.isArray(networkStorage) ? networkStorage : [],
 
 	// shortcut data
 	shortcutData: [],
