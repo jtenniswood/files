@@ -51,8 +51,8 @@ importers:
         specifier: ^10.2.1
         version: 10.11.1(vue@3.5.46(typescript@5.9.3))
       ag-psd:
-        specifier: 34.2.3
-        version: 34.2.3
+        specifier: 34.2.5
+        version: 34.2.5
       apexcharts:
         specifier: 8.10.0
         version: 8.10.0
@@ -3002,8 +3002,8 @@ packages:
   after@0.8.2:
     resolution: {integrity: sha512-QbJ0NTQ/I9DI3uSJA4cbexiwQeRAfjPScqIbSjUDd9TOrcg6pTkdgziesOqxBMBzit8vFCTwrP27t13vFOORRA==}
 
-  ag-psd@34.2.3:
-    resolution: {integrity: sha512-jSkiiHatGEk/jyc1sTCOlH7kynnjQqmHiA9xjfD1Gf7nnLkKH/Sl3q/qnELOaxRV7enyDRBty3WO26gUOkzYpQ==}
+  ag-psd@34.2.5:
+    resolution: {integrity: sha512-HvHurQHzy5IyOB4z2ATjV49mgbkC05yqsqcEiUN1dLQghlV2niYuDadWIqL8AMpq5+WF00X2/mwhQjz1C3L3DA==}
 
   agent-base@6.0.2:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
@@ -11552,7 +11552,7 @@ snapshots:
 
   after@0.8.2: {}
 
-  ag-psd@34.2.3:
+  ag-psd@34.2.5:
     dependencies:
       base64-js: 1.5.1
       pako: 2.1.0
