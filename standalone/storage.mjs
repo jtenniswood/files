@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { createHash } from 'node:crypto'
 import { constants, createWriteStream } from 'node:fs'
 import { access, chmod, cp, link, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -90,6 +91,18 @@ function fileDescription(path, stat) {
 		write: true,
 		extensions: null,
 	}
+}
+
+// Check the same file identity and revision on read and save, without
+// exposing host paths or reading the entire document twice. Renaming the
+// staged file into place changes ctime, so it is deliberately excluded.
+export function fileVersion({ dev, ino, birthtimeMs, mtimeMs, size }) {
+	return createHash('sha256').update([dev, ino, birthtimeMs, mtimeMs, size].join(':')).digest('hex')
+}
+
+function checkVersion(stat, expected) {
+	if (expected !== undefined && expected !== fileVersion(stat))
+		throw new RequestError(409, 'This file changed since you opened it. Copy your edits before reopening the file.')
 }
 
 // A folder keeps its identity when renamed or moved.
@@ -492,16 +505,21 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			await checkMounts([oldPath])
 			await rename(target, destination)
 		}),
-		update: (path, content) => change(async () => {
+		update: (path, content, version) => change(async () => {
 			if (typeof content !== 'string')
 				throw new RequestError(400, 'The file content must be text.')
 			const { target, stat } = await locate(path, { allowRoot: false })
 			if (!stat.isFile())
 				throw new RequestError(400, 'Choose a regular file.')
-			await staged(async (temporary) => {
-				await writeFile(temporary, content, { mode: stat.mode & 0o777 })
+			checkVersion(stat, version)
+			return staged(async (temporary) => {
+				await writeFile(temporary, content, { mode: stat.mode & 0o777, flag: 'wx', flush: true })
 				await chmod(temporary, stat.mode & 0o777)
+				const next = fileVersion(await lstat(temporary))
+				// A separate host program can also write during staging.
+				checkVersion(await lstat(target), fileVersion(stat))
 				await rename(temporary, target)
+				return next
 			}, target)
 		}),
 		batchTask: task => change(() => withPermissionMessage(

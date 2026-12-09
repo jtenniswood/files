@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { openAccounts } from './accounts.mjs'
 import { staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
-import { RequestError, openStorage, rootPath } from './storage.mjs'
+import { RequestError, fileVersion, openStorage, rootPath } from './storage.mjs'
 
 const assetTypes = {
 	'.html': 'text/html; charset=utf-8',
@@ -131,6 +131,8 @@ async function sendFile(store, request, response, path, { download = false, text
 			throw new RequestError(403, 'Choose a regular file.')
 		if (text && info.size > editLimit)
 			throw new RequestError(413, 'This file is too large to open in the editor.')
+		if (text)
+			response.setHeader('X-Files-Version', fileVersion(info))
 		const type = text ? 'text/plain; charset=utf-8' : previewTypes[extname(path).toLowerCase()] || octet
 		response.setHeader('Content-Security-Policy', 'sandbox; default-src \'none\'')
 		response.setHeader('Content-Type', type)
@@ -301,7 +303,7 @@ export async function createFilesServer({
 					const body = await bodyOf(request)
 					if (typeof body?.content === 'string' && Buffer.byteLength(body.content) > editLimit)
 						throw new RequestError(413, 'The edited file exceeds the editor size limit.')
-					await store.update(body?.path, body?.content)
+					response.setHeader('X-Files-Version', await store.update(body?.path, body?.content, body?.version))
 					break
 				}
 				case 'GET /v1/file':

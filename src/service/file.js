@@ -36,10 +36,11 @@ const file = {
 	},
 
 	// update file
-	update(path, content) {
+	update(path, content, version) {
 		return api.put(`${PREFIX}`, {
 			path,
 			content,
+			...(version && { version }),
 		})
 	},
 
