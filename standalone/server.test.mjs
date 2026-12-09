@@ -7,6 +7,7 @@ import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it, vi } from 'vitest'
+import { compressAssets } from './assets.mjs'
 import { createFilesServer } from './server.mjs'
 import { mountedPaths } from './storage.mjs'
 import { acceptedStep } from './totp.mjs'
@@ -30,6 +31,46 @@ async function startServer(options, t) {
 	await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 	return { server, origin: `http://127.0.0.1:${server.address().port}` }
 }
+
+it('serves precompressed frontend assets with the original type and correct cache headers', async (t) => {
+	const root = await mkdtemp(join(tmpdir(), 'files-compression-'))
+	t.onTestFinished(() => rm(root, { recursive: true, force: true }))
+	const assetsDirectory = join(root, 'assets')
+	await mkdir(join(assetsDirectory, 'css'), { recursive: true })
+	const source = 'body { color: red; }'.repeat(120)
+	const asset = '/css/app.12345678.css'
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	await writeFile(join(assetsDirectory, asset), source)
+	await compressAssets(assetsDirectory)
+	const { origin } = await startServer({ directory: join(root, 'data'), assetsDirectory }, t)
+	for (const [accept, encoding] of [
+		['gzip, br', 'br'],
+		['br;q=0.3, gzip', 'gzip'],
+		['br;q=0, *', 'gzip'],
+		['gzip;q=0, br;q=0', null],
+		['identity', null],
+		['identity;q=1, gzip;q=0.5', null],
+	]) {
+		const headers = { 'Accept-Encoding': accept }
+		const res = await fetch(origin + asset, { headers })
+		assert.equal(res.status, 200)
+		assert.equal(res.headers.get('content-encoding'), encoding)
+		assert.equal(res.headers.get('vary'), 'Accept-Encoding')
+		assert.match(res.headers.get('content-type'), /^text\/css/)
+		assert.match(res.headers.get('cache-control'), /immutable/)
+		assert.equal(await res.text(), source)
+		const head = await fetch(origin + asset, { method: 'HEAD', headers })
+		assert.equal(head.headers.get('content-encoding'), encoding)
+		assert.equal(head.headers.get('content-length'), res.headers.get('content-length'))
+		assert.equal(await head.text(), '')
+	}
+	await writeFile(join(assetsDirectory, 'legacy.js'), source)
+	const legacy = await fetch(origin + '/legacy.js')
+	assert.equal(legacy.headers.get('content-encoding'), null)
+	assert.equal(await legacy.text(), source)
+	const home = await fetch(origin + '/')
+	assert.equal(home.headers.get('cache-control'), 'no-store')
+})
 
 it('finds mount points inside the data directory and decodes their names', () => {
 	const mountInfo = [
