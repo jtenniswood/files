@@ -1,183 +1,63 @@
-import pull from 'lodash/pull'
-import Hitbox from 'hitbox-js'
 import VueBreakpointMixin from '@/mixins/breakpoint'
 
 export default {
 	mixins: [VueBreakpointMixin],
-	inject: { filePanel: { default: null } },
+	inject: {
+		filePanel: { default: null },
+	},
 	props: {
 		listData: Array,
 		isLoading: Boolean,
 	},
-	data() {
-		return {
-			selectBox: null,
-			selectList: [],
-			isShift: false, // If Press SHIFT
-			isCtrl: false, // If Press CTRL
-			isShowSeBox: false,
-			lipL: 0,
-			lipT: 0,
-			hitboxWatcher: null,
-		}
+	computed: {
+		movingPaths() {
+			const operation = this.$store.state.operateObject
+			return new Set(operation?.type === 'move'
+				? operation.item.map(item => item.from)
+				: [])
+		},
 	},
-	mounted() {
-		this.selectBox = document.getElementById(this.SELECT_BOX)
-		this.parentBox = document.getElementById(this.PARENT_BOX)
-
-		this.hitboxCheck()
-		window.addEventListener('keydown', this.onKeydown)
-		window.addEventListener('keyup', this.onKeyup)
-		window.addEventListener('blur', this.blur)
+	watch: {
+		listData() {
+			this.cancelSelection()
+		},
+	},
+	deactivated() {
+		this.cancelSelection()
+	},
+	beforeUnmount() {
+		this.cancelSelection()
 	},
 	methods: {
-		/**
-		 * @description: Handle Checkbox value change
-		 * @param {boolean} value
-		 * @param {Int} index
-		 * @return {*}
-		 */
 		handleCheckboxInput(value, index) {
-			if (value) {
-				this.selectList.push(index)
-			} else {
-				pull(this.selectList, index)
-			}
-			this.updateDatas()
+			if (value)
+				this.anchorPath = this.listData[index].path
+			this.$emit('change', this.listData)
 		},
 
-		/**
-		 * @description: Update parent box horizontal and vertical coordinates in real time when the page scrolls
-		 * @return {*}
-		 */
-		onScroll() {
-			this.lipT = document.querySelector('.select-parent').getBoundingClientRect().top
-			this.lipL = document.querySelector('.select-parent').getBoundingClientRect().left
-		},
-
-		/**
-		 * @description: Handling keyboard press events
-		 * @param {Event} event
-		 * @return {*}
-		 */
-		onKeydown(event) {
-			switch (event.keyCode) {
-				case 16:
-					this.isShift = true
-					break
-				case 17: // window Keyboard
-					this.isCtrl = true
-					break
-				case 91: // mac command
-					this.isCtrl = true
-					break
-			}
-		},
-		blur() {
-			// make sure release shift and ctrl
-			this.isShift = false
-			this.isCtrl = false
-		},
-
-		/**
-		 * @description: Handling keyboard release events
-		 * @return {*}
-		 */
-		onKeyup() {
-			this.isShift = false
-			this.isCtrl = false
-		},
-
-		/**
-		 * @description: Handling drag and drop selection
-		 * @param {Event} event
-		 * @return {*}
-		 */
-		onDragSelectionStart(event) {
-			// if target is action bution or select return false
-			const targetClass = event.target.getAttribute('class')
-			if (targetClass.includes('mdi-dots') || targetClass.includes('check')) {
-				return false
-			}
-
-			if (!this.isCtrl && !this.isShift && this.selectList.length != 0) {
-				this.selectList = []
-				this.process()
-			}
-			this.onScroll()
-			this.downX = event.clientX - this.lipL
-			this.downY = event.clientY - this.lipT
-			this.selectBox.style.left = `${this.downX}px`
-			this.selectBox.style.top = `${this.downY}px`
-			document.body.addEventListener('mousemove', this.onDragSelection)
-			document.body.addEventListener('mouseup', this.onDragSelectionStop)
-			this.parentBox.addEventListener('scroll', this.onScroll)
-		},
-
-		/**
-		 * @description: Handling events on mouse movement
-		 * @param {Event} event
-		 * @return {*}
-		 */
-		onDragSelection(event) {
-			this.isShowSeBox = true
-			this.selectBox.style.left = `${Math.min((event.clientX - this.lipL), this.downX)}px`
-			this.selectBox.style.top = `${Math.min((event.clientY - this.lipT), this.downY)}px`
-			this.selectBox.style.width = `${Math.abs(this.downX - (event.clientX - this.lipL))}px`
-			this.selectBox.style.height = `${Math.abs(this.downY - (event.clientY - this.lipT))}px`
-		},
-
-		/**
-		 * @description: Handles events at the end of mouse movement
-		 * @return {*}
-		 */
-		onDragSelectionStop() {
-			this.isShowSeBox = false
-			this.selectBox.style.width = `${0}px`
-			this.selectBox.style.height = `${0}px`
-			document.body.removeEventListener('mousemove', this.onDragSelection)
-			document.body.removeEventListener('mouseup', this.onDragSelectionStop)
-		},
-
-		/**
-		 * @description: Handle the mouse click event of the card
-		 * @param {Event} event
-		 * @param {Obejct} item
-		 * @param {Int} index
-		 * @return {*}
-		 */
 		onCardClick(event, item, index) {
-			if (this.isShift) {
-				this.handleShiftClick(index)
-			} else if (this.isCtrl) {
-				this.handleCtrlClick(index)
+			if (event.target.closest('.checkbox-container'))
+				return
+			if (event.shiftKey) {
+				// The range follows the selected file even after sorting the folder.
+				let anchor = this.listData.findIndex(entry => entry.isSelected && entry.path === this.anchorPath)
+				if (anchor < 0)
+					anchor = this.listData.findIndex(entry => entry.isSelected)
+				if (anchor < 0)
+					anchor = index
+				this.anchorPath = this.listData[anchor].path
+				const first = Math.min(anchor, index)
+				const last = Math.max(anchor, index)
+				this.listData.forEach((entry, position) => {
+					entry.isSelected = position >= first && position <= last
+				})
+				this.$emit('change', this.listData)
+			} else if (event.ctrlKey || event.metaKey) {
+				item.isSelected = !item.isSelected
+				this.handleCheckboxInput(item.isSelected, index)
 			} else {
 				this.handleNormalClick(event, item)
 			}
-		},
-
-		handleShiftClick(index) {
-			if (!this.selectList.includes(index)) {
-				this.selectList.push(index)
-			}
-			if (this.selectList.length > 1) {
-				const min = Math.min(this.selectList[0], this.selectList[this.selectList.length - 1])
-				const max = Math.max(this.selectList[0], this.selectList[this.selectList.length - 1])
-				this.selectList = []
-				for (let i = min; i <= max; i++) {
-					this.selectList.push(i)
-				}
-			}
-			this.process()
-		},
-
-		handleCtrlClick(index) {
-			if (!this.selectList.includes(index)) {
-				this.selectList.push(index)
-			} else {
-				this.selectList.splice(this.selectList.indexOf(index), 1)
-			}
-			this.process()
 		},
 
 		handleNormalClick(event, item) {
@@ -191,77 +71,99 @@ export default {
 			}
 		},
 
-		/**
-		 * @description: Detect if the box is covered
-		 * @return {*}
-		 */
-		hitboxCheck() {
-			this.hitboxWatcher = new Hitbox({
-				elements: this.selectBox,
-				targetElements: this.SELECT_ITEM,
-			})
-
-			this.hitboxWatcher.onCollisionStart((collision) => {
-				const index = collision.targetElement.getAttribute('data-rel')
-				this.selectList.push(Number(index))
-				this.process()
-			})
-
-			this.hitboxWatcher.onCollisionEnd((collision) => {
-				const index = collision.targetElement.getAttribute('data-rel')
-				if (this.isShowSeBox) {
-					pull(this.selectList, Number(index))
-					this.process()
-				}
-			})
-		},
-
-		/**
-		 * @description: Reset all selected states
-		 * @return {*}
-		 */
-		process() {
-			this.listData.forEach((item, index) => {
-				item.isSelected = false
-				this.selectList.forEach((o) => {
-					if (o === index) {
-						item.isSelected = true
-					}
-				})
-			})
-			this.updateDatas()
-		},
-
-		/**
-		 * @description: Update the view and notify the parent component
-		 * @return {*}
-		 */
-		updateDatas() {
-			// this.$forceUpdate()
-			this.$emit('change', this.listData)
-		},
-		/**
-		 * @description: Check file or folder state
-		 * @param {object}  item
-		 * @return {void}
-		 */
-		getCardState(item) {
-			if (this.$store.state.operateObject != null && this.$store.state.operateObject.type == 'move') {
-				return this.$store.state.operateObject.item.some((obj) => {
-					return obj.from == item.path
-				})
-			} else {
-				return false
+		onDragSelectionStart(event) {
+			if (event.button !== 0 || event.target.closest('.table-thead, .checkbox-container, button'))
+				return
+			this.cancelSelection()
+			const bounds = this.$refs.selection.parentElement.getBoundingClientRect()
+			const keep = event.shiftKey || event.ctrlKey || event.metaKey
+			this.drag = {
+				x: event.clientX - bounds.left,
+				y: event.clientY - bounds.top,
+				initial: new Set(keep
+					? this.listData.filter(item => item.isSelected)
+					: []),
 			}
+			if (!keep && this.listData.some(item => item.isSelected)) {
+				this.listData.forEach((item) => {
+					item.isSelected = false
+				})
+				this.$emit('change', this.listData)
+			}
+			document.addEventListener('mousemove', this.onDragSelection)
+			document.addEventListener('mouseup', this.onDragSelectionStop)
+			window.addEventListener('blur', this.cancelSelection)
+			this.$el.addEventListener('scroll', this.scheduleSelection)
 		},
-	},
 
-	beforeUnmount() {
-		document.body.removeEventListener('mousemove', this.onDragSelection)
-		document.body.removeEventListener('mouseup', this.onDragSelectionStop)
-		this.parentBox.removeEventListener('scroll', this.onScroll)
-		window.removeEventListener('keydown', this.onKeydown)
-		window.removeEventListener('keyup', this.onKeyup)
-		window.removeEventListener('blur', this.blur)
+		onDragSelection(event) {
+			this.drag.pointer = event
+			this.scheduleSelection()
+		},
+
+		// Measure each row at most once per frame, and only while the rectangle changes.
+		scheduleSelection() {
+			if (this.drag.pointer && this.drag.frame == null)
+				this.drag.frame = requestAnimationFrame(this.drawSelection)
+		},
+
+		drawSelection() {
+			const drag = this.drag
+			drag.frame = null
+			const box = this.$refs.selection
+			const bounds = box.parentElement.getBoundingClientRect()
+			const x = bounds.left + drag.x
+			const y = bounds.top + drag.y
+			const left = Math.min(x, drag.pointer.clientX)
+			const top = Math.min(y, drag.pointer.clientY)
+			const right = Math.max(x, drag.pointer.clientX)
+			const bottom = Math.max(y, drag.pointer.clientY)
+			let changed = false
+			for (const row of this.$el.querySelectorAll('[data-select-index]')) {
+				const item = this.listData[Number(row.dataset.selectIndex)]
+				const rect = row.getBoundingClientRect()
+				const inside = rect.right > left && rect.left < right && rect.bottom > top && rect.top < bottom
+				const selected = inside || drag.initial.has(item)
+				if (item.isSelected !== selected) {
+					item.isSelected = selected
+					changed = true
+				}
+			}
+			Object.assign(box.style, {
+				left: `${left - bounds.left}px`,
+				top: `${top - bounds.top}px`,
+				width: `${right - left}px`,
+				height: `${bottom - top}px`,
+			})
+			box.hidden = false
+			if (changed)
+				this.$emit('change', this.listData)
+		},
+
+		onDragSelectionStop() {
+			// A quick mouseup can precede the pending animation frame.
+			if (this.drag.frame != null) {
+				cancelAnimationFrame(this.drag.frame)
+				this.drawSelection()
+			}
+			this.cancelSelection()
+		},
+
+		cancelSelection() {
+			if (!this.drag)
+				return
+			if (this.drag.frame != null)
+				cancelAnimationFrame(this.drag.frame)
+			this.drag = null
+			this.$refs.selection.hidden = true
+			document.removeEventListener('mousemove', this.onDragSelection)
+			document.removeEventListener('mouseup', this.onDragSelectionStop)
+			window.removeEventListener('blur', this.cancelSelection)
+			this.$el.removeEventListener('scroll', this.scheduleSelection)
+		},
+
+		getCardState(item) {
+			return this.movingPaths.has(item.path)
+		},
 	},
 }

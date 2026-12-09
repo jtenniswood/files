@@ -14,7 +14,7 @@ const file = {
 
 	// download single file
 	download(path) {
-		return api.get(`${PREFIX}`, {
+		return api.getText(PREFIX, {
 			path,
 			timestamp: Date.now(),
 		})

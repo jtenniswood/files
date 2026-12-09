@@ -10,7 +10,8 @@
 				<b-button v-if="isHtml" :disabled="!hasFileContent" :label="$t(isPreviewingHtml ? 'Edit' : 'Preview')"
 					class="mr-2" rounded size="is-small" @click="toggleHtmlPreview" />
 				<!-- Save File Button Start -->
-				<b-button v-if="!isPreviewingHtml" :label="$t('Save')" class="mr-3" icon-left="content-save" rounded size="is-small" type="is-dark"
+				<b-button v-if="!isPreviewingHtml" :disabled="!hasFileContent || isSaving" :loading="isSaving"
+					:label="$t('Save')" class="mr-3" icon-left="content-save" rounded size="is-small" type="is-dark"
 					@click="saveFile(false)" />
 				<!-- Save File Button Start -->
 
@@ -160,10 +161,13 @@ export default {
 		return {
 			code: '',
 			hasFileContent: false,
+			isSaving: false,
+			lineSeparator: '\n',
 			fileReadFailed: false,
 			showSource: false,
 			isChange: false,
 			cmOptions: {
+				readOnly: true,
 				tabSize: 4,
 				styleActiveLine: true,
 				lineNumbers: true,
@@ -247,13 +251,18 @@ export default {
 			}
 			this.codemirror.setOption('mode', mode)
 			this.$api.file.download(this.item.path).then((res) => {
-				this.code = typeof res.data === 'object'
-					? JSON.stringify(res.data, null, 2)
-					: String(res.data)
+				if (!this.$refs.cmEditor)
+					return
+				const source = res.data
+				this.lineSeparator = source.includes('\r\n')
+					? '\r\n'
+					: '\n'
+				this.codemirror.setValue(source)
+				// Undo must not take the user back to the empty loading placeholder.
+				this.codemirror.clearHistory()
+				this.codemirror.setOption('readOnly', false)
+				this.isChange = false
 				this.hasFileContent = true
-				this.$nextTick(() => {
-					this.isChange = false
-				})
 			}).catch((error) => {
 				this.fileReadFailed = true
 				if (!this.isPreviewingHtml)
@@ -266,31 +275,43 @@ export default {
 				type: 'is-danger',
 			})
 		},
-		saveFile(leave = false) {
-			const content = this.codemirror.getValue()
-			this.$api.file.update(this.item.path, content).then((res) => {
-				if (res.data.success == 200) {
-					// this.readFile();
-					this.isChange = false
+		async saveFile(leave = false) {
+			if (!this.hasFileContent || this.isSaving)
+				return
+			const snapshot = this.code
+			this.isSaving = true
+			try {
+				const content = this.codemirror.getValue(this.lineSeparator)
+				const { data } = await this.$api.file.update(this.item.path, content)
+				if (Number(data.success) !== 200) {
 					this.$buefy.toast.open({
-						message: this.$t('Saved'),
-						type: 'is-success',
-					})
-					if (leave) {
-						this.$emit('close')
-					}
-				} else {
-					this.$buefy.toast.open({
-						message: escape(res.data.message),
+						message: escape(data.message),
 						type: 'is-danger',
 					})
+					return
 				}
-			}).catch(error => this.showFileError(error))
+				// Edits made while the request was in flight still need a save.
+				this.isChange = this.code !== snapshot
+				if (this.isChange)
+					return
+				this.$buefy.toast.open({
+					message: this.$t('Saved'),
+					type: 'is-success',
+				})
+				if (leave)
+					this.$emit('close')
+			} catch (error) {
+				this.showFileError(error)
+			} finally {
+				this.isSaving = false
+			}
 		},
 		download() {
 			this.downloadFile(this.item)
 		},
 		close() {
+			if (this.isSaving)
+				return
 			if (this.isChange) {
 				this.$buefy.dialog.confirm({
 					title: this.$t('Want to save?'),

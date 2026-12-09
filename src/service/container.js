@@ -151,26 +151,8 @@ const container = {
 		return api.put(`${PREFIX}/archive/${id}`)
 	},
 
-	// v2:: read the .env file of an app, as raw text ('' when there is none).
-	// Bypasses `api`, whose get() takes no config: the default transform would
-	// JSON-parse a body such as `123`.
 	getComposeEnv(id) {
-		return instance.get(`${PREFIX2COMPOSE}/${id}/env`, {
-			responseType: 'text',
-			transformResponse: [d => d],
-		}).catch((error) => {
-			// The identity transform applies to error bodies too: hand the
-			// caller the server's {message}, not a JSON string.
-			const data = error.response && error.response.data
-			if (typeof data === 'string') {
-				try {
-					error.response.data = JSON.parse(data)
-				} catch {
-					// not JSON: leave the text
-				}
-			}
-			throw error
-		})
+		return api.getText(`${PREFIX2COMPOSE}/${id}/env`)
 	},
 
 	// v2:: everything known about one container. For one CasaOS did not install,

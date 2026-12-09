@@ -10,11 +10,9 @@
 -->
 <template>
 	<div :class="coverType(item)">
-		<transition name="fade">
-			<img v-if="showThumb" key="thumb" :class="isWide ? 'thumb-w' : 'thumb-h'" :src="imageData" alt="folder"
-				class="is-absolute">
-			<img v-else key="icon" :class="iconType(item)" :src="getIconFile(item)" alt="folder" class=" is-absolute">
-		</transition>
+		<img v-if="thumbnailUrl" v-show="isLoaded" :key="thumbnailUrl" :class="isWide ? 'thumb-w' : 'thumb-h'"
+			:src="thumbnailUrl" alt="" class="is-absolute" decoding="async" @load="thumbnailLoaded" @error="thumbnailUrl = ''">
+		<img v-if="!isLoaded" :class="iconType(item)" :src="getIconFile(item)" alt="folder" class="is-absolute">
 		<div class="overlay-layer">
 			<b-icon v-if="isShared" class="share-icon casa-color-green casa-shape-rounded casa-shape-32px" custom-size="casa-28px"
 				icon="share" pack="casa" role="img" :aria-label="$t('Shared')" :title="$t('Shared')"></b-icon>
