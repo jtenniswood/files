@@ -18,9 +18,13 @@
 -->
 <template>
 	<div class="action-btn" @click.stop="$emit('click', $event)">
-		<p role="button">
-			<b-icon custom-size="mdi-18px" icon="dots-horizontal" />
-		</p>
+		<span class="icon" role="button" :aria-label="$t('More')">
+			<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+				<circle cx="4" cy="9" r="1.5" />
+				<circle cx="9" cy="9" r="1.5" />
+				<circle cx="14" cy="9" r="1.5" />
+			</svg>
+		</span>
 	</div>
 </template>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterHiddenFiles, renderSize, sortFiles } from './file_utils'
+import { filterHiddenFiles, formatFileDate, renderSize, sortFiles } from './file_utils'
 
 describe('renderSize', () => {
 	it.each([
@@ -68,5 +68,24 @@ describe('sortFiles', () => {
 		const copy = [...files]
 		sortFiles(files, 'date', 'asc')
 		expect(files).toEqual(copy)
+	})
+})
+
+describe('formatFileDate', () => {
+	it('tracks the selected language and only includes the year for older files', () => {
+		const year = new Date().getFullYear()
+		const recent = new Date(year, 0, 15, 14, 30)
+		const older = new Date(year - 1, 0, 15, 14, 30)
+		expect(formatFileDate(recent, 'en_us')).toContain('January')
+		expect(formatFileDate(recent, 'en_us')).not.toContain(String(year))
+		expect(formatFileDate(older, 'en_us')).toContain(String(year - 1))
+		expect(formatFileDate(recent, 'fr_fr')).toContain('janvier')
+		expect(formatFileDate(recent, 'en_us')).toContain('January')
+	})
+
+	it('keeps rendering when a saved locale or file timestamp is invalid', () => {
+		const date = new Date(2000, 5, 15)
+		expect(formatFileDate(date, 'bad locale')).toBe(formatFileDate(date, 'en_us'))
+		expect(formatFileDate('invalid timestamp', 'en_us')).toBe('')
 	})
 })
