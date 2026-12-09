@@ -15,7 +15,7 @@ vi.mock('dompurify', () => ({
 }))
 
 function setup(text = 'metisro', name = 'sample.ass') {
-	const download = vi.fn().mockResolvedValue({ data: text })
+	const download = vi.fn(async () => ({ data: await text }))
 	const update = vi.fn().mockResolvedValue({ data: { success: 200 } })
 	const wrapper = mount(CodeEditor, {
 		props: { item: { name, path: `/DATA/test/${name}` } },
@@ -49,6 +49,66 @@ describe('codeEditor', () => {
 
 		wrapper.vm.saveFile()
 		expect(update).toHaveBeenCalledWith('/DATA/test/sample.ass', 'metisro edited')
+	})
+
+	it('blocks saves while loading and after a failed read, including keyboard saves', async () => {
+		const read = Promise.withResolvers()
+		const { wrapper, editor, update } = setup(read.promise)
+		const save = wrapper.findAll('button').find(button => button.text().trim() === 'Save')
+		expect(save.element.disabled).toBe(true)
+		editor().getOption('extraKeys')['Ctrl-S']()
+		read.reject(new Error('Read failed'))
+		await flushPromises()
+		expect(wrapper.vm.fileReadFailed).toBe(true)
+		expect(editor().getOption('readOnly')).toBe(true)
+		expect(save.element.disabled).toBe(true)
+		editor().getOption('extraKeys')['Cmd-S']()
+		expect(update).not.toHaveBeenCalled()
+	})
+
+	it('allows writing an initially empty file', async () => {
+		const { wrapper, editor, update } = setup('')
+		await flushPromises()
+		expect(editor().getOption('readOnly')).toBe(false)
+		editor().setValue('New text')
+		wrapper.vm.saveFile()
+		expect(update).toHaveBeenCalledWith('/DATA/test/sample.ass', 'New text')
+	})
+
+	it('keeps newer edits open when a previous save finishes and ignores duplicate saves', async () => {
+		const { wrapper, editor, update } = setup()
+		await flushPromises()
+		const save = Promise.withResolvers()
+		update.mockReturnValueOnce(save.promise)
+		editor().setValue('First edit')
+		wrapper.vm.saveFile(true)
+		editor().setValue('Second edit')
+		wrapper.vm.saveFile()
+		expect(update).toHaveBeenCalledTimes(1)
+		save.resolve({ data: { success: 200 } })
+		await flushPromises()
+		expect(wrapper.vm.isChange).toBe(true)
+		expect(wrapper.emitted('close')).toBeUndefined()
+		wrapper.vm.saveFile(true)
+		await flushPromises()
+		expect(update).toHaveBeenLastCalledWith('/DATA/test/sample.ass', 'Second edit')
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('keeps edits available for retry and preserves Windows line endings', async () => {
+		const { wrapper, editor, update } = setup('one\r\ntwo\r\n')
+		await flushPromises()
+		editor().setValue('one\ntwo\nthree\n')
+		update.mockRejectedValueOnce(new Error('Disk full'))
+		wrapper.vm.saveFile(true)
+		await flushPromises()
+		expect(wrapper.vm.isChange).toBe(true)
+		expect(wrapper.emitted('close')).toBeUndefined()
+		wrapper.vm.saveFile()
+		await flushPromises()
+		expect(update).toHaveBeenCalledTimes(2)
+		expect(update).toHaveBeenLastCalledWith('/DATA/test/sample.ass', 'one\r\ntwo\r\nthree\r\n')
+		expect(wrapper.vm.isChange).toBe(false)
 	})
 
 	it.each(['sample.html', 'sample.HTM'])('renders %s first and lets the user edit the source', async (name) => {
