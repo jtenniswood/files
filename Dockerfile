@@ -1,7 +1,15 @@
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
+# CI runs the same locked dependency tree as the production build.
+FROM dependencies AS tests
+COPY . .
+RUN install -d -o node -g node node_modules/.vite node_modules/.vite-temp
+USER node
+CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3"]
+
+FROM dependencies AS build
 COPY babel.config.js jsconfig.json vue.config.js ./
 COPY src ./src
 COPY standalone/assets.mjs standalone/build.mjs standalone/index.html ./standalone/
