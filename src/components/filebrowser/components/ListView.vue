@@ -47,11 +47,11 @@
 								@drop="filePanel?.dropFiles($event, item)" @mousedown.stop="">
 								<div class="td is-flex is-flex-direction-column justify-content-center">
 									<!-- CheckBox Start -->
-									<b-field :class="{ show: isMobile || item.isSelected }"
-										class="checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
+									<div :class="{ show: isMobile || item.isSelected }"
+										class="field checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
 										<b-checkbox v-model="item.isSelected" size="is-small" class="mr-0"
 											@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
-									</b-field>
+									</div>
 									<!-- CheckBox End -->
 								</div>
 								<div class="td is-flex-grow-1 mr-2">

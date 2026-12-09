@@ -260,7 +260,8 @@
 				<!-- Main Content End -->
 			</section>
 			<!-- Modal-Card Body End -->
-			<b-loading v-model="isLoading" :is-full-page="false">
+			<!-- Remove the blocking overlay as soon as the folder is ready. -->
+			<b-loading v-if="isLoading" :model-value="true" :is-full-page="false">
 				<b-image :src="require('@/assets/img/loading/waiting.svg')" alt="pending" class="is-100x100 mt-6" />
 			</b-loading>
 		</div>
