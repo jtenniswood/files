@@ -31,54 +31,55 @@
 					<!-- Table header End -->
 					<!-- Table body Start -->
 					<div class="tbody card-container">
-						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-select-index="index"
-							class="tr-wrapper rdata">
-							<div :class="{
-									'isCutting': getCardState(item),
-									'active': item.isSelected,
-									'file-move-target': filePanel?.moveTarget === item.path,
-								}"
-								:draggable="filePanel?.canDragFile(item)" class="tr is-unselectable" @click="onCardClick($event, item, index)"
-								@contextmenu.prevent="openContextMenu($event, item)"
-								@dragend="filePanel?.clearFileDrag()"
-								@dragleave="filePanel?.leaveMoveTarget($event, item.path)"
-								@dragover="filePanel?.showMoveTarget($event, item)"
-								@dragstart="filePanel?.startFileDrag($event, item)"
-								@drop="filePanel?.dropFiles($event, item)" @mousedown.stop="">
-								<div class="td is-flex is-flex-direction-column justify-content-center">
-									<!-- CheckBox Start -->
-									<div :class="{ show: isMobile || item.isSelected }"
-										class="field checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
-										<b-checkbox v-model="item.isSelected" size="is-small" class="mr-0"
-											@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
+						<file-row-group v-for="group in rowGroups" :key="group.start" v-slot="{ item, index }" v-bind="group">
+							<div :data-select-index="index" class="tr-wrapper rdata">
+								<div :class="{
+										'isCutting': getCardState(item),
+										'active': item.isSelected,
+										'file-move-target': filePanel?.moveTarget === item.path,
+									}"
+									:draggable="filePanel?.canDragFile(item)" class="tr is-unselectable" @click="onCardClick($event, item, index)"
+									@contextmenu.prevent="openContextMenu($event, item)"
+									@dragend="filePanel?.clearFileDrag()"
+									@dragleave="filePanel?.leaveMoveTarget($event, item.path)"
+									@dragover="filePanel?.showMoveTarget($event, item)"
+									@dragstart="filePanel?.startFileDrag($event, item)"
+									@drop="filePanel?.dropFiles($event, item)" @mousedown.stop="">
+									<div class="td is-flex is-flex-direction-column justify-content-center">
+										<!-- CheckBox Start -->
+										<div v-if="rowVisible(index)" :class="{ show: isMobile || item.isSelected }"
+											class="field checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
+											<b-checkbox v-model="item.isSelected" size="is-small" class="mr-0"
+												@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
+										</div>
+										<!-- CheckBox End -->
 									</div>
-									<!-- CheckBox End -->
-								</div>
-								<div class="td is-flex-grow-1 mr-2">
-									<div class="cover is-flex-shrink-0">
-										<list-icon-container :item="item"></list-icon-container>
+									<div class="td is-flex-grow-1 mr-2">
+										<div class="cover is-flex-shrink-0">
+											<list-icon-container v-if="rowVisible(index) || hasThumb(item)" :item="item"></list-icon-container>
+										</div>
+										<div class="text is-flex-grow-1">
+											{{ item.name }}
+											<span v-if="isMobile" class="is-size-7 is-block has-text-grey-light">{{ dateFmt(item.date) }}</span>
+										</div>
+										<div v-if="rowVisible(index)" class="action-wrapper is-flex-shrink-0">
+											<action-button :class="{ show: isMobile }" @click.stop="openContextMenu($event, item)" />
+										</div>
 									</div>
-									<div class="text is-flex-grow-1">
-										{{ item.name }}
-										<span v-if="isMobile" class="is-size-7 is-block has-text-grey-light">{{ dateFmt(item.date) }}</span>
+									<div v-if="!isMobile" class="td">
+										<div v-show="!item.is_dir" class="one-line is-size-7">{{ getFileExt(item) }}</div>
 									</div>
-									<div class="action-wrapper is-flex-shrink-0">
-										<action-button :class="{ show: isMobile }" @click.stop="openContextMenu($event, item)" />
+									<div v-if="!isMobile" class="td">
+										<div class="one-line is-size-7">{{ dateFmt(item.date) }}</div>
 									</div>
-								</div>
-								<div v-if="!isMobile" class="td">
-									<div v-show="!item.is_dir" class="one-line is-size-7">{{ getFileExt(item) }}</div>
-								</div>
-								<div v-if="!isMobile" class="td">
-									<div class="one-line is-size-7">{{ dateFmt(item.date) }}</div>
-								</div>
-								<div v-if="!isMobile" class="td">
-									<div v-if="!item.is_dir" class="one-line is-size-7">
-										{{ renderSize(item.size) }}
+									<div v-if="!isMobile" class="td">
+										<div v-if="!item.is_dir" class="one-line is-size-7">
+											{{ renderSize(item.size) }}
+										</div>
 									</div>
 								</div>
 							</div>
-						</div>
+						</file-row-group>
 					</div>
 					<!-- Table body End -->
 					<!-- eslint-disable-next-line vue/no-unused-refs -- used by ListViewMixin during drag selection -->
@@ -97,6 +98,7 @@
 <script>
 import ActionButton from './ActionButton.vue'
 import ContextMenu from './ContextMenu.vue'
+import FileRowGroup from './FileRowGroup.vue'
 import ListIconContainer from './ListIconContainer.vue'
 import ListViewMixin from '@/mixins/ListViewMixin'
 import { mixin } from '@/mixins/mixin'
@@ -106,6 +108,7 @@ export default {
 	components: {
 		ActionButton,
 		ContextMenu,
+		FileRowGroup,
 		ListIconContainer,
 	},
 	mixins: [mixin, ListViewMixin],

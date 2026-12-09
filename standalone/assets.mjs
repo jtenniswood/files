@@ -4,6 +4,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 
 const compressible = /\.(?:js|css|svg)$/i
 const minSize = 1024
+const largeAsset = 64 * 1024
 
 // Run once during the build. Only the generated frontend directory is processed.
 export async function compressAssets(directory) {
@@ -14,15 +15,19 @@ export async function compressAssets(directory) {
 		const source = await readFile(path)
 		if (source.length < minSize)
 			continue
+		// Spend extra build time on the large bundles that dominate startup.
+		const quality = source.length >= largeAsset
+			? 10
+			: 5
 		const brotli = brotliCompressSync(source, {
-			params: { [constants.BROTLI_PARAM_QUALITY]: 5 },
+			params: { [constants.BROTLI_PARAM_QUALITY]: quality },
 		})
 		await writeFile(`${path}.br`, brotli)
-		await writeFile(`${path}.gz`, gzipSync(source))
+		await writeFile(`${path}.gz`, gzipSync(source, { level: 9 }))
 	}
 }
 
-function acceptedEncodings(header) {
+export function acceptedEncodings(header) {
 	const weights = new Map()
 	for (const item of header.toLowerCase().split(',')) {
 		const [name, weight] = item.trim().split(/\s*;\s*q\s*=\s*/)

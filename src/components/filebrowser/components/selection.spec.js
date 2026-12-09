@@ -17,8 +17,8 @@ describe.each([
 	['list', ListView, '.tr'],
 	['grid', GirdView, '.node-card'],
 ])('%s selection', (_, view, card) => {
-	function setup(t) {
-		const items = ['a', 'b', 'c'].map(name => ({
+	function setup(t, names = ['a', 'b', 'c']) {
+		const items = names.map(name => ({
 			name,
 			path: `/DATA/${name}`,
 			isSelected: false,
@@ -30,6 +30,7 @@ describe.each([
 			attachTo: document.body,
 			global: {
 				plugins: [Buefy],
+				stubs: { FileRowGroup: false },
 				mocks: {
 					$t: key => key,
 					$store: { state: {} },
@@ -52,6 +53,57 @@ describe.each([
 			click,
 		}
 	}
+
+	it('defers distant controls without losing filenames or selection when scrolling and sorting', async (t) => {
+		const observers = []
+		vi.stubGlobal('IntersectionObserver', class {
+			constructor(notify) {
+				this.notify = notify
+				this.observe = vi.fn()
+				this.disconnect = vi.fn()
+				observers.push(this)
+			}
+		})
+		t.onTestFinished(() => vi.unstubAllGlobals())
+		const names = Array.from({ length: 150 }, (_, i) => String(i))
+		const { wrapper, items, click, selected } = setup(t, names)
+		const row = wrapper.get('[data-select-index="149"]')
+		const name = row.get('.title, .text').element
+		const { notify, observe, disconnect } = observers[0]
+		expect(observe).toHaveBeenCalledWith(row.element)
+		expect(row.text()).toContain('149')
+		expect(row.find('.checkbox-container').exists()).toBe(false)
+		await click(0, { ctrlKey: true })
+		notify([
+			{ target: row.element, isIntersecting: true },
+		])
+		await wrapper.vm.$nextTick()
+		expect(row.get('.title, .text').element).toBe(name)
+		expect(row.find('.checkbox-container').exists()).toBe(true)
+		await click(149, { shiftKey: true })
+		expect(selected()).toEqual(names)
+		notify([
+			{ target: row.element, isIntersecting: false },
+		])
+		await wrapper.vm.$nextTick()
+		expect(row.find('.checkbox-container').exists()).toBe(false)
+		expect(selected()).toEqual(names)
+		await wrapper.setProps({
+			listData: [...items].reverse(),
+		})
+		expect(disconnect).toHaveBeenCalledOnce()
+		const last = wrapper.get('[data-select-index="149"]')
+		notify([
+			{ target: last.element, isIntersecting: true },
+		])
+		await wrapper.vm.$nextTick()
+		expect(last.find('.checkbox-container').exists()).toBe(false)
+		await wrapper.setProps({
+			listData: items.slice(0, 3),
+		})
+		expect(observers[1].disconnect).toHaveBeenCalledOnce()
+		expect(wrapper.findAll('.checkbox-container')).toHaveLength(3)
+	})
 
 	it('keeps the range anchor with the file after reordering', async (t) => {
 		const { wrapper, items, selected, click } = setup(t)

@@ -9,8 +9,9 @@ import { basename, extname, resolve, sep } from 'node:path'
 import process from 'node:process'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
+import { createGzip } from 'node:zlib'
 import { openAccounts } from './accounts.mjs'
-import { staticAsset } from './assets.mjs'
+import { acceptedEncodings, staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
 import { RequestError, openStorage, rootPath } from './storage.mjs'
 
@@ -62,9 +63,24 @@ const jsonLimit = 16 * 1024 * 1024
 const editLimit = 8 * 1024 * 1024
 const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i
 
-function json(response, status, data) {
-	response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-	response.end(JSON.stringify(status === 200 ? { success: 200, data } : { success: status, data, message: data }))
+function json(response, status, data, listingEncodings) {
+	const body = JSON.stringify(status === 200 ? { success: 200, data } : { success: status, data, message: data })
+	response.statusCode = status
+	response.setHeader('Content-Type', 'application/json; charset=utf-8')
+
+	// Directory metadata repeats paths and keys. Stream it through fast gzip
+	// without caching private listings or compressing account and file bodies.
+	if (listingEncodings !== undefined && body.length >= 4096) {
+		response.setHeader('Vary', 'Accept-Encoding')
+		if (acceptedEncodings(listingEncodings).includes('gzip')) {
+			response.setHeader('Content-Encoding', 'gzip')
+			const gzip = createGzip({ level: 1 })
+			const sending = pipeline(gzip, response)
+			gzip.end(body)
+			return sending
+		}
+	}
+	response.end(body)
 }
 
 async function bodyOf(request, limit = jsonLimit) {
@@ -281,7 +297,7 @@ export async function createFilesServer({
 								item.extensions = { ...item.extensions, samba_shared: true }
 						}
 					}
-					break
+					return await json(response, 200, data, request.headers['accept-encoding'] ?? '')
 				case 'POST /v1/file':
 				case 'POST /v1/folder':
 					await store.create((await bodyOf(request))?.path, pathname === '/v1/folder')

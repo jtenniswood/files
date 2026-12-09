@@ -740,6 +740,12 @@
         position: relative;
         z-index: 5;
 
+        // Drag selection reads the inner bounds of every card. Lay them
+        // out in one pass instead of forcing a layout for each hidden card.
+        &:has(> #selection:not([hidden])) .card-container .grid-card {
+            content-visibility: visible;
+        }
+
         .card-container {
             position: relative;
             width: 100%;
@@ -748,6 +754,8 @@
             grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--icon-size) + 48px)), 1fr));
 
             .grid-card {
+                // Its existing minimum height reserves the row while offscreen.
+                content-visibility: auto;
                 padding: 0 0.75rem;
                 min-height: calc(var(--icon-size) + 104px);
 
@@ -852,6 +860,7 @@
                                     }
 
                                     .cover {
+                                        height: var(--icon-size);
                                         margin-bottom: 0.75rem;
                                         display: flex;
                                         justify-content: center;
@@ -1274,6 +1283,14 @@
     overflow: hidden;
 
     .tr-wrapper {
+        --file-row-height: 3.25rem;
+
+        &[data-select-index] {
+            // Reserve the cell height plus both borders when layout is skipped.
+            content-visibility: auto;
+            contain-intrinsic-block-size: auto calc(var(--file-row-height) + 2px);
+        }
+
         .action-wrapper {
             position: absolute;
             width: 24px;
@@ -1289,7 +1306,7 @@
                 position: relative;
                 justify-content: initial;
                 box-sizing: border-box;
-                height: 3.25rem;
+                height: var(--file-row-height);
                 border-top: 0;
 
                 .cover {
