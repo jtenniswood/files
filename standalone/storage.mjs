@@ -12,6 +12,7 @@ const folderIconLabels = require('../src/assets/img/filebrowser/folder-icons.jso
 
 export const rootPath = '/DATA'
 const stateName = '.files-state'
+const listingBatchSize = 16
 
 export class RequestError extends Error {
 	constructor(status, message) {
@@ -32,14 +33,17 @@ async function withPermissionMessage(operation, action, guidance) {
 	}
 }
 
+function invalidPart(part) {
+	return !part || part === '.' || part === '..' || /[\p{Cc}\\]/u.test(part) || Buffer.byteLength(part) > 255
+}
+
 function partsOf(path) {
 	if (path === rootPath)
 		return []
 	if (typeof path !== 'string' || !path.startsWith(`${rootPath}/`))
 		throw new RequestError(403, 'Choose a path inside DATA.')
 	const parts = path.slice(rootPath.length + 1).split('/')
-	if (parts.some(part => !part || part === '.' || part === '..' || /[\p{Cc}\\]/u.test(part) || Buffer.byteLength(part) > 255)
-		|| parts[0].toLowerCase() === stateName) {
+	if (parts.some(invalidPart) || parts[0].toLowerCase() === stateName) {
 		throw new RequestError(400, 'Invalid file path.')
 	}
 	return parts
@@ -172,34 +176,38 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		}
 	}
 
+	async function describeChild(target, path, name) {
+		// locate() has already validated the parent. Only the new component needs checking.
+		if (invalidPart(name) || (target === root && name.toLowerCase() === stateName))
+			return
+		let child
+		try {
+			child = await optionalStat(join(target, name))
+		} catch (error) {
+			if (error.code === 'EACCES' || error.code === 'EPERM')
+				return
+			throw error
+		}
+		if (!child || !isSupported(child))
+			return
+		const description = fileDescription(`${path}/${name}`, child)
+		const icon = folderIcon(child)
+		if (icon)
+			description.folder_icon = icon
+		return description
+	}
+
 	async function list(path) {
 		const { target, stat } = await locate(path)
 		if (!stat.isDirectory())
 			throw new RequestError(400, 'Choose a folder.')
+		const names = await readdir(target)
 		const content = []
-		for (const name of await readdir(target)) {
-			if (target === root && name.toLowerCase() === stateName)
-				continue
-			try {
-				partsOf(`${path}/${name}`)
-			} catch {
-				continue
-			}
-			let child
-			try {
-				child = await optionalStat(join(target, name))
-			} catch (error) {
-				if (error.code === 'EACCES' || error.code === 'EPERM')
-					continue
-				throw error
-			}
-			if (child && isSupported(child)) {
-				const icon = folderIcon(child)
-				content.push({
-					...fileDescription(`${path}/${name}`, child),
-					...(icon && { folder_icon: icon }),
-				})
-			}
+		// Bound outstanding filesystem work and keep readdir order, even on slow mounts.
+		for (let i = 0; i < names.length; i += listingBatchSize) {
+			const batch = names.slice(i, i + listingBatchSize)
+			const entries = await Promise.all(batch.map(name => describeChild(target, path, name)))
+			content.push(...entries.filter(Boolean))
 		}
 		return { content }
 	}

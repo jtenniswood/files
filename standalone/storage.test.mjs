@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'vitest'
@@ -54,4 +54,21 @@ it('rejects overlapping move selections in either order before moving anything',
 		await assert.rejects(store.batchTask({ type: 'move', item: selection, to: '/DATA/Destination' }), { status: 409 })
 		assert.deepEqual(await store.list('/DATA/Destination'), { content: [] })
 	}
+})
+
+it('lists large folders in directory order while filtering unsafe and private entries', async (t) => {
+	const store = await fixture(t, async () => '')
+	const names = Array.from({ length: 65 }, (_, i) => `file-${i}`)
+	await Promise.all(names.map(name => writeFile(join(store.root, name), name)))
+	await symlink(join(store.root, 'first'), join(store.root, 'link'))
+	await writeFile(join(store.root, 'bad\\name'), 'invalid')
+	await writeFile(join(store.root, '.hidden'), 'hidden')
+	await mkdir(join(store.root, 'Media', '.files-state'))
+	const expected = (await readdir(store.root)).filter(name => !['.files-state', 'link', 'bad\\name'].includes(name))
+	const { content } = await store.list('/DATA')
+	assert.deepEqual(content.map(item => item.name), expected)
+	assert.equal(content.find(item => item.name === 'file-64').size, 7)
+	assert.equal(content.find(item => item.name === 'Media').is_dir, true)
+	const nested = await store.list('/DATA/Media')
+	assert.ok(nested.content.some(item => item.path === '/DATA/Media/.files-state'))
 })
