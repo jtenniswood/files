@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { undo } from '@codemirror/commands'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
@@ -14,32 +15,32 @@ import EnvEditor from '@/components/Apps/EnvEditor.vue'
  */
 function editor(value = '', options = {}) {
 	const wrapper = mount(CodeMirrorEditor, {
-		propsData: { value, options },
+		propsData: { value, ...options },
 		attachTo: document.body,
 	})
-	return { wrapper, cm: wrapper.vm.codemirror }
+	return { wrapper, cm: wrapper.vm.view }
 }
 
 describe('codeMirror wrapper', () => {
 	it('starts on the value it is given, without emitting it back', () => {
 		const { wrapper, cm } = editor('a: 1')
-		expect(cm.getValue()).toBe('a: 1')
+		expect(cm.state.doc.toString()).toBe('a: 1')
 		expect(wrapper.emitted('input')).toBeUndefined()
 		expect(wrapper.emitted('ready')[0][0]).toBe(cm)
 		wrapper.unmount()
 	})
 
 	it('passes the options through to CodeMirror', () => {
-		const { wrapper, cm } = editor('', { tabSize: 2, lineNumbers: true })
-		expect(cm.getOption('tabSize')).toBe(2)
-		expect(cm.getOption('lineNumbers')).toBe(true)
+		const { wrapper, cm } = editor('', { tabSize: 2, readOnly: true })
+		expect(cm.state.tabSize).toBe(2)
+		expect(cm.state.readOnly).toBe(true)
 		wrapper.unmount()
 	})
 
 	it('emits every edit as input', () => {
 		const { wrapper, cm } = editor('a: 1')
-		cm.setCursor({ line: 0, ch: 4 })
-		cm.replaceSelection('2')
+		cm.dispatch({ selection: { anchor: 4 } })
+		cm.dispatch(cm.state.replaceSelection('2'))
 		expect(wrapper.emitted('input').at(-1)[0]).toBe('a: 12')
 		wrapper.unmount()
 	})
@@ -47,35 +48,45 @@ describe('codeMirror wrapper', () => {
 	it('writes a new value in', async () => {
 		const { wrapper, cm } = editor('a: 1')
 		await wrapper.setProps({ value: 'b: 2' })
-		expect(cm.getValue()).toBe('b: 2')
+		expect(cm.state.doc.toString()).toBe('b: 2')
 		wrapper.unmount()
 	})
 
 	it('leaves the cursor alone when v-model echoes the value back', async () => {
 		const { wrapper, cm } = editor('one\ntwo')
-		cm.setCursor({ line: 0, ch: 1 })
+		cm.dispatch({ selection: { anchor: 1 } })
 		// What v-model does after an edit: hand back the value the editor holds.
 		await wrapper.setProps({ value: 'one\ntwo' })
-		expect(cm.getCursor()).toMatchObject({ line: 0, ch: 1 })
+		expect(cm.state.selection.main.head).toBe(1)
 		wrapper.unmount()
 	})
 
-	it('gives the textarea back on destroy', () => {
-		const { wrapper } = editor('a: 1')
-		expect(wrapper.element.querySelector('.CodeMirror')).not.toBeNull()
+	it('never undoes a loaded file back to its empty placeholder', async () => {
+		const { wrapper, cm } = editor('', { readOnly: true })
+		await wrapper.setProps({ value: 'source', readOnly: false })
+		expect(cm.state.readOnly).toBe(false)
+		expect(undo(cm)).toBe(false)
+		cm.dispatch({ changes: { from: 6, insert: '!' } })
+		expect(undo(cm)).toBe(true)
+		expect(cm.state.doc.toString()).toBe('source')
 		wrapper.unmount()
-		expect(wrapper.element.querySelector('.CodeMirror')).toBeNull()
-		expect(wrapper.element.querySelector('textarea')).not.toBeNull()
+	})
+
+	it('removes the editor on destroy', () => {
+		const { wrapper } = editor('a: 1')
+		expect(wrapper.element.querySelector('.cm-editor')).not.toBeNull()
+		wrapper.unmount()
+		expect(wrapper.element.querySelector('.cm-editor')).toBeNull()
 	})
 })
 
 // The editors listen with `@input="onInput"` and expect the text. Vue 3 also hands an `@input` the
-// component does not declare to its root element as a native listener, and the hidden textarea of
+// component does not declare to its root element as a native listener, and the editing surface of
 // CodeMirror fires real `input` events that bubble up to it: the handler received an Event, and the
 // .env editor sent the JSON of it ({"isTrusted":true,"_vts":...}) as the app's .env.
 describe('native input events inside the editor', () => {
 	function typed(wrapper) {
-		wrapper.element.querySelector('.CodeMirror textarea').dispatchEvent(new Event('input', { bubbles: true }))
+		wrapper.element.querySelector('.cm-content').dispatchEvent(new Event('input', { bubbles: true }))
 	}
 
 	it('never reach the parent as if they were the text', () => {
@@ -119,16 +130,16 @@ describe('compose editor over the wrapper', () => {
 
 	it('shows the value it is given and reports no unsaved changes', () => {
 		const wrapper = composeEditor('name: demo\n')
-		expect(wrapper.findComponent(CodeMirrorEditor).vm.codemirror.getValue()).toBe('name: demo\n')
+		expect(wrapper.findComponent(CodeMirrorEditor).vm.view.state.doc.toString()).toBe('name: demo\n')
 		expect(wrapper.vm.isDirty).toBe(false)
 		wrapper.unmount()
 	})
 
 	it('takes an edit made in the editor into the draft', async () => {
 		const wrapper = composeEditor('name: demo\n')
-		const cm = wrapper.findComponent(CodeMirrorEditor).vm.codemirror
-		cm.setCursor({ line: 1, ch: 0 })
-		cm.replaceSelection('services:\n')
+		const cm = wrapper.findComponent(CodeMirrorEditor).vm.view
+		cm.dispatch({ selection: { anchor: cm.state.doc.line(2).from } })
+		cm.dispatch(cm.state.replaceSelection('services:\n'))
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.draft).toBe('name: demo\nservices:\n')
 		expect(wrapper.vm.isDirty).toBe(true)
@@ -140,14 +151,14 @@ describe('compose editor over the wrapper', () => {
 	it('lets a multi-service stack be applied, and blocks only a renamed one', async () => {
 		const stack = 'name: demo\nservices:\n  gluetun:\n    image: qmcgaw/gluetun\n  qbit:\n    image: qbit\n'
 		const wrapper = composeEditor(stack)
-		const cm = wrapper.findComponent(CodeMirrorEditor).vm.codemirror
+		const cm = wrapper.findComponent(CodeMirrorEditor).vm.view
 
-		cm.setValue(stack.replace('image: qbit\n', 'image: qbit:latest\n'))
+		cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: stack.replace('image: qbit\n', 'image: qbit:latest\n') } })
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.localError).toBe('')
 		expect(wrapper.vm.canApply).toBe(true)
 
-		cm.setValue(stack.replace('name: demo', 'name: renamed'))
+		cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: stack.replace('name: demo', 'name: renamed') } })
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.localError).toContain('app name cannot be changed')
 		expect(wrapper.vm.canApply).toBe(false)
@@ -156,10 +167,10 @@ describe('compose editor over the wrapper', () => {
 
 	it('drops the draft into the editor when the panel reloads the app', async () => {
 		const wrapper = composeEditor('name: demo\n')
-		const cm = wrapper.findComponent(CodeMirrorEditor).vm.codemirror
-		cm.replaceSelection('junk')
+		const cm = wrapper.findComponent(CodeMirrorEditor).vm.view
+		cm.dispatch(cm.state.replaceSelection('junk'))
 		await wrapper.setProps({ value: 'name: reloaded\n' })
-		expect(cm.getValue()).toBe('name: reloaded\n')
+		expect(cm.state.doc.toString()).toBe('name: reloaded\n')
 		expect(wrapper.vm.isDirty).toBe(false)
 		wrapper.unmount()
 	})

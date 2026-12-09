@@ -16,7 +16,7 @@
 			</b-message>
 		</template>
 
-		<Codemirror :options="cmOptions"
+		<Codemirror filename=".env" wrap :read-only="readonly"
 			:value="draft"
 			class="env-editor__area"
 			@input="onInput" />
@@ -38,10 +38,6 @@
 
 <script>
 import Codemirror from '@/components/basicComponents/CodeMirror.vue'
-import 'codemirror/lib/codemirror.css'
-import 'codemirror/theme/monokai.css'
-import 'codemirror/mode/shell/shell.js'
-import 'codemirror/addon/selection/active-line.js'
 
 // What a line must start with to be worth sending: the server's dotenv parser
 // is authoritative for everything after the `=`.
@@ -64,14 +60,6 @@ export default {
 			draft: this.value,
 			isApplying: false,
 			serverError: '',
-			cmOptions: {
-				mode: 'text/x-sh',
-				theme: 'monokai',
-				lineNumbers: true,
-				lineWrapping: true,
-				styleActiveLine: true,
-				readOnly: this.readonly,
-			},
 		}
 	},
 	computed: {
@@ -172,7 +160,7 @@ export default {
 <style lang="scss" scoped>
 .env-editor {
   &__area {
-    ::v-deep .CodeMirror {
+    ::v-deep .cm-editor {
       height: 22rem;
       border-radius: 0.5rem;
       font-size: 0.8125rem;

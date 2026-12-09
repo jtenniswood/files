@@ -22,6 +22,13 @@
     "hoistingLimits": "workspaces"
   },
   "dependencies": {
+    "@codemirror/commands": "6",
+    "@codemirror/language": "6",
+    "@codemirror/language-data": "6",
+    "@codemirror/lint": "6",
+    "@codemirror/state": "6",
+    "@codemirror/view": "6",
+    "@lezer/highlight": "1",
     "@mdi/font": "^7.0.0",
     "@novnc/novnc": "1.7.0",
     "@vee-validate/rules": "^4.15.1",
@@ -37,7 +44,7 @@
     "buefy": "3.1.0",
     "bulma": "1.0.4",
     "clipboard-copy": "^4.0.1",
-    "codemirror": "^5.41.0",
+    "codemirror": "^6.0.0",
     "composerize": "^1.7.6",
     "core-js": "^3.39.0",
     "csslint": "^1.0.5",

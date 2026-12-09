@@ -22,7 +22,10 @@ function setup(value = '', props = {}) {
 	})
 	// Typing into the real CodeMirror instance, so the change reaches the draft
 	// the way a keystroke would.
-	const type = text => wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.codemirror.setValue(text)
+	const type = (text) => {
+		const view = wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.view
+		view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+	}
 	const lastState = () => wrapper.emitted('state').at(-1)[0]
 	return { wrapper, applyComposeEnv, type, lastState }
 }
@@ -75,7 +78,7 @@ describe('envEditor', () => {
 
 	it('stays read-only and never applies when the repository tracks the file', async () => {
 		const { wrapper, applyComposeEnv, type, lastState } = setup('A=1\n', { readonly: true })
-		expect(wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.codemirror.getOption('readOnly')).toBe(true)
+		expect(wrapper.findComponent({ name: 'CodeMirrorEditor' }).vm.view.state.readOnly).toBe(true)
 		expect(wrapper.text()).not.toContain('Applying an empty file deletes it.')
 
 		type('A=2\n')
