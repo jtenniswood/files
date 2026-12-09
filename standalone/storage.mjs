@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { createChangeQueue, readState, writeState } from './state.mjs'
 
 const require = createRequire(import.meta.url)
 const folderIconLabels = require('../src/assets/img/filebrowser/folder-icons.json')
@@ -31,6 +32,10 @@ async function withPermissionMessage(operation, action, guidance) {
 			throw new RequestError(403, `Files could not ${action()}. ${guidance}`)
 		throw error
 	}
+}
+
+function validShortcuts(items) {
+	return Array.isArray(items) && items.every(item => typeof item?.name === 'string' && typeof item.path === 'string')
 }
 
 function invalidPart(part) {
@@ -142,9 +147,9 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	}
 
 	const folderIconsFile = join(state, 'folder-icons.json')
-	let folderIcons = await optionalStat(folderIconsFile)
-		? JSON.parse(await readFile(folderIconsFile, 'utf8'))
-		: {}
+	let folderIcons = await readState(folderIconsFile, { missing: {}, label: 'folder icons' })
+	if (!folderIcons || typeof folderIcons !== 'object' || Array.isArray(folderIcons))
+		throw new Error('Invalid Files folder icons file.')
 
 	function folderIcon(stat) {
 		return stat.isDirectory()
@@ -246,12 +251,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		return target
 	}
 
-	let pending = Promise.resolve()
-	function change(operation) {
-		const result = pending.then(operation)
-		pending = result.catch(() => {})
-		return result
-	}
+	const change = createChangeQueue()
 
 	async function staged(operation, prefix = join(state, 'temp-')) {
 		const directory = await mkdtemp(prefix)
@@ -263,10 +263,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	}
 
 	async function saveFolderIcons(updated) {
-		await staged(async (temporary) => {
-			await writeFile(temporary, JSON.stringify(updated), { mode: 0o600 })
-			await rename(temporary, folderIconsFile)
-		})
+		await writeState(folderIconsFile, updated)
 		folderIcons = updated
 	}
 
@@ -485,16 +482,16 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 				: 'Check that the Files service account can read the source and write to the destination folder on the server.',
 		)),
 		remove: paths => change(() => remove(paths)),
-		shortcuts: async () => (await optionalStat(shortcutFile))
-			? JSON.parse(await readFile(shortcutFile, 'utf8'))
-			: [],
+		shortcuts: async () => {
+			const items = await readState(shortcutFile, { missing: [], label: 'shortcuts' })
+			if (!validShortcuts(items))
+				throw new RequestError(500, 'Files could not read starred items. Check shortcuts.json in .files-state.')
+			return items
+		},
 		setShortcuts: items => change(async () => {
-			if (!Array.isArray(items) || items.some(item => !item || typeof item.name !== 'string' || typeof item.path !== 'string'))
+			if (!validShortcuts(items))
 				throw new RequestError(400, 'Invalid starred files.')
-			await staged(async (temporary) => {
-				await writeFile(temporary, JSON.stringify(items))
-				await rename(temporary, shortcutFile)
-			})
+			await writeState(shortcutFile, items)
 			return items
 		}),
 	}
