@@ -13,6 +13,38 @@ export function renderSize(bytes) {
 	return `${Number.parseFloat((bytes / (1024 ** i)).toFixed(2))} ${sizes[i]}`
 }
 
+// One pair of formatters for the active language, shared across grid and list rows.
+let dateLocale
+let dateFormats
+export function formatFileDate(value, language) {
+	const date = new Date(value)
+	if (!Number.isFinite(date.getTime()))
+		return ''
+	if (dateLocale !== language || !dateFormats) {
+		const options = {
+			month: 'long',
+			day: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			hour12: false,
+		}
+		const formats = locale => ({
+			recent: new Intl.DateTimeFormat(locale, options),
+			full: new Intl.DateTimeFormat(locale, { ...options, year: 'numeric' }),
+		})
+		try {
+			dateFormats = formats(language.replace('_', '-'))
+		} catch (error) {
+			if (!(error instanceof RangeError))
+				throw error
+			dateFormats = formats('en-US')
+		}
+		dateLocale = language
+	}
+	const formatter = date.getFullYear() === new Date().getFullYear() ? dateFormats.recent : dateFormats.full
+	return formatter.format(date)
+}
+
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare
 const ext = file => (file.is_dir || !file.name.includes('.') ? '' : file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase())
 const keys = {
