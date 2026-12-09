@@ -1,3 +1,17 @@
+// A single observer serves both views. Non-image rows never register a target.
+const pending = new WeakMap()
+let observer
+
+function onVisibility(entries) {
+	for (const { target, isIntersecting } of entries) {
+		if (!isIntersecting)
+			continue
+		observer.unobserve(target)
+		pending.get(target)?.()
+		pending.delete(target)
+	}
+}
+
 export default {
 	props: {
 		item: {},
@@ -5,68 +19,51 @@ export default {
 	data() {
 		return {
 			isLoaded: false,
-			imageData: '',
+			thumbnailUrl: '',
 			isWide: true,
-			io: {},
-			inViewPort: false,
 		}
 	},
 	computed: {
-		showThumb() {
-			return (this.isLoaded && this.hasThumb(this.item)) || this.isSvg
-		},
 		isShared() {
 			const extensions = this.item.extensions
 			return extensions?.samba_shared === true || extensions?.share?.shared === 'true'
 		},
-		isSvg() {
-			return !this.item.is_dir && this.getFileExt(this.item) === 'svg'
-		},
 	},
 	watch: {
-		inViewPort(value) {
-			if (value) {
-				this.loadImage()
-			}
+		item(next, previous) {
+			if (next.path !== previous.path || next.date !== previous.date || next.is_dir !== previous.is_dir)
+				this.observeThumbnail()
 		},
 	},
-	created() {
-		this.io = new IntersectionObserver((events) => {
-			const { target, isIntersecting } = events[0]
-			if (isIntersecting && !this.inViewPort) {
-				this.inViewPort = true
-				this.io.unobserve(target)
-			}
-		})
-	},
 	mounted() {
-		if (this.hasThumb(this.item)) {
-			this.io.observe(this.$el)
-		}
+		this.observeThumbnail()
+	},
+	beforeUnmount() {
+		this.stopObserving()
 	},
 	methods: {
-		loadImage() {
-			if (this.isSvg) {
-				this.imageData = this.getFileUrl(this.item)
+		stopObserving() {
+			if (pending.delete(this.$el))
+				observer.unobserve(this.$el)
+		},
+		observeThumbnail() {
+			this.stopObserving()
+			this.isLoaded = false
+			this.thumbnailUrl = ''
+			if (!this.hasThumb(this.item))
 				return
-			}
-			const imgUrl = this.getThumbUrl(this.item)
-			const img = new Image()
-			img.crossOrigin = location.host
-			img.src = imgUrl
-			img.onload = () => {
-				const canvas = document.createElement('canvas')
-				canvas.width = img.width
-				canvas.height = img.height
-				const ctx = canvas.getContext('2d')
-				ctx.drawImage(img, 0, 0, img.width, img.height)
-				this.isWide = img.width > img.height
-				this.isLoaded = true
-				this.imageData = canvas.toDataURL('image/png')
-			}
-			img.onerror = (e, s) => {
-				console.log(e, s)
-			}
+			observer ??= new IntersectionObserver(onVisibility)
+			pending.set(this.$el, this.loadThumbnail)
+			observer.observe(this.$el)
+		},
+		loadThumbnail() {
+			this.thumbnailUrl = this.getFileExt(this.item).toLowerCase() === 'svg'
+				? this.getFileUrl(this.item)
+				: this.getThumbUrl(this.item)
+		},
+		thumbnailLoaded({ target }) {
+			this.isWide = target.naturalWidth > target.naturalHeight
+			this.isLoaded = true
 		},
 	},
 }
