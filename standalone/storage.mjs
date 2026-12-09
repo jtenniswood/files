@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer'
 import { constants, createWriteStream } from 'node:fs'
-import { access, chmod, cp, link, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { access, chmod, cp, link, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
+import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
@@ -11,6 +12,7 @@ const folderIconLabels = require('../src/assets/img/filebrowser/folder-icons.jso
 
 export const rootPath = '/DATA'
 const stateName = '.files-state'
+const listingBatchSize = 16
 
 export class RequestError extends Error {
 	constructor(status, message) {
@@ -31,14 +33,17 @@ async function withPermissionMessage(operation, action, guidance) {
 	}
 }
 
+function invalidPart(part) {
+	return !part || part === '.' || part === '..' || /[\p{Cc}\\]/u.test(part) || Buffer.byteLength(part) > 255
+}
+
 function partsOf(path) {
 	if (path === rootPath)
 		return []
 	if (typeof path !== 'string' || !path.startsWith(`${rootPath}/`))
 		throw new RequestError(403, 'Choose a path inside DATA.')
 	const parts = path.slice(rootPath.length + 1).split('/')
-	if (parts.some(part => !part || part === '.' || part === '..' || /[\p{Cc}\\]/u.test(part) || Buffer.byteLength(part) > 255)
-		|| parts[0].toLowerCase() === stateName) {
+	if (parts.some(invalidPart) || parts[0].toLowerCase() === stateName) {
 		throw new RequestError(400, 'Invalid file path.')
 	}
 	return parts
@@ -98,7 +103,21 @@ async function inspectTree(path, visit) {
 	}
 }
 
-export async function openStorage(directory, mountPoints) {
+function hasSelectedAncestor(path, selected) {
+	for (let parent = dirname(path); parent !== rootPath; parent = dirname(parent)) {
+		if (selected.has(parent))
+			return true
+	}
+	return false
+}
+
+async function readMountInfo() {
+	return platform === 'linux'
+		? readFile('/proc/self/mountinfo', 'utf8')
+		: ''
+}
+
+export async function openStorage(directory, mountPoints, getMountInfo = readMountInfo) {
 	if (mountPoints !== undefined && (!Array.isArray(mountPoints) || mountPoints.some(path => typeof path !== 'string' || !isAbsolute(path))))
 		throw new Error('FILES_MOUNT_POINTS must be a JSON array of absolute container paths.')
 	await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -128,7 +147,9 @@ export async function openStorage(directory, mountPoints) {
 		: {}
 
 	function folderIcon(stat) {
-		return stat.isDirectory() ? folderIcons[folderIdentity(stat)] : undefined
+		return stat.isDirectory()
+			? folderIcons[folderIdentity(stat)]
+			: undefined
 	}
 
 	async function locate(path, { requireEntry = true, allowRoot = true } = {}) {
@@ -147,42 +168,56 @@ export async function openStorage(directory, mountPoints) {
 		}
 		if (stat && await realpath(target) !== target)
 			throw new RequestError(403, 'Use the exact spelling shown in the file browser.')
-		return { target, stat: parts.length ? stat : await lstat(root) }
+		return {
+			target,
+			stat: parts.length
+				? stat
+				: await lstat(root),
+		}
+	}
+
+	async function describeChild(target, path, name) {
+		// locate() has already validated the parent. Only the new component needs checking.
+		if (invalidPart(name) || (target === root && name.toLowerCase() === stateName))
+			return
+		let child
+		try {
+			child = await optionalStat(join(target, name))
+		} catch (error) {
+			if (error.code === 'EACCES' || error.code === 'EPERM')
+				return
+			throw error
+		}
+		if (!child || !isSupported(child))
+			return
+		const description = fileDescription(`${path}/${name}`, child)
+		const icon = folderIcon(child)
+		if (icon)
+			description.folder_icon = icon
+		return description
 	}
 
 	async function list(path) {
 		const { target, stat } = await locate(path)
 		if (!stat.isDirectory())
 			throw new RequestError(400, 'Choose a folder.')
+		const names = await readdir(target)
 		const content = []
-		for (const name of await readdir(target)) {
-			if (target === root && name.toLowerCase() === stateName)
-				continue
-			try {
-				partsOf(`${path}/${name}`)
-			} catch {
-				continue
-			}
-			let child
-			try {
-				child = await optionalStat(join(target, name))
-			} catch (error) {
-				if (error.code === 'EACCES' || error.code === 'EPERM')
-					continue
-				throw error
-			}
-			if (child && isSupported(child)) {
-				const icon = folderIcon(child)
-				content.push({ ...fileDescription(`${path}/${name}`, child), ...(icon && { folder_icon: icon }) })
-			}
+		// Bound outstanding filesystem work and keep readdir order, even on slow mounts.
+		for (let i = 0; i < names.length; i += listingBatchSize) {
+			const batch = names.slice(i, i + listingBatchSize)
+			const entries = await Promise.all(batch.map(name => describeChild(target, path, name)))
+			content.push(...entries.filter(Boolean))
 		}
 		return { content }
 	}
 
 	async function mounts() {
 		// Docker's root bind can inherit host mounts. Only list additional destinations declared by the operator.
-		const mountInfo = await readFile('/proc/self/mountinfo', 'utf8').catch(() => '')
-		const paths = mountPoints === undefined ? [rootPath] : []
+		const mountInfo = await getMountInfo().catch(() => '')
+		const paths = mountPoints === undefined
+			? [rootPath]
+			: []
 		for (const path of mountedPaths(mountInfo, root, mountPoints)) {
 			try {
 				const { target, stat } = await locate(path)
@@ -277,6 +312,18 @@ export async function openStorage(directory, mountPoints) {
 		})
 	}
 
+	// The sidebar hides inherited mounts, but recursive removal must protect them too.
+	async function checkMounts(paths) {
+		const info = await getMountInfo().catch(() => {
+			throw new RequestError(503, 'Files could not check mount points. Try again before moving or deleting files.')
+		})
+		const selected = new Set(paths)
+		for (const mount of mountedPaths(info, root)) {
+			if (selected.has(mount) || hasSelectedAncestor(mount, selected))
+				throw new RequestError(409, 'A mount point or a folder containing one cannot be moved or deleted.')
+		}
+	}
+
 	async function moveEntry(target, newPath) {
 		try {
 			await rename(target, newPath)
@@ -285,11 +332,6 @@ export async function openStorage(directory, mountPoints) {
 			if (error.code !== 'EXDEV')
 				throw error
 		}
-
-		const mountInfo = await readFile('/proc/self/mountinfo', 'utf8').catch(() => '')
-		const sourcePath = rootPath + target.slice(root.length)
-		if (mountedPaths(mountInfo, root).some(path => path === sourcePath || path.startsWith(`${sourcePath}/`)))
-			throw new RequestError(409, 'A mount point or a folder containing one cannot be moved.')
 
 		await access(dirname(target), constants.W_OK | constants.X_OK)
 		const icons = new Map()
@@ -300,7 +342,12 @@ export async function openStorage(directory, mountPoints) {
 		})
 		// Stage on the destination filesystem so the final rename publishes the complete copy.
 		await staged(async (temporary) => {
-			await cp(target, temporary, { recursive: true, force: false, errorOnExist: true, preserveTimestamps: true })
+			await cp(target, temporary, {
+				recursive: true,
+				force: false,
+				errorOnExist: true,
+				preserveTimestamps: true,
+			})
 			if (await optionalStat(newPath))
 				throw new RequestError(409, 'A file or folder already has that name.')
 			await rename(temporary, newPath)
@@ -333,6 +380,14 @@ export async function openStorage(directory, mountPoints) {
 			targets.add(newPath)
 			entries.push({ target, newPath })
 		}
+		if (type === 'move') {
+			const sources = new Set(item.map(entry => entry.from))
+			for (const source of sources) {
+				if (hasSelectedAncestor(source, sources))
+					throw new RequestError(409, 'Choose either the folder or its contents to move.')
+			}
+			await checkMounts(sources)
+		}
 		for (const { target, newPath } of entries) {
 			if (type === 'move') {
 				await moveEntry(target, newPath)
@@ -354,6 +409,7 @@ export async function openStorage(directory, mountPoints) {
 			const { target } = await locate(path, { allowRoot: false })
 			entries.push(target)
 		}
+		await checkMounts(paths)
 		for (const target of entries)
 			await rm(target, { recursive: true, force: true })
 	}
@@ -429,7 +485,9 @@ export async function openStorage(directory, mountPoints) {
 				: 'Check that the Files service account can read the source and write to the destination folder on the server.',
 		)),
 		remove: paths => change(() => remove(paths)),
-		shortcuts: async () => (await optionalStat(shortcutFile)) ? JSON.parse(await readFile(shortcutFile, 'utf8')) : [],
+		shortcuts: async () => (await optionalStat(shortcutFile))
+			? JSON.parse(await readFile(shortcutFile, 'utf8'))
+			: [],
 		setShortcuts: items => change(async () => {
 			if (!Array.isArray(items) || items.some(item => !item || typeof item.name !== 'string' || typeof item.path !== 'string'))
 				throw new RequestError(400, 'Invalid starred files.')

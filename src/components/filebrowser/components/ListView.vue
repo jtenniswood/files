@@ -31,7 +31,7 @@
 					<!-- Table header End -->
 					<!-- Table body Start -->
 					<div class="tbody card-container">
-						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-rel="index"
+						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-select-index="index"
 							class="tr-wrapper rdata">
 							<div :class="{
 									'isCutting': getCardState(item),
@@ -47,11 +47,11 @@
 								@drop="filePanel?.dropFiles($event, item)" @mousedown.stop="">
 								<div class="td is-flex is-flex-direction-column justify-content-center">
 									<!-- CheckBox Start -->
-									<b-field :class="{ show: isMobile || item.isSelected }"
-										class="checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
+									<div :class="{ show: isMobile || item.isSelected }"
+										class="field checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
 										<b-checkbox v-model="item.isSelected" size="is-small" class="mr-0"
 											@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
-									</b-field>
+									</div>
 									<!-- CheckBox End -->
 								</div>
 								<div class="td is-flex-grow-1 mr-2">
@@ -81,9 +81,8 @@
 						</div>
 					</div>
 					<!-- Table body End -->
-					<!-- SelectDivLayer Start -->
-					<div v-show="isShowSeBox" id="selection"></div>
-					<!-- SelectDivLayer End -->
+					<!-- eslint-disable-next-line vue/no-unused-refs -- used by ListViewMixin during drag selection -->
+					<div id="selection" ref="selection" hidden></div>
 				</div>
 			</div>
 			<!-- Context Menu Start -->
@@ -134,12 +133,6 @@ export default {
 		}
 	},
 
-	created() {
-		this.SELECT_BOX = 'selection'
-		this.PARENT_BOX = 'select-container'
-		this.SELECT_ITEM = '.tr-wrapper'
-		this.M_WIDTH = 768
-	},
 	computed: {
 		containerHeight() {
 			return this.isMobile ? 'mobile-list-height' : ''
