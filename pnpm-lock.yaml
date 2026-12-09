@@ -84,8 +84,8 @@ importers:
         specifier: ^1.0.0
         version: 1.22.0
       buefy:
-        specifier: 3.1.0
-        version: 3.1.0(vue@3.5.46(typescript@5.9.3))
+        specifier: 3.1.1
+        version: 3.1.1(vue@3.5.46(typescript@5.9.3))
       bulma:
         specifier: 1.0.4
         version: 1.0.4
@@ -3116,8 +3116,8 @@ packages:
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
-  buefy@3.1.0:
-    resolution: {integrity: sha512-c7W9jBI0m9kHREc+nL1Z9He67AbnMFIP9CmA2GbmvJcqhgu47W8uvakH8IZ7IYKUsc5yjisLKy3GpJ89cNgR7A==}
+  buefy@3.1.1:
+    resolution: {integrity: sha512-iCGjLGkkafdZR5XPSJE7QTIFo4TJbsL6dxOP9Vf01KqLcxA4Jj4ydm00ewyLqVDFXuxxHIRYV+SmDUMbq41Qmw==}
     peerDependencies:
       vue: ^3.0.0
 
@@ -11799,7 +11799,7 @@ snapshots:
       node-releases: 2.0.65
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
-  buefy@3.1.0(vue@3.5.46(typescript@5.9.3)):
+  buefy@3.1.1(vue@3.5.46(typescript@5.9.3)):
     dependencies:
       bulma: 1.0.4
       vue: 3.5.46(typescript@5.9.3)
