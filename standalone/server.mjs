@@ -10,6 +10,7 @@ import process from 'node:process'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { openAccounts } from './accounts.mjs'
+import { staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
 import { RequestError, openStorage, rootPath } from './storage.mjs'
 
@@ -195,11 +196,12 @@ async function serveStatic(request, response, pathname, assets) {
 		response.setHeader('Cache-Control', 'private, max-age=31536000, immutable')
 	if (pathname === '/index.html')
 		response.setHeader('X-Frame-Options', 'DENY')
-	response.writeHead(200, { 'Content-Length': info.size })
+	const asset = await staticAsset(filename, info, request.headers['accept-encoding'])
+	response.writeHead(200, { ...asset.headers, 'Content-Length': asset.size })
 	if (request.method === 'HEAD')
 		response.end()
 	else
-		await pipeline(createReadStream(filename), response)
+		await pipeline(createReadStream(asset.filename), response)
 }
 
 function positiveInteger(value, label, fallback) {

@@ -38,12 +38,12 @@
 									</div>
 
 									<!-- CheckBox Start -->
-									<b-field :class="{ show: isMobile || item.isSelected }"
-										class="checkbox-container is-flex">
+									<div :class="{ show: isMobile || item.isSelected }"
+										class="field checkbox-container is-flex">
 										<b-checkbox v-model="item.isSelected"
 											size="is-small"
 											@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
-									</b-field>
+									</div>
 									<!-- CheckBox End -->
 
 									<action-button :class="{ show: isMobile }" @click.stop="openContextMenu($event, item)" />

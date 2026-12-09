@@ -40,7 +40,12 @@ module.exports = {
 
 	chainWebpack: (config) => {
 		if (standaloneFiles) {
+			// Resolve the exact standalone replacements before Vue CLI's catch-all @ alias.
+			const source = config.resolve.alias.get('@')
+			config.resolve.alias.delete('@')
 			config.resolve.alias.set('@/router$', require.resolve('./src/standalone-files-router.js'))
+			config.resolve.alias.set('@/assets/lang$', require.resolve('./src/assets/lang/standalone.js'))
+			config.resolve.alias.set('@', source)
 			config.plugins.delete('copy')
 		}
 		config.module
