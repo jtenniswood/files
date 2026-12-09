@@ -444,6 +444,37 @@ it('protects the default account and preserves the original administrator on upg
 	assert.equal((await incorrectLogin()).status, 429)
 })
 
+it('compresses large folder listings only for clients that accept gzip', async (t) => {
+	const root = await mkdtemp(join(tmpdir(), 'files-listing-'))
+	t.onTestFinished(() => rm(root, { recursive: true, force: true }))
+	const assetsDirectory = join(root, 'assets')
+	const directory = join(root, 'data')
+	await mkdir(assetsDirectory)
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	const { origin } = await startServer({ assetsDirectory, directory }, t)
+	const cookie = cookieOf(await submit(origin, '/v1/auth/setup', account))
+	const route = '/v1/folder?path=/DATA'
+	const list = accept => apiRequest(origin, route, {
+		cookie,
+		headers: { 'Accept-Encoding': accept },
+	})
+	const empty = await list('gzip')
+	assert.equal(empty.headers.get('content-encoding'), null)
+	assert.deepEqual((await empty.json()).data.content, [])
+	await Promise.all(Array.from({ length: 60 }, (_, i) => writeFile(join(directory, `notes-${i}.txt`), 'hello')))
+	const plain = await list('gzip;q=0, br')
+	assert.equal(plain.headers.get('content-encoding'), null)
+	const expected = await plain.json()
+	assert.equal(expected.data.content.length, 60)
+	const compressed = await list('gzip, br')
+	assert.equal(compressed.headers.get('content-encoding'), 'gzip')
+	assert.equal(compressed.headers.get('vary'), 'Accept-Encoding')
+	assert.equal(compressed.headers.get('cache-control'), 'no-store')
+	assert.deepEqual(await compressed.json(), expected)
+	await writeFile(join(directory, 'new.txt'), 'new')
+	assert.equal((await (await list('gzip')).json()).data.content.length, 61)
+})
+
 it('marks exact Samba share roots and refreshes them as host settings change', async (t) => {
 	const directory = await mkdtemp(join(tmpdir(), 'files-samba-'))
 	t.onTestFinished(() => rm(directory, { recursive: true, force: true }))

@@ -22,7 +22,7 @@ export async function compressAssets(directory) {
 	}
 }
 
-function acceptedEncodings(header) {
+export function acceptedEncodings(header) {
 	const weights = new Map()
 	for (const item of header.toLowerCase().split(',')) {
 		const [name, weight] = item.trim().split(/\s*;\s*q\s*=\s*/)
