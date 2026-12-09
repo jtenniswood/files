@@ -5,6 +5,7 @@ RUN corepack pnpm install --frozen-lockfile
 # CI runs the same locked dependency tree as the production build.
 FROM dependencies AS tests
 COPY . .
+RUN corepack pnpm build
 RUN install -d -o node -g node node_modules/.vite node_modules/.vite-temp
 USER node
 CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3"]

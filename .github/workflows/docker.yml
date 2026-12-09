@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Run the full regression suite
+      - name: Build the dashboard and run the full regression suite
         run: |
           docker build --target tests --tag file-browser:tests .
           docker run --rm --init file-browser:tests
