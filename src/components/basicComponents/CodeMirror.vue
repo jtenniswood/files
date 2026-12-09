@@ -58,8 +58,9 @@ export default {
 	mounted() {
 		this.access = new Compartment()
 		this.language = new Compartment()
+		const parent = this.$el
 		this.view = new EditorView({
-			parent: this.$el,
+			parent,
 			state: this.createState(this.value),
 		})
 		this.loadLanguage()

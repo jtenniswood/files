@@ -84,6 +84,20 @@ describe('codeEditor', () => {
 		expect(update).not.toHaveBeenCalled()
 	})
 
+	it.each(['ctrlKey', 'metaKey'])('saves the current text using %s and S', async (modifier) => {
+		const { wrapper, editor, update } = setup('initial')
+		await flushPromises()
+		replaceText(editor(), 'changed')
+		editor().contentDOM.dispatchEvent(new KeyboardEvent('keydown', {
+			key: 's',
+			[modifier]: true,
+			bubbles: true,
+		}))
+		expect(update).toHaveBeenCalledWith('/DATA/test/sample.ass', 'changed')
+		await flushPromises()
+		wrapper.unmount()
+	})
+
 	it('allows writing an initially empty file', async () => {
 		const { wrapper, editor, update } = setup('')
 		await flushPromises()
