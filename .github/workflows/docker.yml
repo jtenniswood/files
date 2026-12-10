@@ -14,27 +14,32 @@ jobs:
     name: Build and smoke test
     runs-on: [self-hosted, Linux, X64, files, runner]
     timeout-minutes: 15
+    env:
+      FILES_TEST_IMAGE: file-browser:test-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build the dashboard and run the full regression suite
         run: |
-          docker build --target tests --tag file-browser:tests .
-          docker run --rm --init file-browser:tests
+          docker build --target tests --tag "$FILES_TEST_IMAGE-regression" .
+          docker run --rm --init "$FILES_TEST_IMAGE-regression"
       - name: Build the container
-        run: docker build --tag file-browser:test .
+        run: docker build --tag "$FILES_TEST_IMAGE" .
       - name: Check direct sign-in and file access with Docker Compose
         shell: bash
         run: |
-          export FILES_IMAGE=file-browser:test FILES_BIND_ADDRESS=127.0.0.2 FILES_PUBLISH_PORT=18080
-          export FILES_UID="$(id -u)" FILES_GID="$(id -g)"
+          export FILES_IMAGE="$FILES_TEST_IMAGE" FILES_BIND_ADDRESS=127.0.0.2
+          export FILES_UID=1000 FILES_GID=1000
           work=$(mktemp -d)
-          # Exercise a separate Linux filesystem, including the real EXDEV path.
           export COMPOSE_FILE="compose.yaml:$work/drive.yaml"
+          export COMPOSE_PROJECT_NAME="files-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          # Use separate filesystems to exercise moves between drives.
+          # The runner contacts Docker through its socket, so probe from inside the container.
           cat > "$work/drive.yaml" <<EOF
           services:
             files:
+              ports: !reset []
               volumes: !reset []
               tmpfs:
                 - /data:uid=$FILES_UID,gid=$FILES_GID,mode=0750
@@ -42,36 +47,13 @@ jobs:
           EOF
           trap 'docker compose down; rm -rf "$work"' EXIT
           docker compose up -d --pull never --wait --wait-timeout 45
-          url="http://$FILES_BIND_ADDRESS:$FILES_PUBLISH_PORT"
-          curl -fsS "$url/" -o "$work/index.html"
-          grep -Fq "<title>Files</title>" "$work/index.html"
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: untrusted.test' "$url/")" = 403
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/v1/folder?path=/DATA")" = 401
           setup_code=$(docker compose logs --no-color files | sed -n 's/.*Files setup code: \([0-9a-f]*\)$/\1/p' | tail -1)
           test -n "$setup_code"
-          password=$(openssl rand -hex 24)
-          jq -n --arg password "$password" --arg setupCode "$setup_code" '{$password, $setupCode}' \
-            | curl -fsS --header "Origin: $url" --header 'Content-Type: application/json' --data @- "$url/v1/auth/setup" \
-            | jq -e '.data.user.username == "admin"'
-          jq -n --arg password "$password" '{$password}' \
-            | curl -fsS --header "Origin: $url" --header 'Content-Type: application/json' --data @- --cookie-jar "$work/cookies" "$url/v1/auth/login" \
-            | jq -e '.data.user.username == "admin"'
-          curl -fsS --cookie "$work/cookies" --header "Origin: $url" --header 'Content-Type: application/json' \
-            --data '{"path":"/DATA/smoke"}' "$url/v1/folder"
-          curl -fsS --cookie "$work/cookies" "$url/v1/folder?path=/DATA" | jq -e '.data.content[] | select(.name == "smoke")'
-
-          upload="$url/v2/casaos/file/upload?path=/DATA/Drive&relativePath=notes.txt&totalChunks=1&chunkNumber=1"
-          curl -fsS --cookie "$work/cookies" --data-binary 'initial' "$upload"
-          test "$(curl -sS --cookie "$work/cookies" -o /dev/null -w '%{http_code}' --data-binary 'duplicate' "$upload")" = 409
-          test "$(curl -fsS --cookie "$work/cookies" "$url/v1/file?path=/DATA/Drive/notes.txt")" = initial
-          curl -fsS --cookie "$work/cookies" -X PUT --header 'Content-Type: application/json' \
-            --data '{"path":"/DATA/Drive/notes.txt","content":"edited"}' "$url/v1/file"
-          curl -fsS --cookie "$work/cookies" --header 'Content-Type: application/json' \
-            --data '{"type":"copy","to":"/DATA/Drive","item":[{"from":"/DATA/smoke"}]}' "$url/v1/batch/task"
-          curl -fsS --cookie "$work/cookies" --header 'Content-Type: application/json' \
-            --data '{"type":"move","to":"/DATA/smoke","item":[{"from":"/DATA/Drive/notes.txt"}]}' "$url/v1/batch/task"
-          test "$(docker compose exec -T files cat /data/smoke/notes.txt)" = edited
-          curl -fsS --cookie "$work/cookies" "$url/v1/folder?path=/DATA/Drive" | jq -e '[.data.content[].name] == ["smoke"]'
+          docker compose exec -T -e FILES_SMOKE_SETUP_CODE="$setup_code" files \
+            node --input-type=module - < .github/scripts/files-compose-smoke.mjs
+      - name: Remove temporary test image tags
+        if: always()
+        run: docker image rm "$FILES_TEST_IMAGE" "$FILES_TEST_IMAGE-regression" || true
 
   publish:
     name: Publish to GitHub Container Registry

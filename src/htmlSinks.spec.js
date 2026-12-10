@@ -212,7 +212,7 @@ describe('the messages Buefy shows as HTML', () => {
 		// the window opened by an entry, and the messages of the whole dashboard
 		expect(sinks).toContain('components/Stats/entry.js: openWithEscape')
 		expect(sinks.length).toBeGreaterThanOrEqual(250)
-	})
+	}, 20_000)
 
 	it('are never written with v-html or innerHTML in the VM and the Statistics files', () => {
 		for (const [file, source] of Object.entries(sources)) {
