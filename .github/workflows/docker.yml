@@ -29,19 +29,18 @@ jobs:
         run: |
           export FILES_IMAGE=file-browser:test FILES_BIND_ADDRESS=127.0.0.2 FILES_PUBLISH_PORT=18080
           export FILES_UID="$(id -u)" FILES_GID="$(id -g)"
-          FILES_DIRECTORY=$(mktemp -d)
-          export FILES_DIRECTORY
           work=$(mktemp -d)
           # Exercise a separate Linux filesystem, including the real EXDEV path.
-          mkdir "$FILES_DIRECTORY/Drive"
           export COMPOSE_FILE="compose.yaml:$work/drive.yaml"
           cat > "$work/drive.yaml" <<EOF
           services:
             files:
+              volumes: !reset []
               tmpfs:
+                - /data:uid=$FILES_UID,gid=$FILES_GID,mode=0750
                 - /data/Drive:uid=$FILES_UID,gid=$FILES_GID,mode=0750
           EOF
-          trap 'docker compose down; rm -rf "$FILES_DIRECTORY" "$work"' EXIT
+          trap 'docker compose down; rm -rf "$work"' EXIT
           docker compose up -d --pull never --wait --wait-timeout 45
           url="http://$FILES_BIND_ADDRESS:$FILES_PUBLISH_PORT"
           curl -fsS "$url/" -o "$work/index.html"
@@ -71,7 +70,7 @@ jobs:
             --data '{"type":"copy","to":"/DATA/Drive","item":[{"from":"/DATA/smoke"}]}' "$url/v1/batch/task"
           curl -fsS --cookie "$work/cookies" --header 'Content-Type: application/json' \
             --data '{"type":"move","to":"/DATA/smoke","item":[{"from":"/DATA/Drive/notes.txt"}]}' "$url/v1/batch/task"
-          test "$(cat "$FILES_DIRECTORY/smoke/notes.txt")" = edited
+          test "$(docker compose exec -T files cat /data/smoke/notes.txt)" = edited
           curl -fsS --cookie "$work/cookies" "$url/v1/folder?path=/DATA/Drive" | jq -e '[.data.content[].name] == ["smoke"]'
 
   publish:
