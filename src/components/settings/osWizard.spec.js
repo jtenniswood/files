@@ -598,7 +598,7 @@ describe('a plan that cannot be made, and every mode with no action', () => {
 			}
 		}
 		expect(modes.size).toBeGreaterThan(20)
-	}, 20_000)
+	})
 })
 
 describe('the words', () => {
