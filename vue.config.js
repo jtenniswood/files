@@ -46,7 +46,11 @@ module.exports = {
 			config.resolve.alias.set('@/router$', require.resolve('./src/standalone-files-router.js'))
 			config.resolve.alias.set('@/assets/lang$', require.resolve('./src/assets/lang/standalone.js'))
 			config.resolve.alias.set('@', source)
-			config.plugins.delete('copy')
+			// Bundle artwork notices without copying the dashboard's public assets.
+			config.plugin('copy').tap(([options]) => [{
+				...options,
+				patterns: [{ from: 'public/third-party', to: 'third-party' }],
+			}])
 		}
 		config.module
 			.rule('mjs')

@@ -13,6 +13,7 @@ CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3"]
 FROM dependencies AS build
 COPY babel.config.js jsconfig.json vue.config.js ./
 COPY src ./src
+COPY public/third-party ./public/third-party
 COPY standalone/assets.mjs standalone/build.mjs standalone/index.html ./standalone/
 RUN corepack pnpm build:files
 RUN install -d -m 0750 /data
