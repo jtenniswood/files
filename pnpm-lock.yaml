@@ -230,13 +230,13 @@ importers:
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^10.0.0
-        version: 10.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.15.0)(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.15.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))
+        version: 10.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))
       '@babel/core':
         specifier: ^8.0.0
         version: 8.1.5
       '@babel/eslint-parser':
         specifier: ^8.0.0
-        version: 8.1.5(@babel/core@8.1.5)(eslint@10.15.0)
+        version: 8.1.5(@babel/core@8.1.5)(eslint@10.16.0)
       '@babel/preset-typescript':
         specifier: ^8.0.0
         version: 8.1.5(@babel/core@8.1.5)
@@ -251,7 +251,7 @@ importers:
         version: 5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))(core-js@3.51.0)(postcss@8.5.34)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)
       '@vue/cli-plugin-eslint':
         specifier: 5.0.9
-        version: 5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))(eslint@10.15.0)(postcss@8.5.34)(webpack-cli@5.1.4)
+        version: 5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))(eslint@10.16.0)(postcss@8.5.34)(webpack-cli@5.1.4)
       '@vue/cli-plugin-router':
         specifier: 5.0.9
         version: 5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))
@@ -269,7 +269,7 @@ importers:
         version: 2.6.0(@vue/compiler-dom@3.5.46)(@vue/server-renderer@3.5.46)(vue@3.5.46(typescript@5.9.3))
       babel-eslint:
         specifier: ^10.1.0
-        version: 10.1.0(eslint@10.15.0)
+        version: 10.1.0(eslint@10.16.0)
       browserslist:
         specifier: ^4.21.9
         version: 4.29.6
@@ -280,17 +280,17 @@ importers:
         specifier: ^18.0.0
         version: 18.0.10
       eslint:
-        specifier: 10.15.0
-        version: 10.15.0
+        specifier: 10.16.0
+        version: 10.16.0
       eslint-config-prettier:
         specifier: ^10.0.0
-        version: 10.2.0(eslint@10.15.0)
+        version: 10.2.0(eslint@10.16.0)
       eslint-plugin-prettier:
         specifier: ^5.2.1
-        version: 5.5.7(@types/eslint@9.6.1)(eslint-config-prettier@10.2.0(eslint@10.15.0))(eslint@10.15.0)(prettier@3.10.1)
+        version: 5.5.7(@types/eslint@9.6.1)(eslint-config-prettier@10.2.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1)
       eslint-plugin-vue:
         specifier: ^10.0.0
-        version: 10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.15.0))(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(vue-eslint-parser@10.4.2(eslint@10.15.0))
+        version: 10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(vue-eslint-parser@10.4.2(eslint@10.16.0))
       glob:
         specifier: ^10.5.0
         version: 10.5.0
@@ -1492,8 +1492,8 @@ packages:
       eslint:
         optional: true
 
-  '@eslint/config-array@0.23.6':
-    resolution: {integrity: sha512-WrTH7nioI9QPY4NZGnsywmecswJdgeq4BCM76qok9VgjTO29ZgUzUvcuJLVPYVQM4uDbaPBU0M33R9DIxI8X3w==}
+  '@eslint/config-array@0.23.7':
+    resolution: {integrity: sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
   '@eslint/config-helpers@0.5.5':
@@ -3070,10 +3070,6 @@ packages:
     resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
     engines: {node: 20 || >=22}
 
-  brace-expansion@5.1.0:
-    resolution: {integrity: sha512-aa11Dv491GKnYqxaul3aRJ0szew7yMJMfZPnqD44NjGrZXoj62l41OEDDpdpC4eE2P88vBFfLuSyRhpG91NUvg==}
-    engines: {node: 20 || >=22}
-
   brace-expansion@5.1.4:
     resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
     engines: {node: 20 || >=22}
@@ -4410,8 +4406,8 @@ packages:
       eslint: ^7.0.0 || ^8.0.0
       webpack: ^5.0.0
 
-  eslint@10.15.0:
-    resolution: {integrity: sha512-+5Wg4p+ze3sG1WErYgUO/3H1IQIfFBymVUA0Fo/XTeBOLS6UQIUekpSJ8sdRkn7O7wjh84b55w/roqavH2aScg==}
+  eslint@10.16.0:
+    resolution: {integrity: sha512-Xu3PRLG/wCaZWZ20gkExUcNqL2mWWsXTR+Lln3Sof4Y9WuA678fH9hrlQ8B6UNwbTnsKdDdBYOd2jxtycXVTGQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     hasBin: true
     peerDependencies:
@@ -5743,10 +5739,6 @@ packages:
 
   minimatch@11.0.5:
     resolution: {integrity: sha512-snPlVppFcYWfLLFQGhDxUyBcHNtMlWmn3jtj7pEaO+DP8pqL0IvAzXhMYmn1z9ASNtgmwLBdFxSf4tMUB0OTKA==}
-    engines: {node: 20 || >=22}
-
-  minimatch@11.0.9:
-    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -8258,44 +8250,44 @@ snapshots:
       event-pubsub: 4.3.0
       js-message: 1.0.7
 
-  '@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.15.0)(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.15.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))':
+  '@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3))(@vue/compiler-sfc@3.5.46)(eslint@10.16.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@clack/prompts': 1.9.0
-      '@e18e/eslint-plugin': 0.8.1(eslint@10.15.0)
-      '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.15.0)
+      '@e18e/eslint-plugin': 0.8.1(eslint@10.16.0)
+      '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.16.0)
       '@eslint/markdown': 8.0.3
-      '@stylistic/eslint-plugin': 5.10.0(eslint@10.15.0)
-      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)
-      '@typescript-eslint/parser': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
-      '@vitest/eslint-plugin': 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))
+      '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0)
+      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@vitest/eslint-plugin': 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))
       ansis: 4.5.0
       cac: 7.1.1
-      eslint: 10.15.0
-      eslint-config-flat-gitignore: 2.4.0(eslint@10.15.0)
+      eslint: 10.16.0
+      eslint-config-flat-gitignore: 2.4.0(eslint@10.16.0)
       eslint-flat-config-utils: 3.2.0
-      eslint-merge-processors: 2.0.0(eslint@10.15.0)
-      eslint-plugin-antfu: 3.3.1(eslint@10.15.0)
-      eslint-plugin-command: 4.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)
-      eslint-plugin-import-lite: 0.6.0(eslint@10.15.0)
-      eslint-plugin-jsdoc: 65.5.4(eslint@10.15.0)(typescript@5.9.3)
-      eslint-plugin-jsonc: 3.4.2(eslint@10.15.0)
-      eslint-plugin-n: 18.5.0(eslint@10.15.0)(typescript@5.9.3)
+      eslint-merge-processors: 2.0.0(eslint@10.16.0)
+      eslint-plugin-antfu: 3.3.1(eslint@10.16.0)
+      eslint-plugin-command: 4.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)
+      eslint-plugin-import-lite: 0.6.0(eslint@10.16.0)
+      eslint-plugin-jsdoc: 65.5.4(eslint@10.16.0)(typescript@5.9.3)
+      eslint-plugin-jsonc: 3.4.2(eslint@10.16.0)
+      eslint-plugin-n: 18.5.0(eslint@10.16.0)(typescript@5.9.3)
       eslint-plugin-no-only-tests: 3.4.0
-      eslint-plugin-perfectionist: 5.14.0(eslint@10.15.0)(typescript@5.9.3)
-      eslint-plugin-pnpm: 1.9.1(eslint@10.15.0)
-      eslint-plugin-regexp: 3.3.3(eslint@10.15.0)
-      eslint-plugin-toml: 1.5.0(eslint@10.15.0)
-      eslint-plugin-unicorn: 78.0.0(eslint@10.15.0)(typescript@5.9.3)
-      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)
-      eslint-plugin-vue: 10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.15.0))(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(vue-eslint-parser@10.4.2(eslint@10.15.0))
-      eslint-plugin-yml: 3.10.0(eslint@10.15.0)
-      eslint-processor-vue-blocks: 2.0.0(@vue/compiler-sfc@3.5.46)(eslint@10.15.0)
+      eslint-plugin-perfectionist: 5.14.0(eslint@10.16.0)(typescript@5.9.3)
+      eslint-plugin-pnpm: 1.9.1(eslint@10.16.0)
+      eslint-plugin-regexp: 3.3.3(eslint@10.16.0)
+      eslint-plugin-toml: 1.5.0(eslint@10.16.0)
+      eslint-plugin-unicorn: 78.0.0(eslint@10.16.0)(typescript@5.9.3)
+      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)
+      eslint-plugin-vue: 10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(vue-eslint-parser@10.4.2(eslint@10.16.0))
+      eslint-plugin-yml: 3.10.0(eslint@10.16.0)
+      eslint-processor-vue-blocks: 2.0.0(@vue/compiler-sfc@3.5.46)(eslint@10.16.0)
       globals: 17.14.0
       local-pkg: 1.2.1
       parse-gitignore: 2.0.0
       toml-eslint-parser: 1.0.3
-      vue-eslint-parser: 10.4.2(eslint@10.15.0)
+      vue-eslint-parser: 10.4.2(eslint@10.16.0)
       yaml-eslint-parser: 2.1.0
     transitivePeerDependencies:
       - '@eslint/json'
@@ -8377,10 +8369,10 @@ snapshots:
       obug: 3.0.0
       verkit: 0.5.0
 
-  '@babel/eslint-parser@8.1.5(@babel/core@8.1.5)(eslint@10.15.0)':
+  '@babel/eslint-parser@8.1.5(@babel/core@8.1.5)(eslint@10.16.0)':
     dependencies:
       '@babel/core': 8.1.5
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-scope: 9.1.2
       eslint-visitor-keys: 5.0.1
       verkit: 0.5.0
@@ -9541,13 +9533,13 @@ snapshots:
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
-  '@e18e/eslint-plugin@0.8.1(eslint@10.15.0)':
+  '@e18e/eslint-plugin@0.8.1(eslint@10.16.0)':
     dependencies:
       empathic: 2.1.0
       module-replacements: 3.4.0
       verkit: 0.4.1
     optionalDependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
   '@es-joy/escodegen@5.0.1':
     dependencies:
@@ -9662,37 +9654,37 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
-  '@eslint-community/eslint-plugin-eslint-comments@4.8.1(eslint@10.15.0)':
+  '@eslint-community/eslint-plugin-eslint-comments@4.8.1(eslint@10.16.0)':
     dependencies:
       escape-string-regexp: 4.0.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       ignore: 7.0.16
 
-  '@eslint-community/eslint-utils@4.10.1(eslint@10.15.0)':
+  '@eslint-community/eslint-utils@4.10.1(eslint@10.16.0)':
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-visitor-keys: 3.4.3
 
-  '@eslint-community/eslint-utils@4.4.1(eslint@10.15.0)':
+  '@eslint-community/eslint-utils@4.4.1(eslint@10.16.0)':
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-visitor-keys: 3.4.3
 
   '@eslint-community/regexpp@4.12.1': {}
 
   '@eslint-community/regexpp@4.12.3': {}
 
-  '@eslint/compat@2.1.1(eslint@10.15.0)':
+  '@eslint/compat@2.1.1(eslint@10.16.0)':
     dependencies:
       '@eslint/core': 1.2.1
     optionalDependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
-  '@eslint/config-array@0.23.6':
+  '@eslint/config-array@0.23.7':
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.9
+      minimatch: 11.0.11
     transitivePeerDependencies:
       - supports-color
 
@@ -10356,11 +10348,11 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stylistic/eslint-plugin@5.10.0(eslint@10.15.0)':
+  '@stylistic/eslint-plugin@5.10.0(eslint@10.16.0)':
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@typescript-eslint/types': 8.74.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-visitor-keys: 4.2.1
       espree: 10.4.0
       estraverse: 5.3.0
@@ -10578,15 +10570,15 @@ snapshots:
     dependencies:
       '@types/yargs-parser': 21.0.3
 
-  '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)':
+  '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.3
-      '@typescript-eslint/parser': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
       '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/type-utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/type-utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
       '@typescript-eslint/visitor-keys': 8.74.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       ignore: 7.0.16
       natural-compare: 1.4.0
       ts-api-utils: 2.5.0(typescript@5.9.3)
@@ -10595,14 +10587,14 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3)':
+  '@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
     dependencies:
       '@typescript-eslint/scope-manager': 8.74.0
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3
-      eslint: 10.15.0
+      eslint: 10.16.0
       typescript: 5.9.3
     transitivePeerDependencies:
       - '@typescript/native'
@@ -10626,13 +10618,13 @@ snapshots:
     dependencies:
       typescript: 5.9.3
 
-  '@typescript-eslint/type-utils@8.74.0(eslint@10.15.0)(typescript@5.9.3)':
+  '@typescript-eslint/type-utils@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
     dependencies:
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
       debug: 4.4.3
-      eslint: 10.15.0
+      eslint: 10.16.0
       ts-api-utils: 2.5.0(typescript@5.9.3)
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -10656,13 +10648,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/utils@8.74.0(eslint@10.15.0)(typescript@5.9.3)':
+  '@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3)':
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@typescript-eslint/scope-manager': 8.74.0
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
-      eslint: 10.15.0
+      eslint: 10.16.0
       typescript: 5.9.3
     transitivePeerDependencies:
       - '@typescript/native'
@@ -10687,13 +10679,13 @@ snapshots:
       vite: 6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)
       vue: 3.5.46(typescript@5.9.3)
 
-  '@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))':
+  '@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3)))':
     dependencies:
       '@typescript-eslint/scope-manager': 8.74.0
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
-      eslint: 10.15.0
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      eslint: 10.16.0
     optionalDependencies:
-      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)
       typescript: 5.9.3
       vitest: 4.1.12(@types/node@26.6.6)(happy-dom@21.0.4)(jsdom@19.0.0)(vite@6.4.6(@types/node@26.6.6)(sass@1.108.2)(terser@5.51.2)(yaml@1.10.3))
     transitivePeerDependencies:
@@ -10914,12 +10906,12 @@ snapshots:
       - vue
       - webpack-cli
 
-  '@vue/cli-plugin-eslint@5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))(eslint@10.15.0)(postcss@8.5.34)(webpack-cli@5.1.4)':
+  '@vue/cli-plugin-eslint@5.0.9(@vue/cli-service@5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1))(eslint@10.16.0)(postcss@8.5.34)(webpack-cli@5.1.4)':
     dependencies:
       '@vue/cli-service': 5.0.9(@vue/compiler-sfc@3.5.46)(ejs@3.1.10)(lodash@4.18.1)(prettier@3.10.1)(sass-loader@16.0.8(sass@1.108.2)(webpack@5.111.1))(underscore@1.13.8)(vue-template-compiler@2.7.16)(vue@3.5.46(typescript@5.9.3))(webpack-cli@5.1.4)(webpack-sources@3.5.1)
       '@vue/cli-shared-utils': 5.0.9
-      eslint: 10.15.0
-      eslint-webpack-plugin: 3.2.0(eslint@10.15.0)(webpack@5.111.1)
+      eslint: 10.16.0
+      eslint-webpack-plugin: 3.2.0(eslint@10.16.0)(webpack@5.111.1)
       globby: 11.1.0
       webpack: 5.111.1(cssnano@5.1.15(postcss@8.5.34))(postcss@8.5.34)(webpack-cli@5.1.4)
       yorkie: 2.0.0
@@ -11583,13 +11575,13 @@ snapshots:
       - debug
       - supports-color
 
-  babel-eslint@10.1.0(eslint@10.15.0):
+  babel-eslint@10.1.0(eslint@10.16.0):
     dependencies:
       '@babel/code-frame': 7.26.2
       '@babel/parser': 7.26.2
       '@babel/traverse': 7.25.9
       '@babel/types': 7.26.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-visitor-keys: 1.3.0
       resolve: 1.22.8
     transitivePeerDependencies:
@@ -11723,10 +11715,6 @@ snapshots:
     optional: true
 
   brace-expansion@5.0.12:
-    dependencies:
-      balanced-match: 4.0.4
-
-  brace-expansion@5.1.0:
     dependencies:
       balanced-match: 4.0.4
 
@@ -12792,68 +12780,68 @@ snapshots:
       source-map: 0.6.1
     optional: true
 
-  eslint-compat-utils@0.5.1(eslint@10.15.0):
+  eslint-compat-utils@0.5.1(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
       semver: 7.8.6
 
-  eslint-config-flat-gitignore@2.4.0(eslint@10.15.0):
+  eslint-config-flat-gitignore@2.4.0(eslint@10.16.0):
     dependencies:
-      '@eslint/compat': 2.1.1(eslint@10.15.0)
-      eslint: 10.15.0
+      '@eslint/compat': 2.1.1(eslint@10.16.0)
+      eslint: 10.16.0
 
-  eslint-config-prettier@10.2.0(eslint@10.15.0):
+  eslint-config-prettier@10.2.0(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
   eslint-flat-config-utils@3.2.0:
     dependencies:
       '@eslint/config-helpers': 0.5.5
       pathe: 2.0.3
 
-  eslint-json-compat-utils@0.2.3(eslint@10.15.0)(jsonc-eslint-parser@3.3.0):
+  eslint-json-compat-utils@0.2.3(eslint@10.16.0)(jsonc-eslint-parser@3.3.0):
     dependencies:
-      eslint: 10.15.0
-      esquery: 1.6.0
+      eslint: 10.16.0
+      esquery: 1.7.0
       jsonc-eslint-parser: 3.3.0
 
-  eslint-merge-processors@2.0.0(eslint@10.15.0):
+  eslint-merge-processors@2.0.0(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
-  eslint-plugin-antfu@3.3.1(eslint@10.15.0):
+  eslint-plugin-antfu@3.3.1(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
-  eslint-plugin-command@4.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0):
+  eslint-plugin-command@4.0.0(@typescript-eslint/typescript-estree@8.74.0(typescript@5.9.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0):
     dependencies:
       '@es-joy/jsdoccomment': 0.92.0
       '@typescript-eslint/typescript-estree': 8.74.0(typescript@5.9.3)
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
-      eslint: 10.15.0
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
+      eslint: 10.16.0
 
-  eslint-plugin-es-x@7.8.0(eslint@10.15.0):
+  eslint-plugin-es-x@7.8.0(eslint@10.16.0):
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
-      '@eslint-community/regexpp': 4.12.1
-      eslint: 10.15.0
-      eslint-compat-utils: 0.5.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
+      '@eslint-community/regexpp': 4.12.3
+      eslint: 10.16.0
+      eslint-compat-utils: 0.5.1(eslint@10.16.0)
 
-  eslint-plugin-import-lite@0.6.0(eslint@10.15.0):
+  eslint-plugin-import-lite@0.6.0(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
 
-  eslint-plugin-jsdoc@65.5.4(eslint@10.15.0)(typescript@5.9.3):
+  eslint-plugin-jsdoc@65.5.4(eslint@10.16.0)(typescript@5.9.3):
     dependencies:
       '@es-joy/escodegen': 5.0.1
       '@es-joy/jsdoccomment': 1.2.1
       '@es-joy/resolve.exports': 1.2.0
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
       are-docs-informative: 0.1.2
       comment-parser: 1.4.9
       debug: 4.4.3
       escape-string-regexp: 5.0.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       espree: 11.2.0
       esquery: 1.7.0
       html-entities: 2.6.0
@@ -12868,27 +12856,27 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  eslint-plugin-jsonc@3.4.2(eslint@10.15.0):
+  eslint-plugin-jsonc@3.4.2(eslint@10.16.0):
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@eslint/core': 1.2.1
       '@eslint/plugin-kit': 0.7.3
       '@ota-meshi/ast-token-store': 0.3.0
       diff-sequences: 29.6.3
-      eslint: 10.15.0
-      eslint-json-compat-utils: 0.2.3(eslint@10.15.0)(jsonc-eslint-parser@3.3.0)
+      eslint: 10.16.0
+      eslint-json-compat-utils: 0.2.3(eslint@10.16.0)(jsonc-eslint-parser@3.3.0)
       jsonc-eslint-parser: 3.3.0
       natural-compare: 1.4.0
       synckit: 0.11.13
     transitivePeerDependencies:
       - '@eslint/json'
 
-  eslint-plugin-n@18.5.0(eslint@10.15.0)(typescript@5.9.3):
+  eslint-plugin-n@18.5.0(eslint@10.16.0)(typescript@5.9.3):
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       enhanced-resolve: 5.25.1
-      eslint: 10.15.0
-      eslint-plugin-es-x: 7.8.0(eslint@10.15.0)
+      eslint: 10.16.0
+      eslint-plugin-es-x: 7.8.0(eslint@10.16.0)
       get-tsconfig: 4.8.1
       globals: 15.13.0
       globrex: 0.1.2
@@ -12900,23 +12888,23 @@ snapshots:
 
   eslint-plugin-no-only-tests@3.4.0: {}
 
-  eslint-plugin-perfectionist@5.14.0(eslint@10.15.0)(typescript@5.9.3):
+  eslint-plugin-perfectionist@5.14.0(eslint@10.16.0)(typescript@5.9.3):
     dependencies:
       '@typescript-eslint/types': 8.74.0
-      '@typescript-eslint/utils': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
       natural-orderby: 5.0.0
     optionalDependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
       - typescript
 
-  eslint-plugin-pnpm@1.9.1(eslint@10.15.0):
+  eslint-plugin-pnpm@1.9.1(eslint@10.16.0):
     dependencies:
       empathic: 2.1.0
-      eslint: 10.15.0
-      eslint-json-compat-utils: 0.2.3(eslint@10.15.0)(jsonc-eslint-parser@3.3.0)
+      eslint: 10.16.0
+      eslint-json-compat-utils: 0.2.3(eslint@10.16.0)(jsonc-eslint-parser@3.3.0)
       jsonc-eslint-parser: 3.3.0
       pathe: 2.0.3
       pnpm-workspace-yaml: 1.9.1
@@ -12926,41 +12914,41 @@ snapshots:
     transitivePeerDependencies:
       - '@eslint/json'
 
-  eslint-plugin-prettier@5.5.7(@types/eslint@9.6.1)(eslint-config-prettier@10.2.0(eslint@10.15.0))(eslint@10.15.0)(prettier@3.10.1):
+  eslint-plugin-prettier@5.5.7(@types/eslint@9.6.1)(eslint-config-prettier@10.2.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
       prettier: 3.10.1
       prettier-linter-helpers: 1.0.1
       synckit: 0.12.3
     optionalDependencies:
       '@types/eslint': 9.6.1
-      eslint-config-prettier: 10.2.0(eslint@10.15.0)
+      eslint-config-prettier: 10.2.0(eslint@10.16.0)
 
-  eslint-plugin-regexp@3.3.3(eslint@10.15.0):
+  eslint-plugin-regexp@3.3.3(eslint@10.16.0):
     dependencies:
-      '@eslint-community/eslint-utils': 4.4.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.4.1(eslint@10.16.0)
       '@eslint-community/regexpp': 4.12.1
       comment-parser: 1.4.1
-      eslint: 10.15.0
+      eslint: 10.16.0
       jsdoc-type-pratt-parser: 9.5.0
       refa: 0.12.1
       regexp-ast-analysis: 0.7.1
       scslre: 0.3.0
 
-  eslint-plugin-toml@1.5.0(eslint@10.15.0):
+  eslint-plugin-toml@1.5.0(eslint@10.16.0):
     dependencies:
       '@eslint/core': 1.2.1
       '@eslint/plugin-kit': 0.7.3
       '@ota-meshi/ast-token-store': 0.3.0
       debug: 4.4.3
-      eslint: 10.15.0
+      eslint: 10.16.0
       toml-eslint-parser: 1.0.3
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-unicorn@78.0.0(eslint@10.15.0)(typescript@5.9.3):
+  eslint-plugin-unicorn@78.0.0(eslint@10.16.0)(typescript@5.9.3):
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@eslint/css-tree': 4.1.3
       browserslist: 4.29.6
       change-case: 5.4.4
@@ -12968,7 +12956,7 @@ snapshots:
       core-js-compat: 3.51.0
       detect-indent: 7.0.2
       entities: 8.1.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       find-up-simple: 1.0.1
       globals: 17.14.0
       identifier-regex: 1.1.0
@@ -12988,41 +12976,41 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-unused-imports@4.4.1(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0):
+  eslint-plugin-unused-imports@4.4.1(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0):
     dependencies:
-      eslint: 10.15.0
+      eslint: 10.16.0
     optionalDependencies:
-      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(typescript@5.9.3)
+      '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(typescript@5.9.3)
 
-  eslint-plugin-vue@10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.15.0))(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@5.9.3))(eslint@10.15.0)(vue-eslint-parser@10.4.2(eslint@10.15.0)):
+  eslint-plugin-vue@10.12.1(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@5.9.3))(eslint@10.16.0)(vue-eslint-parser@10.4.2(eslint@10.16.0)):
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
-      eslint: 10.15.0
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
+      eslint: 10.16.0
       natural-compare: 1.4.0
       nth-check: 2.1.1
       postcss-selector-parser: 7.2.1
       semver: 7.8.6
-      vue-eslint-parser: 10.4.2(eslint@10.15.0)
+      vue-eslint-parser: 10.4.2(eslint@10.16.0)
       xml-name-validator: 5.0.0
     optionalDependencies:
-      '@stylistic/eslint-plugin': 5.10.0(eslint@10.15.0)
-      '@typescript-eslint/parser': 8.74.0(eslint@10.15.0)(typescript@5.9.3)
+      '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0)
+      '@typescript-eslint/parser': 8.74.0(eslint@10.16.0)(typescript@5.9.3)
 
-  eslint-plugin-yml@3.10.0(eslint@10.15.0):
+  eslint-plugin-yml@3.10.0(eslint@10.16.0):
     dependencies:
       '@eslint/core': 1.2.1
       '@eslint/plugin-kit': 0.7.3
       '@ota-meshi/ast-token-store': 0.3.0
       diff-sequences: 29.6.3
       escape-string-regexp: 5.0.0
-      eslint: 10.15.0
+      eslint: 10.16.0
       natural-compare: 1.4.0
       yaml-eslint-parser: 2.1.0
 
-  eslint-processor-vue-blocks@2.0.0(@vue/compiler-sfc@3.5.46)(eslint@10.15.0):
+  eslint-processor-vue-blocks@2.0.0(@vue/compiler-sfc@3.5.46)(eslint@10.16.0):
     dependencies:
       '@vue/compiler-sfc': 3.5.46
-      eslint: 10.15.0
+      eslint: 10.16.0
 
   eslint-scope@9.1.2:
     dependencies:
@@ -13039,28 +13027,28 @@ snapshots:
 
   eslint-visitor-keys@5.0.1: {}
 
-  eslint-webpack-plugin@3.2.0(eslint@10.15.0)(webpack@5.111.1):
+  eslint-webpack-plugin@3.2.0(eslint@10.16.0)(webpack@5.111.1):
     dependencies:
       '@types/eslint': 8.56.12
-      eslint: 10.15.0
+      eslint: 10.16.0
       jest-worker: 28.1.3
       micromatch: 4.0.8
       normalize-path: 3.0.0
       schema-utils: 4.8.5(webpack@5.111.1)
       webpack: 5.111.1(cssnano@5.1.15(postcss@8.5.34))(postcss@8.5.34)(webpack-cli@5.1.4)
 
-  eslint@10.15.0:
+  eslint@10.16.0:
     dependencies:
-      '@eslint-community/eslint-utils': 4.10.1(eslint@10.15.0)
+      '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0)
       '@eslint-community/regexpp': 4.12.3
-      '@eslint/config-array': 0.23.6
+      '@eslint/config-array': 0.23.7
       '@eslint/config-helpers': 0.7.0
       '@eslint/core': 1.2.1
       '@eslint/plugin-kit': 0.7.3
       '@humanfs/node': 0.16.8
       '@humanwhocodes/module-importer': 1.0.1
       '@humanwhocodes/retry': 0.4.3
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       ajv: 6.15.0
       cross-spawn: 7.0.6
       debug: 4.4.3
@@ -13078,7 +13066,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.9
+      minimatch: 11.0.11
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -14710,11 +14698,6 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
 
-  minimatch@11.0.9:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.1.0
-
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.21
@@ -15741,7 +15724,7 @@ snapshots:
 
   refa@0.12.1:
     dependencies:
-      '@eslint-community/regexpp': 4.12.1
+      '@eslint-community/regexpp': 4.12.3
 
   reflect-metadata@0.2.2: {}
 
@@ -15753,7 +15736,7 @@ snapshots:
 
   regexp-ast-analysis@0.7.1:
     dependencies:
-      '@eslint-community/regexpp': 4.12.1
+      '@eslint-community/regexpp': 4.12.3
       refa: 0.12.1
 
   regexpu-core@6.5.4:
@@ -15841,7 +15824,7 @@ snapshots:
 
   rollup@4.68.8:
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
     optionalDependencies:
       '@rollup/rollup-android-arm-eabi': 4.68.8
       '@rollup/rollup-android-arm64': 4.68.8
@@ -15955,7 +15938,7 @@ snapshots:
 
   scslre@0.3.0:
     dependencies:
-      '@eslint-community/regexpp': 4.12.1
+      '@eslint-community/regexpp': 4.12.3
       refa: 0.12.1
       regexp-ast-analysis: 0.7.1
 
@@ -16715,10 +16698,10 @@ snapshots:
     dependencies:
       vue: 3.5.46(typescript@5.9.3)
 
-  vue-eslint-parser@10.4.2(eslint@10.15.0):
+  vue-eslint-parser@10.4.2(eslint@10.16.0):
     dependencies:
       debug: 4.4.3
-      eslint: 10.15.0
+      eslint: 10.16.0
       eslint-scope: 9.1.2
       eslint-visitor-keys: 5.0.1
       espree: 10.3.0
