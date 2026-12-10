@@ -55,18 +55,18 @@ const root = JSON.parse((await request('/v1/folder?path=/DATA')).text)
 assert.ok(root.data.content.some(entry => entry.name === 'smoke'))
 
 const upload = '/v2/casaos/file/upload?path=/DATA/Drive&relativePath=notes.txt&totalChunks=1&chunkNumber=1'
-const file = '/v1/file?path=/DATA/Drive/notes.txt'
+const filePath = '/DATA/Drive/notes.txt'
 await request(upload, { method: 'POST', body: 'initial' })
 await request(upload, { method: 'POST', body: 'duplicate', status: 409 })
-assert.equal((await request(file)).text, 'initial')
-await request(file, { method: 'PUT', json: { content: 'edited' } })
+assert.equal((await request(`/v1/file?path=${filePath}`)).text, 'initial')
+await request('/v1/file', { method: 'PUT', json: { path: filePath, content: 'edited' } })
 await request('/v1/batch/task', {
 	method: 'POST',
 	json: { type: 'copy', to: '/DATA/Drive', item: [{ from: '/DATA/smoke' }] },
 })
 await request('/v1/batch/task', {
 	method: 'POST',
-	json: { type: 'move', to: '/DATA/smoke', item: [{ from: '/DATA/Drive/notes.txt' }] },
+	json: { type: 'move', to: '/DATA/smoke', item: [{ from: filePath }] },
 })
 assert.equal(await readFile('/data/smoke/notes.txt', 'utf8'), 'edited')
 const drive = JSON.parse((await request('/v1/folder?path=/DATA/Drive')).text)
