@@ -1,34 +1,41 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { request as sendRequest } from 'node:http'
 
 const origin = `http://${process.env.FILES_BIND_ADDRESS}:${process.env.FILES_PORT}`
 let cookie
 
 async function request(path, { method = 'GET', status = 200, host, json, body } = {}) {
-	const headers = new Headers()
+	const headers = {}
 	if (host)
-		headers.set('Host', host)
+		headers.Host = host
 	if (cookie)
-		headers.set('Cookie', cookie)
+		headers.Cookie = cookie
 	if (method !== 'GET')
-		headers.set('Origin', origin)
+		headers.Origin = origin
 	if (json !== undefined) {
-		headers.set('Content-Type', 'application/json')
+		headers['Content-Type'] = 'application/json'
 		body = JSON.stringify(json)
 	}
-	const response = await fetch(new URL(path, origin), {
-		method,
-		headers,
-		body,
-		redirect: 'manual',
-		signal: AbortSignal.timeout(10_000),
+
+	const response = await new Promise((resolve, reject) => {
+		const connection = sendRequest(new URL(path, origin), {
+			method,
+			headers,
+			signal: AbortSignal.timeout(10_000),
+		}, resolve)
+		connection.on('error', reject)
+		connection.end(body)
 	})
-	assert.equal(response.status, status, `${method} ${path}`)
-	return response
+	const chunks = []
+	for await (const chunk of response)
+		chunks.push(chunk)
+	assert.equal(response.statusCode, status, `${method} ${path}`)
+	return { text: Buffer.concat(chunks).toString('utf8'), headers: response.headers }
 }
 
-assert.match(await (await request('/')).text(), /<title>Files<\/title>/)
+assert.match((await request('/')).text, /<title>Files<\/title>/)
 await request('/', { host: 'untrusted.test', status: 403 })
 await request('/v1/folder?path=/DATA', { status: 401 })
 
@@ -37,21 +44,21 @@ const setup = await request('/v1/auth/setup', {
 	method: 'POST',
 	json: { password, setupCode: process.env.FILES_SMOKE_SETUP_CODE },
 })
-assert.equal((await setup.json()).data.user.username, 'admin')
+assert.equal(JSON.parse(setup.text).data.user.username, 'admin')
 const login = await request('/v1/auth/login', { method: 'POST', json: { password } })
-assert.equal((await login.json()).data.user.username, 'admin')
-cookie = login.headers.get('set-cookie')?.split(';', 1)[0]
+assert.equal(JSON.parse(login.text).data.user.username, 'admin')
+cookie = login.headers['set-cookie']?.[0]?.split(';', 1)[0]
 assert.ok(cookie, 'Sign-in should return a session cookie')
 
 await request('/v1/folder', { method: 'POST', json: { path: '/DATA/smoke' } })
-const root = await (await request('/v1/folder?path=/DATA')).json()
+const root = JSON.parse((await request('/v1/folder?path=/DATA')).text)
 assert.ok(root.data.content.some(entry => entry.name === 'smoke'))
 
 const upload = '/v2/casaos/file/upload?path=/DATA/Drive&relativePath=notes.txt&totalChunks=1&chunkNumber=1'
 const file = '/v1/file?path=/DATA/Drive/notes.txt'
 await request(upload, { method: 'POST', body: 'initial' })
 await request(upload, { method: 'POST', body: 'duplicate', status: 409 })
-assert.equal(await (await request(file)).text(), 'initial')
+assert.equal((await request(file)).text, 'initial')
 await request(file, { method: 'PUT', json: { content: 'edited' } })
 await request('/v1/batch/task', {
 	method: 'POST',
@@ -62,5 +69,5 @@ await request('/v1/batch/task', {
 	json: { type: 'move', to: '/DATA/smoke', item: [{ from: '/DATA/Drive/notes.txt' }] },
 })
 assert.equal(await readFile('/data/smoke/notes.txt', 'utf8'), 'edited')
-const drive = await (await request('/v1/folder?path=/DATA/Drive')).json()
+const drive = JSON.parse((await request('/v1/folder?path=/DATA/Drive')).text)
 assert.deepEqual(drive.data.content.map(entry => entry.name), ['smoke'])
