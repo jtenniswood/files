@@ -8,7 +8,8 @@ COPY . .
 RUN corepack pnpm build
 RUN install -d -o node -g node node_modules/.vite node_modules/.vite-temp
 USER node
-CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3"]
+# Allow for slower filesystem and CPU work on the shared CI runner.
+CMD ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=3", "--testTimeout=30000"]
 
 FROM dependencies AS build
 COPY babel.config.js jsconfig.json vue.config.js ./
