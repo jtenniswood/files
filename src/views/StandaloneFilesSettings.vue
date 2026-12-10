@@ -8,59 +8,55 @@
 				</RouterLink>
 				<h1 class="title">Settings</h1>
 			</header>
-			<div class="settings-layout">
-				<nav class="settings-nav" aria-label="Settings sections">
-					<button class="settings-nav-link" type="button" @click="jumpToSection('preferences-title')">
-						<span class="mdi mdi-tune-variant" aria-hidden="true" />
-						Preferences
-					</button>
-					<button class="settings-nav-link" type="button" @click="jumpToSection('security-title')">
-						<span class="mdi mdi-lock-outline" aria-hidden="true" />
-						Security
-					</button>
-					</nav>
-				<div class="settings-content">
-					<p v-if="error" class="notification is-danger is-light" role="alert">{{ error }}</p>
-					<p v-if="notice" class="notification is-success is-light" role="status">{{ notice }}</p>
-					<section class="settings-section" aria-labelledby="preferences-title">
-						<h2 id="preferences-title" class="section-title" tabindex="-1">Preferences</h2>
-						<div class="settings-panel">
-							<div class="settings-row preference-row">
-								<div class="preference-label">
-									<span class="settings-icon mdi mdi-palette-outline" aria-hidden="true" />
-									<div>
-										<h3 id="appearance-title">{{ $t('Appearance') }}</h3>
-										<p>Choose how Files looks on this device.</p>
-									</div>
-								</div>
-								<div class="theme-options" role="radiogroup" aria-labelledby="appearance-title">
-									<label v-for="option in themeOptions" :key="option.value" class="theme-option">
-										<input v-model="theme" type="radio" name="files-theme" :value="option.value" @change="setThemePreference(option.value)">
-										<span>
-											<i class="mdi" :class="option.icon" aria-hidden="true" />
-											{{ $t(option.label) }}
-										</span>
-									</label>
+			<div class="settings-content">
+				<p v-if="error" class="notification is-danger is-light" role="alert">{{ error }}</p>
+				<p v-if="notice" class="notification is-success is-light" role="status">{{ notice }}</p>
+				<section class="settings-section" aria-labelledby="preferences-title">
+					<h2 id="preferences-title" class="section-title">Preferences</h2>
+					<div class="settings-panel">
+						<div class="appearance-row">
+							<div class="preference-label">
+								<div>
+									<h3 id="appearance-title">{{ $t('Appearance') }}</h3>
+									<p>Choose how Files looks on this device.</p>
 								</div>
 							</div>
-							<div class="settings-row preference-row">
-								<div class="preference-label">
-									<span class="settings-icon mdi mdi-folder-outline" aria-hidden="true" />
-									<span>
-										<strong id="hidden-files-title">{{ $t('Show hidden files') }}</strong>
-										<span class="preference-description">Include items whose names start with a dot.</span>
+							<div class="theme-options" role="radiogroup" aria-labelledby="appearance-title">
+								<label v-for="option in themeOptions" :key="option.value" class="theme-option">
+									<input v-model="theme" type="radio" name="files-theme" :value="option.value" @change="setThemePreference(option.value)">
+									<span class="theme-card">
+										<span class="theme-preview" :class="option.value" aria-hidden="true">
+											<span class="preview-window">
+												<i class="mdi mdi-folder" /><i class="mdi mdi-folder" /><i class="mdi mdi-folder" />
+											</span>
+										</span>
+										<span class="theme-caption">
+											{{ $t(option.label) }}
+											<i class="selection-mark mdi mdi-check" aria-hidden="true" />
+										</span>
 									</span>
-								</div>
-								<b-switch aria-labelledby="hidden-files-title" :model-value="store.state.showHiddenFiles"
-									@update:model-value="store.commit('SET_SHOW_HIDDEN_FILES', $event)" />
+								</label>
 							</div>
 						</div>
-					</section>
-					<section class="settings-section" aria-labelledby="security-title">
-						<h2 id="security-title" class="section-title" tabindex="-1">Security</h2>
-						<div class="settings-columns">
-							<form class="settings-panel" @submit.prevent="changePassword">
-								<h3 class="title is-6 mb-4">Change password</h3>
+						<div class="settings-row preference-row">
+							<div class="preference-label">
+								<span class="settings-icon mdi mdi-folder-outline" aria-hidden="true" />
+								<span>
+									<strong id="hidden-files-title">{{ $t('Show hidden files') }}</strong>
+									<span class="preference-description">Include items whose names start with a dot.</span>
+								</span>
+							</div>
+							<b-switch aria-labelledby="hidden-files-title" :model-value="store.state.showHiddenFiles"
+								@update:model-value="store.commit('SET_SHOW_HIDDEN_FILES', $event)" />
+						</div>
+					</div>
+				</section>
+				<section class="settings-section" aria-labelledby="security-title">
+					<h2 id="security-title" class="section-title">Security</h2>
+					<div class="settings-panel security-panel">
+						<details class="password-settings">
+							<summary>Change password <span class="mdi mdi-chevron-down" aria-hidden="true" /></summary>
+							<form @submit.prevent="changePassword">
 								<input type="hidden" autocomplete="username" :value="user.username">
 								<label class="label" for="files-current-password">Current password</label>
 								<input id="files-current-password" v-model="currentPassword" class="input mb-3" type="password" autocomplete="current-password" required>
@@ -69,20 +65,20 @@
 								<p class="help mb-4">Use at least 12 characters.</p>
 								<button class="button is-primary" :disabled="busy" type="submit">Change password</button>
 							</form>
-							<div class="settings-panel">
-								<div class="settings-row factor-heading">
-									<h3 class="title is-6 mb-0">Two-factor sign-in</h3>
-									<span class="settings-pill" :class="{ 'is-enabled': user.totp_enabled }">{{ user.totp_enabled ? 'On' : 'Off' }}</span>
-								</div>
-								<TwoFactorPanel v-if="twoFactorOpen" @change="factorChanged" @done="twoFactorOpen = false" />
-								<button v-if="!twoFactorOpen" class="button" type="button" @click="twoFactorOpen = true">
-									{{ user.totp_enabled ? 'Manage two-factor sign-in' : 'Set up an authenticator app' }}
-								</button>
-								<button v-else class="button is-ghost mt-2" type="button" @click="twoFactorOpen = false">Close two-factor settings</button>
+						</details>
+						<div class="factor-settings">
+							<div class="settings-row factor-heading">
+								<h3 class="title is-6 mb-0">Two-factor sign-in</h3>
+								<span class="settings-pill" :class="{ 'is-enabled': user.totp_enabled }">{{ user.totp_enabled ? 'On' : 'Off' }}</span>
 							</div>
+							<TwoFactorPanel v-if="twoFactorOpen" @change="factorChanged" @done="twoFactorOpen = false" />
+							<button v-if="!twoFactorOpen" class="button" type="button" @click="twoFactorOpen = true">
+								{{ user.totp_enabled ? 'Manage two-factor sign-in' : 'Set up an authenticator app' }}
+							</button>
+							<button v-else class="button is-ghost mt-2" type="button" @click="twoFactorOpen = false">Close two-factor settings</button>
 						</div>
-					</section>
-				</div>
+					</div>
+				</section>
 			</div>
 		</div>
 	</main>
@@ -99,9 +95,9 @@ const store = useStore()
 const user = computed(() => store.state.user)
 const theme = ref(readThemePreference(undefined, 'light'))
 const themeOptions = [
-	{ value: 'light', label: 'Light', icon: 'mdi-white-balance-sunny' },
-	{ value: 'dark', label: 'Dark', icon: 'mdi-weather-night' },
-	{ value: 'system', label: 'Auto', icon: 'mdi-monitor' },
+	{ value: 'light', label: 'Light' },
+	{ value: 'dark', label: 'Dark' },
+	{ value: 'system', label: 'Auto' },
 ]
 const currentPassword = ref('')
 const newPassword = ref('')
@@ -109,12 +105,6 @@ const twoFactorOpen = ref(false)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
-
-function jumpToSection(id) {
-	const heading = document.getElementById(id)
-	heading.focus({ preventScroll: true })
-	heading.scrollIntoView({ block: 'start' })
-}
 
 async function run(operation) {
 	if (busy.value)
@@ -152,167 +142,105 @@ function factorChanged(value) {
 }
 
 .files-settings {
-	max-width: 68rem;
+	--panel-padding: clamp(1rem, 3vw, 1.5rem);
+	max-width: 44rem;
 	margin-inline: auto;
+	padding-bottom: 2rem;
 }
 
-.settings-header {
-	padding-block: 0.25rem 1.75rem;
+.settings-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--casa-text-secondary);
+	font-size: 0.875rem;
+}
+
+.settings-back:hover {
+	text-decoration: underline;
 }
 
 .settings-header .title {
-	margin-top: 0.75rem;
-	font-size: clamp(2.125rem, 5vw, 2.875rem);
+	margin-block: 1rem 1.75rem;
+	font-size: clamp(2rem, 5vw, 2.75rem);
 	letter-spacing: -0.045em;
-}
-
-.settings-back,
-.settings-nav-link {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.625rem;
-	color: var(--casa-text-secondary);
-	font-size: 0.875rem;
-	font-weight: 600;
-}
-
-.settings-back .mdi,
-.settings-nav-link .mdi,
-.theme-option .mdi {
-	font-size: 1.125rem;
-	line-height: 1;
-}
-
-.settings-back:hover,
-.settings-nav-link:hover {
-	color: var(--casa-text);
-}
-
-.settings-layout {
-	display: grid;
-	grid-template-columns: 11rem minmax(0, 1fr);
-	gap: clamp(1rem, 4vw, 2.5rem);
-	align-items: start;
-}
-
-.settings-nav {
-	position: sticky;
-	top: 0;
-	display: grid;
-	gap: 0.25rem;
-}
-
-.settings-nav-link {
-	min-height: 2.5rem;
-	padding-inline: 0.75rem;
-	border: 0;
-	border-radius: 0.5rem;
-	background: transparent;
-	text-align: start;
-	cursor: pointer;
-}
-
-.settings-nav-link:hover {
-	background: var(--casa-primary-tint);
 }
 
 .settings-content {
 	display: grid;
-	gap: 2rem;
+	gap: 1.5rem;
 }
 
 .settings-content .notification {
 	margin: 0;
 }
 
-.settings-section {
-	min-width: 0;
-}
-
 .section-title {
-	margin-block-end: 0.75rem;
-	color: var(--casa-text-emphasis);
-	font-size: 1.25rem;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-	scroll-margin-top: 1.25rem;
+	margin-bottom: 0.625rem;
+	color: var(--casa-text-secondary);
+	font-size: 0.9375rem;
+	font-weight: 600;
 }
 
 .settings-panel {
-	min-width: 0;
-	padding: clamp(0.875rem, 2.5vw, 1.25rem);
 	border: 1px solid var(--bulma-border);
-	border-radius: 0.875rem;
+	border-radius: 1rem;
 	background: var(--casa-surface);
+	color: var(--casa-text-emphasis);
+	box-shadow: 0 2px 5px rgb(0 0 0 / 4%);
 	overflow-wrap: anywhere;
 }
 
-.settings-panel .title {
-	line-height: 1.35;
+.appearance-row,
+.preference-row,
+.factor-settings,
+.password-settings summary {
+	padding: var(--panel-padding);
 }
 
-.settings-panel .label {
-	font-size: 0.875rem;
-}
-
-.settings-panel :deep(.button) {
-	height: auto;
-	min-height: 2.5em;
-	white-space: normal;
-}
-
-.settings-panel .input,
-.settings-panel .button {
-	border-radius: 0.5rem;
-}
-
-.settings-panel :deep(.input) {
-	background-color: var(--casa-surface-soft);
-	color: var(--casa-text);
+.preference-row,
+.factor-settings {
+	border-top: 1px solid var(--bulma-border);
 }
 
 .settings-row,
 .preference-label,
-.settings-row {
+.password-settings summary,
+.theme-caption {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.settings-row,
+.password-settings summary,
+.theme-caption {
 	justify-content: space-between;
 }
 
-.preference-row + .preference-row {
-	margin-top: 1rem;
-	padding-top: 1rem;
-	border-top: 1px solid var(--bulma-border);
-}
-
 .preference-label h3,
-.preference-label strong {
-	color: var(--casa-text-emphasis);
+.password-settings summary {
 	font-weight: 600;
 }
 
 .preference-label p,
 .preference-description {
 	display: block;
+	margin-top: 0.125rem;
 	color: var(--casa-text-hint);
-	font-size: 0.8125rem;
+	font-size: 0.875rem;
 }
 
 .settings-icon {
-	display: grid;
-	flex: 0 0 2.375rem;
-	place-items: center;
-	height: 2.375rem;
-	border-radius: 0.625rem;
-	background: var(--casa-primary-tint);
-	color: var(--casa-text);
-	font-size: 1.25rem;
+	color: var(--casa-text-secondary);
+	font-size: 1.375rem;
 }
 
 .theme-options {
-	display: inline-flex;
-	padding: 0.1875rem;
-	border: 1px solid var(--bulma-border);
-	border-radius: 0.625rem;
-	background: var(--casa-surface-sunken);
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(0.375rem, 2vw, 0.875rem);
+	margin-top: 1rem;
 }
 
 .theme-option {
@@ -322,35 +250,78 @@ function factorChanged(value) {
 
 .theme-option input {
 	position: absolute;
-	width: 1px;
-	height: 1px;
 	opacity: 0;
 }
 
-.theme-option span {
+.theme-card {
+	display: block;
+	overflow: hidden;
+	border: 1px solid var(--bulma-border);
+	border-radius: 0.625rem;
+}
+
+.theme-option input:checked + .theme-card {
+	border-color: var(--bulma-link);
+	box-shadow: 0 0 0 1px var(--bulma-link);
+}
+
+.theme-option input:focus-visible + .theme-card {
+	outline: 2px solid var(--bulma-link);
+	outline-offset: 3px;
+}
+
+/* Each thumbnail shows the same Files window in its respective palette. */
+.theme-preview {
+	--desktop: #e9eff8;
+	--window: #fff;
+	--rail: #d8e1ef;
+	display: grid;
+	place-items: end center;
+	height: clamp(3.5rem, 9vw, 5.5rem);
+	overflow: hidden;
+	background: var(--desktop);
+}
+
+.theme-preview.dark {
+	--desktop: #263247;
+	--window: #364359;
+	--rail: #465671;
+}
+
+.theme-preview.system {
+	--desktop: linear-gradient(90deg, #e9eff8 50%, #263247 50%);
+	--window: linear-gradient(90deg, white 50%, #364359 50%);
+}
+
+.preview-window {
 	display: flex;
-	min-height: 2.125rem;
 	align-items: center;
-	justify-content: center;
-	gap: 0.375rem;
-	padding-inline: 0.625rem;
-	border: 1px solid transparent;
-	border-radius: 0.4375rem;
-	color: var(--casa-text-hint);
-	font-size: 0.8125rem;
+	justify-content: space-evenly;
+	width: 78%;
+	height: 73%;
+	border-inline-start: clamp(0.375rem, 2vw, 1.375rem) solid var(--rail);
+	border-top: 0.375rem solid var(--rail);
+	border-radius: 0.3rem 0.3rem 0 0;
+	background: var(--window);
+	box-shadow: 0 0.25rem 0.75rem rgb(22 37 65 / 12%);
+	color: #729bd9;
+	font-size: clamp(0.65rem, 2.5vw, 1.375rem);
+}
+
+.theme-caption {
+	padding: 0.5rem clamp(0.375rem, 1.5vw, 0.75rem);
+	gap: 0.25rem;
+	font-size: 0.875rem;
 	font-weight: 600;
 }
 
-.theme-option input:checked + span {
-	border-color: var(--bulma-border);
-	background: var(--casa-surface);
-	color: var(--casa-text-emphasis);
-	box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+.selection-mark {
+	visibility: hidden;
+	color: var(--bulma-link);
 }
 
-.theme-option input:focus-visible + span {
-	outline: 2px solid var(--bulma-link);
-	outline-offset: -2px;
+.theme-option input:checked + .theme-card .selection-mark {
+	visibility: visible;
 }
 
 .preference-row :deep(.switch) {
@@ -358,70 +329,45 @@ function factorChanged(value) {
 	margin: 0;
 }
 
+.password-settings summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.password-settings summary::-webkit-details-marker {
+	display: none;
+}
+
+.password-settings[open] summary .mdi {
+	transform: rotate(180deg);
+}
+
+.password-settings form {
+	max-width: 28rem;
+	padding: 0 var(--panel-padding) var(--panel-padding);
+}
+
+.settings-panel :deep(.button) {
+	height: auto;
+	min-height: 2.5em;
+	white-space: normal;
+}
+
+.factor-heading {
+	margin-bottom: 0.75rem;
+}
+
 .settings-pill {
-	display: inline-flex;
-	align-items: center;
-	padding: 0.1875rem 0.625rem;
+	padding: 0.125rem 0.625rem;
 	border-radius: 1rem;
 	background: var(--casa-surface-sunken);
-	color: var(--casa-text-hint);
-	font-size: 0.75rem;
+	color: var(--casa-text-secondary);
+	font-size: 0.8125rem;
 	font-weight: 600;
 }
 
 .settings-pill.is-enabled {
 	background: var(--casa-primary-tint);
 	color: var(--casa-text-emphasis);
-}
-
-.factor-heading {
-	margin-block-end: 1rem;
-}
-
-.settings-columns {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.75rem;
-	align-items: start;
-}
-
-@media (max-width: 53rem) {
-	.settings-layout {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-	}
-
-	.settings-header {
-		padding-bottom: 0.875rem;
-	}
-
-	.settings-nav {
-		position: static;
-		display: flex;
-		flex-wrap: wrap;
-		padding-bottom: 0.5rem;
-		border-bottom: 1px solid var(--bulma-border);
-	}
-
-	.settings-nav-link {
-		gap: 0.375rem;
-		padding-inline: 0.5rem;
-	}
-}
-
-@media (max-width: 38rem) {
-	.settings-columns {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.preference-row:first-child {
-		flex-wrap: wrap;
-	}
-
-	.theme-options {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		width: 100%;
-	}
 }
 </style>
