@@ -13,6 +13,7 @@ import { createGzip } from 'node:zlib'
 import { openAccounts } from './accounts.mjs'
 import { acceptedEncodings, staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
+import { callSmbHost, smbErrors, smbRequest, smbRequestLimit } from './smb-drives.mjs'
 import { RequestError, fileVersion, openStorage, rootPath } from './storage.mjs'
 
 const assetTypes = {
@@ -233,11 +234,13 @@ export async function createFilesServer({
 	assetsDirectory,
 	directory,
 	mountPoints,
+	getMountInfo,
 	directAddress,
 	publicOrigin,
 	setupCode,
 	onSetupCode,
 	readSambaShares,
+	smbHost,
 	maxUploadBytes = 10 * 1024 ** 3,
 }) {
 	const directHost = directAddress && ipHostname(directAddress)
@@ -249,7 +252,7 @@ export async function createFilesServer({
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
-	const store = await openStorage(directory, mountPoints)
+	const store = await openStorage(directory, mountPoints, getMountInfo)
 	const accounts = await openAccounts(store.state, setupCode)
 	if (setupCode && accounts.setupRequired())
 		onSetupCode?.(setupCode)
@@ -287,8 +290,38 @@ export async function createFilesServer({
 			let data = null
 			switch (route) {
 				case 'GET /v1/file/roots':
-					data = { roots: [rootPath], writable: [rootPath], mount_points: await store.mounts() }
+					data = {
+						roots: [rootPath],
+						writable: [rootPath],
+						mount_points: await store.mounts(),
+					}
+					if (smbHost)
+						data.smb_drives = await store.smbMounts().catch(() => [])
 					break
+				case 'POST /v1/file/smb-drives':
+				case 'DELETE /v1/file/smb-drives': {
+					if (!smbHost)
+						throw new RequestError(404, 'SMB drives are disabled on this Files host.')
+					if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || ''))
+						throw new RequestError(415, 'Send SMB drive changes as JSON.')
+					// SMB passwords can only be submitted locally or through the configured HTTPS origin.
+					if (method === 'POST' && !localHost.test(request.headers.host) && request.headers.host?.toLowerCase() !== publicUrl?.host)
+						throw new RequestError(403, 'Use the HTTPS Files address to connect an SMB drive remotely.')
+					const action = method === 'POST'
+						? 'mount'
+						: 'unmount'
+					const smb = smbRequest(action, await bodyOf(request, smbRequestLimit))
+					const error = smb.error || await smbHost(smb)
+					if (error)
+						throw new RequestError(...smbErrors[error])
+					data = await store.smbMounts().catch(() => {
+						throw new RequestError(503, 'Files could not read the current SMB mounts.')
+					})
+					const visible = data.some(drive => drive.name === smb.name)
+					if (visible !== (action === 'mount'))
+						throw new RequestError(503, 'Files could not see the mount change. Check the Docker mount propagation.')
+					break
+				}
 				case 'GET /v1/folder':
 					data = await store.list(path)
 					if (readSambaShares && data.content.some(item => item.is_dir)) {
@@ -405,6 +438,7 @@ async function start() {
 		directory,
 		mountPoints: env.FILES_MOUNT_POINTS === undefined ? undefined : JSON.parse(env.FILES_MOUNT_POINTS),
 		readSambaShares,
+		smbHost: env.FILES_SMB_SOCKET && (request => callSmbHost(env.FILES_SMB_SOCKET, request)),
 		directAddress,
 		publicOrigin: env.FILES_PUBLIC_ORIGIN,
 		setupCode,

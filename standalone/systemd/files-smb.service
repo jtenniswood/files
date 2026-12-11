@@ -1,0 +1,20 @@
+[Unit]
+Description=Files SMB mount service
+Requires=files-smb.socket
+After=files-smb.socket
+Before=docker.service
+
+[Service]
+Type=simple
+Environment=FILES_UID=1000 FILES_GID=1000
+RuntimeDirectory=files-smb-drives files-smb-stage
+RuntimeDirectoryPreserve=yes
+UMask=0077
+LimitCORE=0
+ExecStartPre=/usr/bin/chmod 0700 /run/files-smb-stage
+ExecStartPre=/bin/sh -c '/usr/bin/mountpoint -q /run/files-smb-drives || /usr/bin/mount --bind /run/files-smb-drives /run/files-smb-drives'
+ExecStartPre=/usr/bin/mount --make-rshared /run/files-smb-drives
+ExecStart=/usr/bin/node /usr/local/lib/files-smb/smb-host.mjs
+
+[Install]
+WantedBy=multi-user.target

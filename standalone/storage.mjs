@@ -7,6 +7,8 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { mountEntries } from './mount-info.mjs'
+import { smbFolder, smbNames } from './smb-drives.mjs'
 import { createChangeQueue, readState, writeState } from './state.mjs'
 
 const require = createRequire(import.meta.url)
@@ -62,8 +64,7 @@ function isSupported(stat) {
 export function mountedPaths(mountInfo, root, mountPoints) {
 	const prefix = root + sep
 	const paths = new Set()
-	for (const line of mountInfo.split('\n')) {
-		const mountPoint = line.split(' ')[4]?.replace(/\\(040|011|012|134)/g, (_, octal) => String.fromCharCode(Number.parseInt(octal, 8)))
+	for (const { path: mountPoint } of mountEntries(mountInfo)) {
 		if (mountPoint?.startsWith(prefix) && (mountPoints === undefined || mountPoints.includes(mountPoint)))
 			paths.add(rootPath + mountPoint.slice(root.length))
 		else if (mountPoint === root && mountPoints !== undefined)
@@ -251,6 +252,11 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			}
 		}
 		return paths
+	}
+
+	async function smbMounts() {
+		const info = await getMountInfo()
+		return smbNames(info, join(root, smbFolder)).map(name => ({ name, path: `${rootPath}/${smbFolder}/${name}` }))
 	}
 
 	async function openFile(path) {
@@ -461,6 +467,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		state,
 		list,
 		mounts,
+		smbMounts,
 		openFile,
 		upload,
 		async archivePaths(paths) {
