@@ -1,51 +1,4 @@
 import { readJsonPreference, saveJsonPreference } from '@/browserPreferences'
-import { automaticFolderIcon } from '../automaticFolderIcon.js'
-import { isCustomFolderIcon } from '../folderIcons.js'
-
-const miniFolderIcons = {
-	application: 'display-applications-outline',
-	default: 'folder-outline',
-	documents: 'files-outline',
-	download: 'downloads-outline',
-	hdd: 'storage-other',
-	pictures: 'gallery-outline',
-	root: 'root-outline',
-	usb: 'usb-outline',
-	video: 'media-outline',
-}
-
-const materialFolderIcons = {
-	archive: 'archive-outline',
-	backup: 'backup-restore',
-	books: 'book-open-outline',
-	cloud: 'cloud-outline',
-	code: 'code-tags',
-	favorites: 'star-outline',
-	games: 'gamepad-variant-outline',
-	music: 'music',
-	projects: 'briefcase-outline',
-	sports: 'soccer',
-	television: 'television-classic',
-}
-
-export function pinnedFolderIcon(icon) {
-	if (!isCustomFolderIcon(icon))
-		return
-	if (Object.hasOwn(materialFolderIcons, icon))
-		return { icon: materialFolderIcons[icon], pack: 'mdi' }
-
-	return { icon: miniFolderIcons[icon], pack: 'casa' }
-}
-
-function shortcutIcon(item, entry, isFile) {
-	// Keep explicit icons from existing shortcuts, including those set by the pin-sidepanel mod.
-	if (item.icon && item.icon !== 'folder' && (isFile || item.icon !== miniFolderIcons.default))
-		return item.icon
-	if (isFile)
-		return 'files-outline'
-
-	return entry ? miniFolderIcons[automaticFolderIcon(entry)] : miniFolderIcons.default
-}
 
 export const parentOf = path => path.replace(/\/[^/]*$/, '') || '/'
 
@@ -104,9 +57,10 @@ export async function checkStarred(items, listFolder) {
 		const entry = listing?.find(e => e.path === item.path && Boolean(e.is_dir) !== isFile)
 		if (!isFile && listing && !entry)
 			return []
+		const fileIcon = item.icon && item.icon !== 'folder' ? item.icon : 'files-outline'
 		return [{
 			...item,
-			icon: shortcutIcon(item, entry, isFile),
+			icon: isFile ? fileIcon : 'folder-outline',
 			pack: 'casa',
 			visible: true,
 			unavailable: !entry,

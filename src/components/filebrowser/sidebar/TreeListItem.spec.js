@@ -2,11 +2,11 @@
 import { mount } from '@vue/test-utils'
 import Buefy from 'buefy'
 import { expect, it } from 'vitest'
-import { folderIconOptions } from '../folderIcons.js'
 import TreeListItem from './TreeListItem.vue'
+import { mixin } from '@/mixins/mixin'
 import casaIcons from '@/plugins/casa-icons'
 
-it('renders a distinct blue sidebar glyph for every custom folder icon', async () => {
+it('uses the standard folder icon for saved pins with legacy icons', async () => {
 	const item = {
 		name: 'Syncthing',
 		path: '/DATA/Syncthing',
@@ -17,29 +17,25 @@ it('renders a distinct blue sidebar glyph for every custom folder icon', async (
 		pack: 'casa',
 	}
 	const row = mount(TreeListItem, {
-		props: { item, iconColor: 'casa-color-blue', isShare: true },
+		props: { item, isFolder: true, isShare: true },
 		global: {
 			plugins: [[Buefy, casaIcons]],
 			provide: { filePanel: {} },
 		},
 	})
 
-	const glyphs = new Set()
-	for (const [id] of folderIconOptions) {
-		await row.setProps({ item: { ...item, entry: { folder_icon: id } } })
-		const icon = row.get('.casa-color-blue i')
-		const glyph = icon.classes().find(name => /^(?:casa|mdi)-(?!24px$)/.test(name))
-		expect(glyph, id).toBeDefined()
-		glyphs.add(glyph)
-		expect(row.find('img').exists()).toBe(false)
-		expect(row.get('.overlay-layer i').classes()).toContain('casa-share')
-	}
+	await row.setProps({ item: { ...item, icon: 'downloads-outline', entry: { folder_icon: 'archive' } } })
+	expect(row.get('img').attributes('src')).toBe('@/assets/img/filebrowser/folder-default.svg')
+	expect(row.get('.overlay-layer i').classes()).toContain('casa-share')
+})
 
-	expect(glyphs.size).toBe(folderIconOptions.length)
-	await row.setProps({ item: { ...item, entry: { folder_icon: 'archive' } } })
-	expect(row.get('.casa-color-blue i').classes()).toContain('mdi-archive-outline')
-	await row.setProps({ item: { ...item, entry: { folder_icon: 'download' } } })
-	expect(row.get('.casa-color-blue i').classes()).toContain('casa-downloads-outline')
-	await row.setProps({ item: { ...item, entry: { folder_icon: null } } })
-	expect(row.get('.casa-color-blue i').classes()).toContain('casa-folder-outline')
+it('uses the standard folder artwork regardless of folder name, type or saved icon', () => {
+	const items = [
+		{ name: 'AppData', folder_icon: 'archive' },
+		{ name: 'Downloads' },
+		{ name: 'Drive', type: 'usb' },
+		{ name: 'Photos.svg' },
+	]
+	for (const item of items)
+		expect(mixin.methods.getIconFile({ ...item, is_dir: true })).toBe('@/assets/img/filebrowser/folder-default.svg')
 })

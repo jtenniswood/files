@@ -28,7 +28,8 @@
 			<div v-for="row in rows" :key="row.path"
 				class="member-folders-modal__row is-flex is-align-items-center">
 				<b-checkbox v-model="selected[row.path]" :disabled="row.guest" class="mr-2" />
-				<b-icon :icon="row.disk ? 'harddisk' : 'folder-outline'" class="mr-2" size="is-small" />
+				<b-icon v-if="row.disk" class="mr-2" icon="harddisk" size="is-small" />
+				<img v-else :src="require('@/assets/img/filebrowser/folder-default.svg')" alt="" class="mr-2" width="16" height="16">
 				<span :class="{ 'has-text-full-03': !selected[row.path] }" :title="row.path"
 					class="member-folders-modal__name is-flex-grow-1">
 					{{ row.name }}
