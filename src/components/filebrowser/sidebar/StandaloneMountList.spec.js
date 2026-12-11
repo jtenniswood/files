@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import StandaloneMountList from './StandaloneMountList.vue'
 
@@ -36,4 +36,50 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 	})
 	expect(reopened.findAll('.mount-point').map(row => row.text())).toEqual(['Offline', 'Archive', 'DATA'])
 	reopened.unmount()
+})
+
+it('offers removal only on SMB drives and refreshes the mount list after unmounting', async (t) => {
+	const drive = { name: 'Time Capsule', path: '/DATA/SMB Drives/Time Capsule' }
+	const disconnectSmbDrive = vi.fn().mockResolvedValue({
+		data: { success: 200, data: [] },
+	})
+	const open = vi.fn()
+	const close = vi.fn()
+	const wrapper = mount(StandaloneMountList, {
+		props: {
+			paths: ['/DATA', drive.path],
+			smbDrives: [drive],
+		},
+		global: {
+			provide: {
+				filePanel: { rootPath: '/DATA' },
+			},
+			mocks: {
+				$t: key => key,
+				$api: {
+					file: { disconnectSmbDrive },
+				},
+			},
+			stubs: {
+				BIcon: true,
+				SidebarContextMenu: {
+					props: ['action'],
+					methods: { open, close },
+					template: '<button type="button" @click="$emit(\'select\')">{{ action }}</button>',
+				},
+			},
+		},
+	})
+	t.onTestFinished(() => wrapper.unmount())
+	const [local, smb] = wrapper.findAll('.mount-point')
+	await local.trigger('contextmenu')
+	expect(open).not.toHaveBeenCalled()
+	await smb.trigger('contextmenu')
+	expect(open).toHaveBeenCalledOnce()
+	expect(wrapper.get('button').text()).toBe('Remove mount')
+	await wrapper.get('button').trigger('click')
+	await flushPromises()
+	expect(disconnectSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule')
+	expect(wrapper.emitted('smb-change')).toHaveLength(1)
+	expect(wrapper.emitted('smb-change')[0][0]).toEqual([])
 })
