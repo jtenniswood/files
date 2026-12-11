@@ -2,7 +2,6 @@ import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { constants, createWriteStream } from 'node:fs'
 import { access, chmod, cp, link, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { platform } from 'node:process'
 import { Transform } from 'node:stream'
@@ -10,9 +9,6 @@ import { pipeline } from 'node:stream/promises'
 import { mountEntries } from './mount-info.mjs'
 import { smbFolder, smbNames } from './smb-drives.mjs'
 import { createChangeQueue, readState, writeState } from './state.mjs'
-
-const require = createRequire(import.meta.url)
-const folderIconLabels = require('../src/assets/img/filebrowser/folder-icons.json')
 
 export const rootPath = '/DATA'
 const stateName = '.files-state'
@@ -106,19 +102,13 @@ function checkVersion(stat, expected) {
 		throw new RequestError(409, 'This file changed since you opened it. Copy your edits before reopening the file.')
 }
 
-// A folder keeps its identity when renamed or moved.
-function folderIdentity({ dev, ino, birthtimeMs }) {
-	return `${dev}:${ino}:${birthtimeMs}`
-}
-
-async function inspectTree(path, visit) {
+async function inspectTree(path) {
 	const stat = await lstat(path)
 	if (!isSupported(stat))
 		throw new RequestError(403, 'This folder contains a symbolic link or special file.')
 	if (stat.isDirectory()) {
-		visit?.(path, stat)
 		for (const name of await readdir(path))
-			await inspectTree(join(path, name), visit)
+			await inspectTree(join(path, name))
 	}
 }
 
@@ -161,16 +151,6 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	}
 
 	const activeStages = new Set()
-	const folderIconsFile = join(state, 'folder-icons.json')
-	let folderIcons = await readState(folderIconsFile, { missing: {}, label: 'folder icons' })
-	if (!folderIcons || typeof folderIcons !== 'object' || Array.isArray(folderIcons))
-		throw new Error('Invalid Files folder icons file.')
-
-	function folderIcon(stat) {
-		return stat.isDirectory()
-			? folderIcons[folderIdentity(stat)]
-			: undefined
-	}
 
 	async function locate(path, { requireEntry = true, allowRoot = true } = {}) {
 		const parts = partsOf(path)
@@ -212,11 +192,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		}
 		if (!child || !isSupported(child))
 			return
-		const description = fileDescription(`${path}/${name}`, child)
-		const icon = folderIcon(child)
-		if (icon)
-			description.folder_icon = icon
-		return description
+		return fileDescription(`${path}/${name}`, child)
 	}
 
 	async function list(path) {
@@ -323,11 +299,6 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		}, destination)
 	}
 
-	async function saveFolderIcons(updated) {
-		await writeState(folderIconsFile, updated)
-		folderIcons = updated
-	}
-
 	async function upload(path, relativePath, request, maxBytes) {
 		if (typeof relativePath !== 'string' || !relativePath)
 			throw new RequestError(400, 'The upload is missing a file name.')
@@ -392,22 +363,8 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		}
 
 		await access(dirname(target), constants.W_OK | constants.X_OK)
-		const icons = new Map()
-		await inspectTree(target, (path, stat) => {
-			const identity = folderIdentity(stat)
-			if (folderIcons[identity])
-				icons.set(relative(target, path), identity)
-		})
+		await inspectTree(target)
 		await copyEntry(target, newPath, true)
-		if (icons.size) {
-			const updated = { ...folderIcons }
-			for (const [path, identity] of icons) {
-				const moved = await lstat(join(newPath, path))
-				updated[folderIdentity(moved)] = folderIcons[identity]
-				delete updated[identity]
-			}
-			await saveFolderIcons(updated)
-		}
 		await rm(target, { recursive: true })
 	}
 
@@ -492,20 +449,6 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			() => `create a ${folder ? 'folder' : 'file'} in “${dirname(path)}”`,
 			'Check that the Files service account has write access to this folder on the server.',
 		)),
-		setFolderIcon: (path, icon) => change(async () => {
-			if (icon !== null && (typeof icon !== 'string' || !Object.hasOwn(folderIconLabels, icon)))
-				throw new RequestError(400, 'Choose a folder icon from the list.')
-			const { stat } = await locate(path, { allowRoot: false })
-			if (!stat.isDirectory())
-				throw new RequestError(400, 'Choose a folder.')
-			const key = folderIdentity(stat)
-			const updated = { ...folderIcons }
-			if (icon === null)
-				delete updated[key]
-			else
-				updated[key] = icon
-			await saveFolderIcons(updated)
-		}),
 		rename: (oldPath, newPath) => change(async () => {
 			const { target } = await locate(oldPath, { allowRoot: false })
 			const destination = await newEntry(newPath)

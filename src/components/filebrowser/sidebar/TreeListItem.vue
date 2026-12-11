@@ -6,10 +6,10 @@
 			@dragleave="filePanel.leaveMoveTarget($event, item.path)" @dragover="filePanel.showMoveTarget($event, item)"
 			@drop="filePanel.dropFiles($event, item)">
 			<div class="cover mr-2 is-flex-shrink-0 is-relative is-flex is-align-items-center">
-				<template v-if="item.icon !== 'danger'">
-					<b-icon v-if="folderIcon || isIconFont" :class="iconColor" :icon="folderIcon?.icon ?? item.icon"
-						:pack="folderIcon?.pack ?? item.pack"
-						:custom-size="folderIcon?.pack === 'mdi' ? 'mdi-24px' : 'casa-24px'"></b-icon>
+				<img v-if="isFolder" :src="require('@/assets/img/filebrowser/folder-default.svg')" alt="" width="24" height="24">
+				<template v-else-if="item.icon !== 'danger'">
+					<b-icon v-if="isIconFont" :class="iconColor" :icon="item.icon" :pack="item.pack"
+						custom-size="casa-24px"></b-icon>
 					<div v-else class="img-container">
 						<b-image :src="item.icon" class="is-24x24"></b-image>
 					</div>
@@ -29,7 +29,7 @@
 </template>
 
 <script>
-import { parentOf, pinnedFolderIcon } from './starred.js'
+import { parentOf } from './starred.js'
 
 export default {
 	inject: ['filePanel'],
@@ -38,6 +38,10 @@ export default {
 		item: {
 			type: Object,
 			default: null,
+		},
+		isFolder: {
+			type: Boolean,
+			default: false,
 		},
 		iconColor: {
 			type: String,
@@ -68,9 +72,6 @@ export default {
 		return {}
 	},
 	computed: {
-		folderIcon() {
-			return pinnedFolderIcon(this.item.entry?.folder_icon)
-		},
 		isActived() {
 			if (!this.isActive) {
 				return false

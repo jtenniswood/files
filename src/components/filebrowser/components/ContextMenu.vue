@@ -62,10 +62,6 @@
 						aria-role="menuitem" @click="toggleStar">
 						{{ isStarred ? $t('Unpin') : $t('Add to Pinned') }}
 					</b-dropdown-item>
-					<b-dropdown-item v-if="$standaloneFiles && showSingleEdit && item.is_dir && filePanel.canChangeHere"
-						aria-role="menuitem" @click="changeFolderIcon">
-						{{ $t('Change folder icon') }}
-					</b-dropdown-item>
 					<hr class="dropdown-divider">
 					<b-dropdown-item v-if="showSingleEdit && !isShared && !isMounted && filePanel.canChangeHere" key="file-context3"
 						aria-role="menuitem" @click="rename">
@@ -211,10 +207,6 @@ export default {
 		rename() {
 			this.$refs.dropDown.toggle()
 			this.filePanel.showRenameModal(this.item)
-		},
-		changeFolderIcon() {
-			this.$refs.dropDown.toggle()
-			this.filePanel.showFolderIconModal(this.item)
 		},
 
 		// Paste File

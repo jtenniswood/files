@@ -27,7 +27,7 @@
 				<li v-for="(item, index) in rootDataList" :key="`rs${index}`">
 					<div class="is-flex list-item new-list-item is-align-items-center disbiled">
 						<div class="cover ml-2 mr-2 is-flex-shrink-0  is-flex is-align-items-center">
-							<b-icon :icon="item.icon" :pack="item.pack" class="casa-color-blue" custom-size="casa-28px"></b-icon>
+							<img :src="require('@/assets/img/filebrowser/folder-default.svg')" alt="" width="28" height="28">
 						</div>
 						<div class=" is-flex-grow-1">{{ item.name }}</div>
 						<div class=" is-flex-shrink-0  is-flex is-align-items-center">
@@ -38,7 +38,7 @@
 				<li v-for="(item, index) in dataList" :key="`s${index}`">
 					<div v-if="item.visible" class="is-flex list-item new-list-item is-align-items-center" @click="toggle(item)">
 						<div class="cover ml-2 mr-2 is-flex-shrink-0 is-flex is-align-items-center">
-							<b-icon :icon="item.icon" :pack="item.pack" class="casa-color-blue" custom-size="casa-28px"></b-icon>
+							<img :src="require('@/assets/img/filebrowser/folder-default.svg')" alt="" width="28" height="28">
 						</div>
 						<div class=" is-flex-grow-1 is-unselectable">{{ item.name }}</div>
 						<div class=" is-flex-shrink-0  is-flex is-align-items-center">
@@ -105,8 +105,6 @@ export default {
 			rootDataList: [
 				{
 					name: 'Root',
-					icon: 'folder-root',
-					pack: 'casa',
 					path: '/',
 					visible: true,
 					selected: false,
@@ -117,8 +115,6 @@ export default {
 			initFolders: [
 				{
 					name: 'DATA',
-					icon: 'folder-data',
-					pack: 'casa',
 					path: '/DATA',
 					visible: true,
 					selected: true,
@@ -126,8 +122,6 @@ export default {
 				},
 				{
 					name: 'Documents',
-					icon: 'folder-documents',
-					pack: 'casa',
 					path: '/DATA/Documents',
 					visible: true,
 					selected: true,
@@ -135,8 +129,6 @@ export default {
 				},
 				{
 					name: 'Downloads',
-					icon: 'folder-downloads',
-					pack: 'casa',
 					path: '/DATA/Downloads',
 					visible: true,
 					selected: true,
@@ -144,8 +136,6 @@ export default {
 				},
 				{
 					name: 'Gallery',
-					icon: 'folder-gallery',
-					pack: 'casa',
 					path: '/DATA/Gallery',
 					visible: true,
 					selected: true,
@@ -153,8 +143,6 @@ export default {
 				},
 				{
 					name: 'Media',
-					icon: 'folder-media',
-					pack: 'casa',
 					path: '/DATA/Media',
 					visible: true,
 					selected: true,

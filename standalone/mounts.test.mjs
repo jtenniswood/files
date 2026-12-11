@@ -63,7 +63,7 @@ it('leaves the old file intact and cleans staging if publication fails', async (
 	assert.deepEqual(await readdir(drive), ['notes.txt'])
 })
 
-it('validates a whole copy selection before publishing and keeps folder icons on cross-mount moves', async (t) => {
+it('validates a whole copy selection before publishing and preserves folder contents on cross-mount moves', async (t) => {
 	const { store, drive } = await mountedDrive(t)
 	await store.create('/DATA/docs', true)
 	await store.create('/DATA/unsafe', true)
@@ -79,9 +79,8 @@ it('validates a whole copy selection before publishing and keeps folder icons on
 	await task('copy', 'docs')
 	assert.equal(await readFile(join(drive, 'docs', 'notes'), 'utf8'), 'original')
 	await store.rename('/DATA/docs', '/DATA/work')
-	await store.setFolderIcon('/DATA/work', 'projects')
 	await task('move', 'work')
-	assert.equal((await store.list('/DATA/Drive')).content.find(item => item.name === 'work').folder_icon, 'projects')
+	assert.equal(await readFile(join(drive, 'work', 'notes'), 'utf8'), 'original')
 	await assert.rejects(stat(join(store.root, 'work')), { code: 'ENOENT' })
 	assert.deepEqual((await readdir(drive)).sort(), ['docs', 'work'])
 })
