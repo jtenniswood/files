@@ -7,7 +7,7 @@ Files uses the source SVGs from Papirus at this revision:
 https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/tree/626182cfe885b7eb2dbb7bcae5cde6d8d1048f2f
 
 The SVGs are copied without artwork changes. Files uses local filenames
-for some icons to match the file types and folder IDs already in use.
+for some icons to match the file types already in use.
 
 Files asset name | Upstream path
 application-apk.svg | Papirus/64x64/mimetypes/application-vnd.android.package-archive.svg
@@ -24,27 +24,6 @@ application-x-pem-key.svg | Papirus/64x64/mimetypes/application-x-pem-key.svg
 application-x-wine-extension-cpl.svg | Papirus/64x64/mimetypes/application-x-wine-extension-cpl.svg
 application-x-zip.svg | Papirus/64x64/mimetypes/application-zip.svg
 audio-x-generic.svg | Papirus/64x64/mimetypes/audio-x-generic.svg
-folder-application.svg | Papirus/64x64/places/folder-applications.svg
-folder-archive.svg | Papirus/64x64/places/folder-tar.svg
-folder-backup.svg | Papirus/64x64/places/folder-backup.svg
-folder-books.svg | Papirus/64x64/places/folder-books.svg
-folder-cloud.svg | Papirus/64x64/places/folder-cloud.svg
-folder-code.svg | Papirus/64x64/places/folder-code.svg
-folder-default.svg | Papirus/64x64/places/folder.svg
-folder-documents.svg | Papirus/64x64/places/folder-documents.svg
-folder-download.svg | Papirus/64x64/places/folder-download.svg
-folder-favorites.svg | Papirus/64x64/places/folder-favorites.svg
-folder-games.svg | Papirus/64x64/places/folder-games.svg
-folder-hdd.svg | Papirus/64x64/devices/drive-harddisk.svg
-folder-music.svg | Papirus/64x64/places/folder-music.svg
-folder-open.svg | Papirus/64x64/places/folder-open.svg
-folder-pictures.svg | Papirus/64x64/places/folder-pictures.svg
-folder-projects.svg | Papirus/64x64/places/folder-projects.svg
-folder-root.svg | Papirus/64x64/places/user-home.svg
-folder-sports.svg | Papirus/64x64/places/folder-activities.svg
-folder-television.svg | Papirus/64x64/places/folder-violet-videos.svg
-folder-usb.svg | Papirus/64x64/devices/drive-removable-media-usb.svg
-folder-video.svg | Papirus/64x64/places/folder-video.svg
 image-x-generic.svg | Papirus/64x64/mimetypes/image-x-generic.svg
 text-css.svg | Papirus/64x64/mimetypes/text-css.svg
 text-dockerfile.svg | Papirus/64x64/mimetypes/text-x-script.svg
