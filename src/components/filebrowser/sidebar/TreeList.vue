@@ -2,7 +2,7 @@
 	<draggable v-if="!$standaloneFiles || sidebarItems.length" v-model="sidebarItems" :animation="180" :delay="160" :delay-on-touch-only="true"
 		class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closePinMenu">
 		<template #item="{ element: item }">
-			<tree-list-item :is-active="isActive" :is-share="checkSharevisibility(item)" :item="item"
+			<tree-list-item :is-active="isActive" :is-folder="item.type !== 'file'" :is-share="checkSharevisibility(item)" :item="item"
 				:aria-haspopup="item.starred ? 'menu' : null" :role="item.starred ? 'link' : null"
 				:tabindex="item.starred ? 0 : null" icon-color="casa-color-blue"
 				@contextmenu="openPinMenu($event, item)" @keydown.context-menu="openPinMenu($event, item)"
@@ -55,7 +55,6 @@ export default {
 			rootDataList: [
 				{
 					name: 'Root',
-					icon: 'root-outline',
 					pack: 'casa',
 					path: '/',
 					visible: true,

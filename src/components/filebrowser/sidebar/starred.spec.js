@@ -60,7 +60,7 @@ describe('the Starred list in the sidebar', () => {
 		], listFolder)
 
 		expect(list).toHaveLength(1)
-		expect(list[0]).toMatchObject({ path: '/DATA/Projects', icon: 'media-outline' })
+		expect(list[0]).toMatchObject({ path: '/DATA/Projects', icon: 'folder-outline' })
 	})
 
 	it('keeps a folder pin when its parent cannot be checked', async () => {
@@ -72,26 +72,18 @@ describe('the Starred list in the sidebar', () => {
 		expect(list).toMatchObject([{ ...pin, unavailable: true }])
 	})
 
-	it('uses the matching small icons for old and new folder pins, including folders nested elsewhere', async () => {
-		const folders = [
-			['Documents', 'files-outline'],
-			['Downloads', 'downloads-outline'],
-			['Gallery', 'gallery-outline'],
-			['Media', 'media-outline'],
-			['AppData', 'display-applications-outline'],
-			['Syncthing', 'folder-outline'],
-		]
-		const entries = folders.map(([name]) => ({ name, path: `/DATA/Example/${name}`, is_dir: true }))
+	it('normalizes existing folder pins to the standard icon', async () => {
+		const entries = ['Documents', 'Downloads', 'AppData'].map(name => ({ name, path: `/DATA/Example/${name}`, is_dir: true }))
 		const pins = entries.map(({ name, path }, index) => ({
 			name,
 			path,
 			type: 'folder',
-			icon: ['folder', 'folder-outline', undefined][index % 3],
+			icon: ['folder', 'downloads-outline', undefined][index],
 		}))
 
 		const list = await checkStarred(pins, async () => entries)
 
-		expect(list.map(item => item.icon)).toEqual(folders.map(([, icon]) => icon))
+		expect(list.map(item => item.icon)).toEqual(['folder-outline', 'folder-outline', 'folder-outline'])
 	})
 
 	it('takes the root as the parent of a top folder', () => {

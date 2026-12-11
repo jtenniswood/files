@@ -2,8 +2,6 @@ import union from 'lodash/union'
 import qs from 'qs'
 import { savedLanguage, savePreference } from '@/browserPreferences'
 import { formatFileDate, renderSize } from './file_utils'
-import { automaticFolderIcon } from '@/components/filebrowser/automaticFolderIcon'
-import { customFolderIcon } from '@/components/filebrowser/folderIcons'
 
 const typeMap = {
 	'image-x-generic': ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'webp', 'avif', 'svg', 'tiff'],
@@ -98,15 +96,9 @@ export const mixin = {
 		 */
 		//
 		getIconFile(item) {
-			let icon
-			if (item.is_dir) {
-				const custom = customFolderIcon(item.folder_icon)
-				if (custom)
-					return custom
-				icon = `folder-${automaticFolderIcon(item)}`
-			} else {
-				icon = iconByExtension.get(this.getFileExt(item).toLowerCase()) ?? 'unknown'
-			}
+			if (item.is_dir)
+				return require('@/assets/img/filebrowser/folder-default.svg')
+			const icon = iconByExtension.get(this.getFileExt(item).toLowerCase()) ?? 'unknown'
 			return require(`@/assets/img/filebrowser/${icon}.svg`)
 		},
 		getPanelType(item) {
