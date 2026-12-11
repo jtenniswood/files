@@ -24,6 +24,11 @@
 											{{ $t("Files") }}
 										</h3>
 									</div>
+									<button v-if="$standaloneFiles && smbDrives" :aria-label="$t('Add SMB share')"
+										:title="$t('Add SMB share')" class="files-add-smb is-flex-shrink-0 mr-5"
+										type="button" @click="showSmbDrives">
+										<span aria-hidden="true">+</span>
+									</button>
 									<div v-show="hasMergerFunction && !isAccount" class="is-flex-shrink-0 mr-5 is-clickable"
 										@click="showStorageSettingsModal">
 										<b-icon custom-size="mdi-18px" icon="cog-outline"></b-icon>
@@ -33,7 +38,7 @@
 									<tree-list :auto-load="true" :is-active="pageType == `file`"
 										:path="rootPath"></tree-list>
 									<standalone-mount-list v-if="$standaloneFiles" :is-active="pageType === 'file'"
-										:paths="standaloneMountPoints" />
+										:paths="standaloneMountPoints" :smb-drives="smbDrives ?? []" @smb-change="updateSmbDrives" />
 								</div>
 							</div>
 							<!-- Files End -->
@@ -67,13 +72,6 @@
 								@open="showDropPage"></drop-entry-button>
 							<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
 								@open="showSharedList"></share-entry-button>
-							<button v-if="$standaloneFiles && smbDrives" class="is-flex list-item new-list-item files-sidebar-button"
-								type="button" @click="showSmbDrives">
-								<span class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
-									<b-icon aria-hidden="true" icon="storage-other" pack="casa" />
-								</span>
-								<span>{{ $t('SMB drives') }}</span>
-							</button>
 							<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }" class="is-flex list-item new-list-item">
 								<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
 									<b-icon aria-hidden="true" icon="settings-outline" pack="casa" />
@@ -1050,6 +1048,18 @@ export default {
 			}
 		},
 
+		updateSmbDrives(drives) {
+			const disconnected = this.smbDrives?.some(({ path }) =>
+				(this.currentPath === path || this.currentPath?.startsWith(`${path}/`))
+				&& !drives.some(drive => drive.path === path))
+			this.smbDrives = drives
+			if (disconnected)
+				this.getFileList(this.rootPath)
+			else if (this.currentPath === `${this.rootPath}/SMB Drives`)
+				this.getFileList(this.currentPath)
+			this.$EventBus.$emit(events.RELOAD_FILE_LIST)
+		},
+
 		showSmbDrives() {
 			this.isModalOpen = true
 			this.$buefy.modal.open({
@@ -1066,17 +1076,7 @@ export default {
 						this.getFileList(path)
 						this.hideMobileSidebar()
 					},
-					change: (drives) => {
-						const disconnected = this.smbDrives.some(({ path }) =>
-							(this.currentPath === path || this.currentPath?.startsWith(`${path}/`))
-							&& !drives.some(drive => drive.path === path))
-						this.smbDrives = drives
-						if (disconnected)
-							this.getFileList(this.rootPath)
-						else if (this.currentPath === `${this.rootPath}/SMB Drives`)
-							this.getFileList(this.currentPath)
-						this.$EventBus.$emit(events.RELOAD_FILE_LIST)
-					},
+					change: this.updateSmbDrives,
 					close: () => {
 						this.isModalOpen = false
 					},
@@ -1367,6 +1367,25 @@ export default {
 	white-space: nowrap;
 	vertical-align: middle;
 	direction: ltr;
+}
+
+.files-add-smb {
+	display: grid;
+	width: 2.5rem;
+	height: 2.5rem;
+	place-items: center;
+	border: 0;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	font-size: 1.5rem;
+	line-height: 1;
+}
+
+.files-add-smb:hover,
+.files-add-smb:focus-visible {
+	background: var(--casa-border-subtle);
 }
 
 .files-sidebar-button {

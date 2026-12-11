@@ -9,21 +9,14 @@
 				@keydown.shift.f10="openPinMenu($event, item)" />
 		</template>
 	</draggable>
-	<div ref="pinMenu" class="dropdown file-dropdown pin-menu" popover="auto">
-		<div class="dropdown-menu">
-			<div class="dropdown-content" role="menu" :aria-label="$t('Pinned')">
-				<button ref="unpinButton" role="menuitem" type="button" class="dropdown-item" :disabled="unpinPending" @click="unpin">
-					{{ $t('Unpin') }}
-				</button>
-			</div>
-		</div>
-	</div>
+	<sidebar-context-menu ref="pinMenu" :action="$t('Unpin')" :label="$t('Pinned')" @select="unpin" />
 </template>
 
 <script>
 import draggable from 'vuedraggable'
 import { pinItem, reportFileError } from '../fileOperations'
 import { accountFolderItems, homeFolders } from '../fileRoot.js'
+import SidebarContextMenu from './SidebarContextMenu.vue'
 import TreeListItem from './TreeListItem.vue'
 import { SIDEBAR_ORDER_STORAGE_KEY, checkStarred, orderSidebarItems, saveSidebarOrder, savedSidebarOrder } from './starred.js'
 import { mixin } from '@/mixins/mixin'
@@ -33,6 +26,7 @@ export default {
 	mixins: [mixin],
 	inject: ['filePanel'],
 	components: {
+		SidebarContextMenu,
 		Draggable: draggable,
 		TreeListItem,
 	},
@@ -84,7 +78,7 @@ export default {
 		sidebarItems: {
 			get() {
 				if (this.$standaloneFiles) {
-					const isPin = item => !this.filePanel.mountPoints.includes(item.path)
+					const isPin = item => !this.filePanel.standaloneMountPoints.includes(item.path)
 					return orderSidebarItems([], this.starredList.filter(isPin), this.sidebarOrder)
 				}
 				const folders = this.accountItems || [...this.rootDataList, ...this.dataList]
@@ -176,31 +170,14 @@ export default {
 
 		openPinMenu(event, item) {
 			this.closePinMenu()
-			const menu = this.$refs.pinMenu
-			if (!item.starred || !menu.showPopover) {
+			if (!item.starred || this.unpinPending)
 				return
-			}
-			event.preventDefault()
-			const row = event.currentTarget
-			const bounds = row.getBoundingClientRect()
-			const keyboard = event.type === 'keydown'
-			const x = keyboard ? bounds.left : event.clientX
-			const y = keyboard ? bounds.bottom : event.clientY
 			this.pinPath = item.path
-			row.focus({ preventScroll: true })
-			menu.showPopover()
-			menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth))}px`
-			menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight))}px`
-			if (keyboard) {
-				this.$refs.unpinButton.focus({ preventScroll: true })
-			}
+			this.$refs.pinMenu.open(event)
 		},
 
 		closePinMenu() {
-			const menu = this.$refs.pinMenu
-			if (menu?.hidePopover && menu.matches(':popover-open')) {
-				menu.hidePopover()
-			}
+			this.$refs.pinMenu?.close()
 		},
 
 		async unpin() {
@@ -225,32 +202,5 @@ export default {
 <style lang="scss" scoped>
 .sidebar-drag-ghost {
 	opacity: 0.4;
-}
-
-.pin-menu {
-	display: none;
-	position: fixed;
-	inset: auto;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	font-size: 1rem;
-	overflow: visible;
-
-	&:popover-open {
-		display: block;
-	}
-
-	.dropdown-menu {
-		display: block;
-		position: static;
-		padding: 0;
-	}
-
-	.dropdown-item:focus {
-		outline: 2px solid currentColor;
-		outline-offset: -2px;
-	}
 }
 </style>
