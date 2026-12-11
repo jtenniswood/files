@@ -29,9 +29,6 @@
 				<b-input id="smb-drive-password" v-model="password" :disabled="!!pending" autocomplete="off" maxlength="512"
 					type="password" />
 			</b-field>
-			<b-field :label="$t('Domain (optional)')" label-for="smb-drive-domain">
-				<b-input id="smb-drive-domain" v-model="domain" :disabled="!!pending" maxlength="128" />
-			</b-field>
 			<p class="is-size-7">{{ $t('Leave the credentials blank for a guest share.') }}</p>
 			<p v-if="error" class="help is-danger" role="alert">{{ error }}</p>
 		</section>
@@ -58,7 +55,6 @@ export default {
 			address: '',
 			username: '',
 			password: '',
-			domain: '',
 			error: '',
 			pending: '',
 		}
@@ -86,13 +82,12 @@ export default {
 			}
 		},
 		async connect() {
-			const { name, address, username, password, domain } = this
+			const { name, address, username, password } = this
 			if (await this.change('mount', () => this.$api.file.connectSmbDrive({
 				name,
 				address,
 				username,
 				password,
-				domain,
 			}))) {
 				this.password = ''
 				const drive = this.drives.find(drive => drive.name === name)
