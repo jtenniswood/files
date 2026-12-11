@@ -21,6 +21,6 @@ Files is a standalone distribution of the Files interface from ReCasaOS
 CasaOS-UI, with changes to the Docker packaging and the use of system fonts.
 Source snapshot: https://github.com/jtenniswood/CasaOS-UI/tree/db044fb0fe3dcf8a124ed69e10d112bdfcfbcf62
 
-Files includes file and folder artwork from the Papirus Icon Theme,
+Files includes file-type artwork from the Papirus Icon Theme,
 licensed under the GNU General Public License, version 3.
 The source revision, authors, and license are in public/third-party/papirus/.
