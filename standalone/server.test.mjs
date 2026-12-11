@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { createHmac, scryptSync } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -469,6 +469,69 @@ it('compresses large folder listings only for clients that accept gzip', async (
 	assert.deepEqual(await compressed.json(), expected)
 	await writeFile(join(directory, 'new.txt'), 'new')
 	assert.equal((await (await list('gzip')).json()).data.content.length, 61)
+})
+
+it('controls SMB drives only for signed-in users and reports mounts visible to Files', async (t) => {
+	const directory = await mkdtemp(join(tmpdir(), 'files-smb-drives-'))
+	t.onTestFinished(() => rm(directory, { recursive: true, force: true }))
+	const assetsDirectory = join(directory, 'assets')
+	const data = join(directory, 'data')
+	await mkdir(assetsDirectory)
+	await mkdir(join(data, 'SMB Drives', 'Media'), { recursive: true })
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	await writeFile(join(data, 'SMB Drives', 'Media', 'example.txt'), 'SMB file')
+	let mountInfo = ''
+	const dataPath = await realpath(data)
+	const smbHost = vi.fn(async ({ action }) => {
+		mountInfo = action === 'mount'
+			? `90 89 0:90 / ${dataPath.replaceAll(' ', '\\040')}/SMB\\040Drives/Media rw - cifs //nas.local/Media rw`
+			: ''
+		return null
+	})
+	const { origin } = await startServer({
+		directory: data,
+		assetsDirectory,
+		smbHost,
+		getMountInfo: async () => mountInfo,
+	}, t)
+	const route = '/v1/file/smb-drives'
+	const drive = {
+		address: 'smb://nas.local/Media',
+		name: 'Media',
+		username: 'guest',
+		password: 'secret',
+	}
+	assert.equal((await submit(origin, route, drive)).status, 401)
+	const setup = await submit(origin, '/v1/auth/setup', account)
+	assert.equal(setup.status, 200)
+	const cookie = cookieOf(setup)
+	assert.equal((await submit(origin, route, { ...drive, address: 'smb://nas.local/Media/extra' }, cookie)).status, 400)
+	const crossOrigin = await apiRequest(origin, route, {
+		method: 'POST',
+		body: drive,
+		cookie,
+		headers: { Origin: 'https://other.example' },
+	})
+	assert.equal(crossOrigin.status, 403)
+	assert.equal(smbHost.mock.calls.length, 0)
+
+	const attached = await submit(origin, route, drive, cookie)
+	assert.equal(attached.status, 200)
+	const path = '/DATA/SMB Drives/Media'
+	const expected = [
+		{ name: 'Media', path },
+	]
+	assert.deepEqual((await attached.json()).data, expected)
+	const roots = await apiRequest(origin, '/v1/file/roots', { cookie })
+	assert.deepEqual((await roots.json()).data.smb_drives, expected)
+	const folder = await apiRequest(origin, `/v1/folder?path=${encodeURIComponent(path)}`, { cookie })
+	assert.equal((await folder.json()).data.content[0].name, 'example.txt')
+
+	const detached = await submit(origin, route, { name: 'Media' }, cookie, 'DELETE')
+	assert.equal(detached.status, 200)
+	assert.deepEqual((await detached.json()).data, [])
+	smbHost.mockResolvedValueOnce(null)
+	assert.equal((await submit(origin, route, drive, cookie)).status, 503)
 })
 
 it('marks exact Samba share roots and refreshes them as host settings change', async (t) => {

@@ -33,7 +33,7 @@
 									<tree-list :auto-load="true" :is-active="pageType == `file`"
 										:path="rootPath"></tree-list>
 									<standalone-mount-list v-if="$standaloneFiles" :is-active="pageType === 'file'"
-										:paths="mountPoints" />
+										:paths="standaloneMountPoints" />
 								</div>
 							</div>
 							<!-- Files End -->
@@ -67,13 +67,20 @@
 								@open="showDropPage"></drop-entry-button>
 							<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
 								@open="showSharedList"></share-entry-button>
+							<button v-if="$standaloneFiles && smbDrives" class="is-flex list-item new-list-item files-sidebar-button"
+								type="button" @click="showSmbDrives">
+								<span class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
+									<b-icon aria-hidden="true" icon="storage-other" pack="casa" />
+								</span>
+								<span>{{ $t('SMB drives') }}</span>
+							</button>
 							<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }" class="is-flex list-item new-list-item">
 								<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
 									<b-icon aria-hidden="true" icon="settings-outline" pack="casa" />
 								</div>
 								<div><span>{{ $t('Settings') }}</span></div>
 							</RouterLink>
-							<button v-if="$standaloneFiles" class="is-flex list-item new-list-item files-sign-out"
+							<button v-if="$standaloneFiles" class="is-flex list-item new-list-item files-sidebar-button"
 								type="button" :disabled="isSigningOut" @click="signOut">
 								<span class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
 									<svg aria-hidden="true" fill="none" height="24" stroke="currentColor" stroke-linecap="round"
@@ -296,6 +303,7 @@ import DetailModal from './modals/DetailModal.vue'
 import NewFolderModal from './modals/NewFolderModal.vue'
 import NewFileModal from './modals/NewFileModal.vue'
 import RenameModal from './modals/RenameModal.vue'
+import SmbDrivesModal from './modals/SmbDrivesModal.vue'
 
 import Uploader from './uploader/components/uploader.vue'
 import UploaderUnsupport from './uploader/components/unsupport.vue'
@@ -388,6 +396,7 @@ export default {
 			rootPath: '/DATA',
 			fileRootReady: false,
 			mountPoints: [],
+			smbDrives: null,
 			// the folders given to an account and the ones it may write (CasaOS#168); null for the owner
 			accountFolders: null,
 			currentPath: '',
@@ -463,6 +472,9 @@ export default {
 	},
 
 	computed: {
+		standaloneMountPoints() {
+			return [...new Set([...this.mountPoints, ...(this.smbDrives ?? []).map(drive => drive.path)])]
+		},
 		hasPasteData,
 		// an account given folders, not the owner: Files shows its folders only
 		isAccount() {
@@ -672,6 +684,7 @@ export default {
 				this.rootPath = this.accountFolders ? (this.accountFolders.folders[0] || '/') : fileRootFrom(data?.roots)
 				if (this.$standaloneFiles) {
 					this.mountPoints = data?.mount_points ?? []
+					this.smbDrives = data?.smb_drives ?? null
 				}
 			} catch {
 				this.rootPath = '/DATA'
@@ -860,7 +873,7 @@ export default {
 
 		canDragFile(item) {
 			return this.$standaloneFiles && !this.isLoading && !this.isMovingFiles && !this.isPasting && this.canChangeHere
-				&& item.write !== false && !this.mountPoints.includes(item.path)
+				&& item.write !== false && !this.standaloneMountPoints.includes(item.path)
 		},
 
 		startFileDrag(event, item) {
@@ -1035,6 +1048,40 @@ export default {
 					},
 				})
 			}
+		},
+
+		showSmbDrives() {
+			this.isModalOpen = true
+			this.$buefy.modal.open({
+				component: SmbDrivesModal,
+				props: { initialDrives: this.smbDrives },
+				hasModalCard: true,
+				customClass: 'file-modal',
+				trapFocus: true,
+				canCancel: [],
+				scroll: 'keep',
+				animation: 'zoom-in',
+				events: {
+					open: (path) => {
+						this.getFileList(path)
+						this.hideMobileSidebar()
+					},
+					change: (drives) => {
+						const disconnected = this.smbDrives.some(({ path }) =>
+							(this.currentPath === path || this.currentPath?.startsWith(`${path}/`))
+							&& !drives.some(drive => drive.path === path))
+						this.smbDrives = drives
+						if (disconnected)
+							this.getFileList(this.rootPath)
+						else if (this.currentPath === `${this.rootPath}/SMB Drives`)
+							this.getFileList(this.currentPath)
+						this.$EventBus.$emit(events.RELOAD_FILE_LIST)
+					},
+					close: () => {
+						this.isModalOpen = false
+					},
+				},
+			})
 		},
 
 		showNewFolderModal() {
@@ -1322,7 +1369,7 @@ export default {
 	direction: ltr;
 }
 
-.files-sign-out {
+.files-sidebar-button {
 	width: 100%;
 	background: transparent;
 	border: 0;

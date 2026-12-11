@@ -1,0 +1,17 @@
+services:
+  files:
+    environment:
+      FILES_SMB_SOCKET: /run/files-smb/mount.sock
+    volumes:
+      - type: bind
+        source: /run/files-smb
+        target: /run/files-smb
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /run/files-smb-drives
+        target: /data/SMB Drives
+        bind:
+          create_host_path: false
+          propagation: rslave

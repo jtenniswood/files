@@ -44,6 +44,14 @@ const file = {
 		})
 	},
 
+	connectSmbDrive(drive) {
+		return api.post(`${PREFIX}/smb-drives`, drive)
+	},
+
+	disconnectSmbDrive(name) {
+		return api.delete(`${PREFIX}/smb-drives`, { name })
+	},
+
 	getRoots() {
 		return api.get(`${PREFIX}/roots`)
 	},

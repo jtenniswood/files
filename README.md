@@ -64,6 +64,37 @@ Run `docker compose down` to stop and remove the container. Your files stay in t
 
 After an upgrade, any files still in the former Trash remain in the hidden `.files-state` directory on the host. In each entry folder, `entry.json` records the original path and `data` holds the file or folder. You can copy the contents back from the host.
 
+## Connect SMB drives
+
+Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, systemd, Node.js 24, and the `cifs-utils` package. The host mounts shares and passes them into Files over a bind mount. [Docker mount propagation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)
+
+1. From the Files checkout, install the host service and socket. These files should remain writable only by root.
+
+   ```sh
+   sudo install -d -m 0755 /usr/local/lib/files-smb
+   sudo install -m 0644 standalone/{mount-info,smb-drives,smb-host}.mjs /usr/local/lib/files-smb/
+   sudo install -m 0644 standalone/systemd/files-smb.{service,socket} /etc/systemd/system/
+   ```
+
+2. If you changed the numeric `FILES_UID` or `FILES_GID` in `.env`, set the same values in the service unit. Set `SocketUser` in the socket unit to the same numeric UID. If the host's Node executable lives elsewhere, update `ExecStart` in the service unit. Enable both units.
+
+   ```sh
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now files-smb.socket files-smb.service
+   ```
+
+3. Create an empty `SMB Drives` directory inside the host data directory specified by `FILES_DIRECTORY`. Compose uses that folder for SMB drives while the overlay is active. Start Files using the SMB overlay.
+
+   ```sh
+   docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
+   ```
+
+4. Sign in to Files and open **SMB drives** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username, password, and optional domain, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Use **SMB drives → Disconnect** to unmount it.
+
+Files connects to SMB3 shares over port 445. Use the configured HTTPS address when connecting from another machine. The host retains active mounts across Files and container restarts. After a host reboot, use **SMB drives** to reconnect. Files does not save share passwords.
+
+Use the same Compose files when updating or restarting Files. For SMB mount errors, see `sudo journalctl -u files-smb.service` and the host kernel log.
+
 ## Show Samba shares on folders
 
 On a Linux Samba host, Files can show a green **Shared** badge in the grid and list. The badge marks the folder configured as the share root. An enabled share can have its own access permissions, and the badge reflects configuration even when the Samba server is stopped.
