@@ -94,7 +94,7 @@ it('discovers only direct drive folders and protects drive roots and nested moun
 	await symlink(dir, join(drives, 'link'))
 	const data = join(dir, 'data')
 	const store = await openStorage(data, undefined, async () =>
-		`1 0 0:1 / ${drives}/Media/nested/mount rw - ext4 /dev/test rw`, drives)
+		`1 0 0:1 / ${drives}/Media/nested/mount rw - ext4 /dev/test rw`, undefined, drives)
 	assert.deepEqual(await store.mounts(), ['/DATA', '/mnt/Media'])
 	await mkdir(join(drives, 'New Drive'))
 	assert.deepEqual(await store.mounts(), ['/DATA', '/mnt/Media', '/mnt/New Drive'])
@@ -109,7 +109,7 @@ it('discovers only direct drive folders and protects drive roots and nested moun
 
 	await store.upload('/mnt/Media', 'docs/test', Readable.from(['hello']), 64)
 	assert.equal(await readFile(join(drives, 'Media/docs/test'), 'utf8'), 'hello')
-	assert.deepEqual((await store.archivePaths(['/mnt/Media/docs'])).entries, ['Media/docs'])
+	assert.deepEqual((await store.archivePaths(['/mnt/Media/docs'])).get(drives), ['Media/docs'])
 	await store.batchTask({
 		type: 'move',
 		item: [

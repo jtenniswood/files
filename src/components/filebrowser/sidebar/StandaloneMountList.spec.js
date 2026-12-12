@@ -42,7 +42,7 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 })
 
 it('renames and removes SMB drives from their mount menu', async (t) => {
-	const drive = { name: 'Time Capsule', path: '/DATA/SMB Drives/Time Capsule' }
+	const drive = { name: 'Time Capsule', path: '/smb/Time Capsule' }
 	const disconnectSmbDrive = vi.fn().mockResolvedValue({
 		data: { success: 200, data: [] },
 	})

@@ -480,7 +480,7 @@ export default {
 		},
 		// what is shown may be changed: anywhere by the owner, in a writable folder by an account
 		canChangeHere() {
-			return canChangeIn(this.currentPath, this.accountFolders)
+			return !(this.$standaloneFiles && this.currentPath === '/smb') && canChangeIn(this.currentPath, this.accountFolders)
 		},
 		viewIcon() {
 			return this.$store.state.isViewGird
@@ -1055,7 +1055,7 @@ export default {
 			this.smbDrives = drives
 			if (disconnected)
 				this.getFileList(this.rootPath)
-			else if (this.currentPath === `${this.rootPath}/SMB Drives`)
+			else if (this.currentPath === '/smb')
 				this.getFileList(this.currentPath)
 			this.$EventBus.$emit(events.RELOAD_FILE_LIST)
 		},
