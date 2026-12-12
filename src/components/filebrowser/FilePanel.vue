@@ -1064,7 +1064,6 @@ export default {
 			this.isModalOpen = true
 			this.$buefy.modal.open({
 				component: SmbDrivesModal,
-				props: { initialDrives: this.smbDrives },
 				hasModalCard: true,
 				customClass: 'file-modal',
 				trapFocus: true,
