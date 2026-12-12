@@ -1457,6 +1457,7 @@
   "SMB drives": "SMB drives",
   "Add SMB share": "Add SMB share",
   "Remove mount": "Remove mount",
+  "Rename mount": "Rename mount",
   "Drive name": "Drive name",
   "SMB share address": "SMB share address",
   "Leave the credentials blank for a guest share.": "Leave the credentials blank for a guest share.",
