@@ -241,8 +241,8 @@ importers:
         specifier: ^8.0.0
         version: 8.1.5(@babel/core@8.1.7)
       '@trivago/prettier-plugin-sort-imports':
-        specifier: ^6.0.0
-        version: 6.1.2(@vue/compiler-sfc@3.5.47)(prettier@3.10.2)
+        specifier: ^7.0.0
+        version: 7.0.0(@vue/compiler-sfc@3.5.47)(prettier@3.10.2)
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
         version: 6.1.1(vite@6.4.6(@types/node@26.6.6)(sass@1.109.0)(terser@5.51.2)(yaml@1.10.3))(vue@3.5.47(typescript@5.9.3))
@@ -2115,12 +2115,12 @@ packages:
     resolution: {integrity: sha512-HqmEUIGRJ5fSXchkVgR5F7qn48bDBzv0kWj/Kfu5e6uci4UlEeng4331LnBkWffb++Ei3FOVLxo8JJWMFBDMeQ==}
     engines: {node: '>= 10'}
 
-  '@trivago/prettier-plugin-sort-imports@6.1.2':
-    resolution: {integrity: sha512-655qf8TVMu+KqTYMnw0b+2pDZ4oXDYeyOTvLy5XZjqd7drLb9KgYG/Dcy1+lrMvfvjSEQazakMvP8HN0bznUvA==}
+  '@trivago/prettier-plugin-sort-imports@7.0.0':
+    resolution: {integrity: sha512-2VKIMHq4BdSXW8599MhXWDT4C2VL9DAwYOkWywd9sGuEpZJ/ICzZ2giP4jGuS2L9i1ztbw04+LDKkEmVYKc4nA==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@vue/compiler-sfc': 3.x
-      prettier: 2.x - 3.x
+      prettier: 3.x
       prettier-plugin-ember-template-tag: '>= 2.0.0'
       prettier-plugin-svelte: 3.x || 4.x
       svelte: 4.x || 5.x
@@ -8550,7 +8550,7 @@ snapshots:
 
   '@babel/parser@7.26.2':
     dependencies:
-      '@babel/types': 7.26.0
+      '@babel/types': 7.29.18
 
   '@babel/parser@7.29.18':
     dependencies:
@@ -9134,9 +9134,9 @@ snapshots:
     dependencies:
       '@babel/code-frame': 7.26.2
       '@babel/generator': 7.29.19
-      '@babel/parser': 7.26.2
+      '@babel/parser': 7.29.19
       '@babel/template': 7.29.17
-      '@babel/types': 7.26.0
+      '@babel/types': 7.29.18
       debug: 4.4.3
       globals: 11.12.0
     transitivePeerDependencies:
@@ -9612,7 +9612,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.11
+      minimatch: 11.0.12
     transitivePeerDependencies:
       - supports-color
 
@@ -10286,7 +10286,7 @@ snapshots:
   '@tootallnate/once@2.0.1':
     optional: true
 
-  '@trivago/prettier-plugin-sort-imports@6.1.2(@vue/compiler-sfc@3.5.47)(prettier@3.10.2)':
+  '@trivago/prettier-plugin-sort-imports@7.0.0(@vue/compiler-sfc@3.5.47)(prettier@3.10.2)':
     dependencies:
       '@babel/generator': 7.29.19
       '@babel/parser': 7.29.19
@@ -11021,7 +11021,7 @@ snapshots:
 
   '@vue/compiler-core@3.5.47':
     dependencies:
-      '@babel/parser': 7.29.18
+      '@babel/parser': 7.29.19
       '@vue/shared': 3.5.47
       entities: 7.0.1
       estree-walker: 2.0.2

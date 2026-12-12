@@ -95,7 +95,7 @@
     "@babel/core": "^8.0.0",
     "@babel/eslint-parser": "^8.0.0",
     "@babel/preset-typescript": "^8.0.0",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.0",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/cli-plugin-babel": "5.0.9",
     "@vue/cli-plugin-eslint": "5.0.9",
