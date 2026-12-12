@@ -48,6 +48,10 @@ const file = {
 		return api.post(`${PREFIX}/smb-drives`, drive)
 	},
 
+	renameSmbDrive(name, displayName) {
+		return api.put(`${PREFIX}/smb-drives`, { name, displayName })
+	},
+
 	disconnectSmbDrive(name) {
 		return api.delete(`${PREFIX}/smb-drives`, { name })
 	},

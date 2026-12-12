@@ -306,12 +306,17 @@ export async function createFilesServer({
 					if (smbHost)
 						data.smb_drives = await store.smbMounts().catch(() => [])
 					break
+				case 'PUT /v1/file/smb-drives':
 				case 'POST /v1/file/smb-drives':
 				case 'DELETE /v1/file/smb-drives': {
 					if (!smbHost)
 						throw new RequestError(404, 'SMB drives are disabled on this Files host.')
 					if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || ''))
 						throw new RequestError(415, 'Send SMB drive changes as JSON.')
+					if (method === 'PUT') {
+						data = await store.renameSmbMount((await bodyOf(request, smbRequestLimit)) ?? {})
+						break
+					}
 					// SMB passwords can only be submitted locally or through the configured HTTPS origin.
 					if (method === 'POST' && !localHost.test(request.headers.host) && request.headers.host?.toLowerCase() !== publicUrl?.host)
 						throw new RequestError(403, 'Use the HTTPS Files address to connect an SMB drive remotely.')

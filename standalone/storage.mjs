@@ -7,7 +7,7 @@ import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { mountEntries } from './mount-info.mjs'
-import { smbNames, smbPath } from './smb-drives.mjs'
+import { smbDriveName, smbErrors, smbMountEntries, smbNames, smbPath } from './smb-drives.mjs'
 import { createChangeQueue, readState, writeState } from './state.mjs'
 
 export const rootPath = '/DATA'
@@ -244,8 +244,44 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		return smbNames(await getMountInfo(), smbDirectory)
 	}
 
+	const smbLabelsFile = join(state, 'smb-mount-labels.json')
+	const changeSmbLabels = createChangeQueue()
+
+	function describeSmbMounts(mounts, labels) {
+		return mounts.map(({ name, source }) => {
+			const displayName = smbDriveName(labels?.[JSON.stringify([name, source])])
+			return {
+				name,
+				path: `${smbPath}/${name}`,
+				...(displayName && { displayName }),
+			}
+		})
+	}
+
 	async function smbMounts() {
-		return (await mountedSmbNames()).map(name => ({ name, path: `${smbPath}/${name}` }))
+		const mounts = smbMountEntries(await getMountInfo(), smbDirectory)
+		const labels = await readState(smbLabelsFile, { missing: {}, label: 'SMB mount labels' }).catch(() => ({}))
+		return describeSmbMounts(mounts, labels)
+	}
+
+	function renameSmbMount({ name, displayName } = {}) {
+		const label = smbDriveName(displayName)
+		if (!label)
+			throw new RequestError(...smbErrors.invalidName)
+		return changeSmbLabels(async () => {
+			const mounts = smbMountEntries(await getMountInfo(), smbDirectory)
+			const mount = mounts.find(entry => entry.name === name)
+			if (!mount)
+				throw new RequestError(404, 'The SMB drive is no longer mounted.')
+			const labels = await readState(smbLabelsFile, { missing: {}, label: 'SMB mount labels' })
+			const key = JSON.stringify([name, mount.source])
+			if (label === name)
+				delete labels[key]
+			else
+				labels[key] = label
+			await writeState(smbLabelsFile, labels)
+			return describeSmbMounts(mounts, labels)
+		})
 	}
 
 	async function openFile(path) {
@@ -441,6 +477,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		list,
 		mounts,
 		smbMounts,
+		renameSmbMount,
 		openFile,
 		upload,
 		async archivePaths(paths) {

@@ -22,11 +22,18 @@ export const smbErrors = {
 	unavailable: [503, 'The SMB mount service is unavailable. Check the Files host configuration.'],
 }
 
-export function smbRequest(action, body) {
-	const name = typeof body?.name === 'string'
-		? body.name.trim()
+export function smbDriveName(value) {
+	const name = typeof value === 'string'
+		? value.trim()
 		: ''
-	if (!driveName.test(name))
+	return driveName.test(name)
+		? name
+		: ''
+}
+
+export function smbRequest(action, body) {
+	const name = smbDriveName(body?.name)
+	if (!name)
 		return { error: 'invalidName' }
 	if (action === 'unmount')
 		return { action, name }
@@ -66,15 +73,22 @@ export function smbRequest(action, body) {
 	}
 }
 
-export function smbNames(mountInfo, directory) {
+export function smbMountEntries(mountInfo, directory) {
 	const prefix = `${directory}/`
-	const names = new Set()
-	for (const { path, type } of mountEntries(mountInfo)) {
+	const mounts = new Map()
+	for (const { path, type, source } of mountEntries(mountInfo)) {
 		const name = path.startsWith(prefix) && path.slice(prefix.length)
 		if (name && driveName.test(name) && (type === 'cifs' || type === 'smb3'))
-			names.add(name)
+			mounts.set(name, source)
 	}
-	return [...names].sort()
+	return Array.from(mounts.keys()).sort().map(name => ({
+		name,
+		source: mounts.get(name),
+	}))
+}
+
+export function smbNames(mountInfo, directory) {
+	return smbMountEntries(mountInfo, directory).map(({ name }) => name)
 }
 
 export function callSmbHost(path, request) {
