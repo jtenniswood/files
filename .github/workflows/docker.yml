@@ -1,24 +1,26 @@
-name: Docker image
+name: Recover Files SMB image
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  SOURCE_REVISION: dbfb049bb00400e15f4716b6f7d6f585ee914a9b
+
 jobs:
   test:
     name: Build and smoke test
-    runs-on: [self-hosted, Linux, X64, files, runner]
-    timeout-minutes: 15
+    if: github.repository == 'jtenniswood/files' && github.ref == 'refs/heads/network/files-smb-image-dbfb049' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
       FILES_TEST_IMAGE: file-browser:test-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SOURCE_REVISION }}
           persist-credentials: false
       - name: Build the dashboard and run the full regression suite
         run: |
@@ -56,30 +58,56 @@ jobs:
         run: docker image rm "$FILES_TEST_IMAGE" "$FILES_TEST_IMAGE-regression" || true
 
   publish:
-    name: Publish to GitHub Container Registry
+    name: Publish only the SMB recovery tag
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: [self-hosted, Linux, X64, files, runner]
-    timeout-minutes: 20
+    if: github.repository == 'jtenniswood/files' && github.ref == 'refs/heads/network/files-smb-image-dbfb049' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     concurrency:
-      group: file-browser-publish
-      cancel-in-progress: true
+      group: files-smb-recovery-dbfb049bb004
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SOURCE_REVISION }}
           persist-credentials: false
-      - name: Publish amd64 and arm64 images
+      - name: Verify exact source and require an unpublished recovery tag
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
+          python3 - <<'PY'
+          import json
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          with urlopen('https://ghcr.io/token?service=ghcr.io&scope=repository:jtenniswood/files:pull', timeout=10) as r:
+              token = json.load(r)['token']
+          req = Request('https://ghcr.io/v2/jtenniswood/files/manifests/smb-root-dbfb049bb004', method='HEAD', headers={
+              'Authorization': 'Bearer ' + token,
+              'Accept': 'application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json',
+          })
+          try:
+              with urlopen(req, timeout=10):
+                  raise SystemExit('Recovery tag already exists. Refusing to overwrite it.')
+          except HTTPError as exc:
+              if exc.code != 404:
+                  raise
+          print('Recovery tag is absent.')
+          PY
+      - name: Publish the exact source as a recovery-only tag
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker buildx create --use
-          docker buildx build --platform linux/amd64,linux/arm64 --push \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$image:latest" --tag "$image:sha-${GITHUB_SHA::12}" .
+          unset GHCR_TOKEN
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=mode=min --push \
+            --label "org.opencontainers.image.source=https://github.com/jtenniswood/files" \
+            --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
+            --tag ghcr.io/jtenniswood/files:smb-root-dbfb049bb004 .
