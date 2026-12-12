@@ -84,6 +84,8 @@ Uncomment the optional `/mnt` bind mount under `volumes` in `compose.yaml`, then
 
 Each readable folder directly inside `/mnt` appears as a drive. For example, `/mnt/Photos` appears as **Photos**, and `/mnt/Photos/2026` stays inside it. Files skips loose files and symbolic links. You don't need to list these drives in `FILES_MOUNT_POINTS`. Reload Files after adding or removing folders. The container user can edit drive contents wherever host permissions allow.
 
+Right-click **DATA** or another local drive and choose **Rename mount** to change its sidebar name in this browser. The drive's path stays the same. Clear the name and choose **Rename** to restore the default.
+
 Right-click a drive and choose **Hide from sidebar**. To restore a drive, open **Settings → Preferences → Hidden drives** and choose **Show in sidebar** beside its path. Hiding a drive only changes this browser's sidebar. The drive stays connected and accessible by path.
 
 ## Connect from another device
