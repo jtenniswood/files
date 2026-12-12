@@ -1,10 +1,10 @@
 import { saveJsonPreference, savePreference } from '@/browserPreferences'
-import { emptyUser, FILE_SORT_STORAGE_KEY, HIDDEN_DRIVES_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY } from './state'
 import {
 	APP_LAUNCH_EXCEPTIONS_KEY,
 	APP_LAUNCH_IFRAME_KEY,
 } from '@/mixins/app/appLaunchPreference'
-import { LOGIN_STYLES, cacheLoginStyle } from '@/views/loginStyle'
+import { cacheLoginStyle, LOGIN_STYLES } from '@/views/loginStyle'
+import { DRIVE_NAMES_STORAGE_KEY, emptyUser, FILE_SORT_STORAGE_KEY, HIDDEN_DRIVES_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY } from './state'
 
 const mutations = {
 	// User and tokens
@@ -29,7 +29,9 @@ const mutations = {
 	// the server's own answer about the account; an answer without its rights (PUT /v1/users/current) keeps those already known for it
 	SET_USER(state, user) {
 		const keep = user && !('rights' in user) && user.id === state.user?.id && Array.isArray(state.user.rights)
-		state.user = keep ? { ...user, rights: state.user.rights } : user
+		state.user = keep
+			? { ...user, rights: state.user.rights }
+			: user
 		state.roleConfirmed = true
 		state.roleFailed = false
 	},
@@ -59,7 +61,9 @@ const mutations = {
 	},
 
 	SET_FIRST_ADMIN(state, where) {
-		state.firstAdmin = where === 'local' ? 'local' : 'web'
+		state.firstAdmin = where === 'local'
+			? 'local'
+			: 'web'
 	},
 
 	// Site
@@ -68,7 +72,9 @@ const mutations = {
 	},
 
 	SET_LOGIN_STYLE(state, style) {
-		state.loginStyle = LOGIN_STYLES.includes(style) ? style : 'classic'
+		state.loginStyle = LOGIN_STYLES.includes(style)
+			? style
+			: 'classic'
 		cacheLoginStyle(state.loginStyle)
 	},
 
@@ -126,6 +132,14 @@ const mutations = {
 
 	SET_IS_VIEW_GRID(state, val) {
 		state.isViewGird = val
+	},
+
+	SET_DRIVE_NAME(state, { path, name }) {
+		if (name && name !== path.split('/').pop())
+			state.driveNames[path] = name
+		else
+			delete state.driveNames[path]
+		saveJsonPreference(DRIVE_NAMES_STORAGE_KEY, state.driveNames)
 	},
 
 	SET_DRIVE_HIDDEN(state, { path, hidden }) {

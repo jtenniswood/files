@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createStore } from 'vuex'
 import mutations from '@/store/mutations'
+import { savedDriveNames } from '@/store/state'
 import StandaloneFilesSettings from '@/views/StandaloneFilesSettings.vue'
 import StandaloneMountList from './StandaloneMountList.vue'
 
@@ -15,10 +16,20 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 	localStorage.setItem(mountOrderKey, JSON.stringify(['/DATA/Offline', '/DATA', '/DATA/Archive']))
 	const getFileList = vi.fn()
 	const options = {
-		props: { paths: ['/DATA', '/DATA/Archive'], isActive: true },
+		props: {
+			paths: ['/DATA', '/DATA/Archive'],
+			isActive: true,
+		},
 		global: {
-			provide: { filePanel: { getFileList, rootPath: '/DATA' } },
-			mocks: { $store: { state: { currentPath: '/DATA' } }, $t: text => text },
+			provide: {
+				filePanel: { getFileList, rootPath: '/DATA' },
+			},
+			mocks: {
+				$store: {
+					state: { currentPath: '/DATA' },
+				},
+				$t: text => text,
+			},
 			stubs: { BIcon: true },
 		},
 	}
@@ -35,9 +46,64 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 
 	const reopened = mount(StandaloneMountList, {
 		...options,
-		props: { ...options.props, paths: [...options.props.paths, '/DATA/Offline'] },
+		props: {
+			...options.props,
+			paths: [...options.props.paths, '/DATA/Offline'],
+		},
 	})
 	expect(reopened.findAll('.mount-point').map(row => row.text())).toEqual(['Offline', 'Archive', 'DATA'])
+	reopened.unmount()
+})
+
+it('remembers local sidebar names by path and restores the default when cleared', async () => {
+	const prompt = vi.fn()
+	const getFileList = vi.fn()
+	const openSidebar = () => mount(StandaloneMountList, {
+		props: {
+			paths: ['/DATA', '/mnt/DATA'],
+		},
+		global: {
+			plugins: [
+				createStore({
+					state: {
+						driveNames: savedDriveNames(),
+					},
+					mutations,
+				}),
+			],
+			provide: {
+				filePanel: { getFileList, rootPath: '/DATA' },
+			},
+			mocks: {
+				$t: key => key,
+				$buefy: {
+					dialog: { prompt },
+				},
+			},
+			stubs: { BIcon: true },
+		},
+	})
+	async function rename(wrapper) {
+		await wrapper.get('.mount-point').trigger('contextmenu')
+		await wrapper.findAll('[role="menuitem"]')[1].trigger('click')
+		return prompt.mock.lastCall[0]
+	}
+
+	const sidebar = openSidebar()
+	const dialog = await rename(sidebar)
+	expect(dialog.inputAttrs).toMatchObject({ value: 'DATA', required: false })
+	await dialog.onConfirm('  Home  ')
+	expect(sidebar.findAll('.mount-point').map(row => row.text())).toEqual(['Home', 'DATA'])
+	await sidebar.get('.list-item').trigger('click')
+	expect(getFileList).toHaveBeenCalledWith('/DATA')
+	sidebar.unmount()
+
+	const reopened = openSidebar()
+	const reset = await rename(reopened)
+	expect(reset.inputAttrs.value).toBe('Home')
+	await reset.onConfirm('')
+	expect(reopened.get('.mount-point').text()).toBe('DATA')
+	expect(savedDriveNames()).toEqual({})
 	reopened.unmount()
 })
 
@@ -52,7 +118,10 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	})
 	const renamed = { ...drive, displayName: 'Backups' }
 	const renameSmbDrive = vi.fn().mockResolvedValue({
-		data: { success: 200, data: [renamed] },
+		data: {
+			success: 200,
+			data: [renamed],
+		},
 	})
 	const prompt = vi.fn()
 	const open = vi.fn()
@@ -69,7 +138,9 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 			},
 			mocks: {
 				$t: key => key,
-				$buefy: { dialog: { prompt } },
+				$buefy: {
+					dialog: { prompt },
+				},
 				$api: {
 					file: { disconnectSmbDrive, renameSmbDrive },
 				},
@@ -89,7 +160,7 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	const [local, smb] = wrapper.findAll('.mount-point')
 	await local.trigger('contextmenu')
 	expect(open).toHaveBeenCalledOnce()
-	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar'])
+	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar', 'Rename mount'])
 	await smb.trigger('contextmenu')
 	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar', 'Rename mount', 'Remove mount'])
 	await wrapper.get('button').trigger('click')
@@ -114,14 +185,19 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	expect(JSON.parse(localStorage.getItem('casaos-files-hidden-drives'))).toEqual([])
 	await wrapper.findAll('.mount-point')[1].trigger('contextmenu')
 	const [, rename, remove] = wrapper.findAll('button')
-	expect([rename.text(), remove.text()]).toEqual(['Rename mount', 'Remove mount'])
+	expect([
+		rename.text(),
+		remove.text(),
+	]).toEqual(['Rename mount', 'Remove mount'])
 	await rename.trigger('click')
 	const dialog = prompt.mock.calls[0][0]
 	expect(dialog.inputAttrs.value).toBe('Time Capsule')
 	await dialog.onConfirm('Backups')
 	expect(renameSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule', 'Backups')
 	expect(wrapper.emitted('smb-change')[0][0]).toEqual([renamed])
-	await wrapper.setProps({ smbDrives: [renamed] })
+	await wrapper.setProps({
+		smbDrives: [renamed],
+	})
 	expect(wrapper.findAll('.mount-point')[1].text()).toBe('Backups')
 	await wrapper.findAll('.mount-point')[1].trigger('contextmenu')
 	await remove.trigger('click')
