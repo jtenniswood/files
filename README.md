@@ -83,7 +83,7 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
    sudo systemctl enable --now files-smb.socket files-smb.service
    ```
 
-3. Create an empty `SMB Drives` directory inside the host data directory specified by `FILES_DIRECTORY`. Compose uses that folder for SMB drives while the overlay is active. Start Files using the SMB overlay.
+3. Start Files using the SMB overlay. Compose binds the host SMB mounts to `/smb` inside the container.
 
    ```sh
    docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
@@ -92,6 +92,8 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
 4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Right-click the drive in the sidebar and choose **Rename mount** to change its display name or **Remove mount** to unmount the share.
 
 Files connects to SMB3 shares over port 445. Use the configured HTTPS address when connecting from another machine. The host retains active mounts across Files and container restarts. After a host reboot, use **+** next to **Files** to reconnect. Files does not save share passwords.
+
+When upgrading from an earlier SMB overlay, recreate the Files container with the updated overlay and image. The old `SMB Drives` directory in the host data folder can be removed if it is empty. Update any saved links to use `/smb/<drive>` as the share path.
 
 Use the same Compose files when updating or restarting Files. For SMB mount errors, see `sudo journalctl -u files-smb.service` and the host kernel log.
 
