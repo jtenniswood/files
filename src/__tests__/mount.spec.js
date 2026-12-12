@@ -106,6 +106,7 @@ const mocks = {
 	$api,
 	$openAPI: $api,
 	$EventBus: createEventBus(),
+	$standaloneFiles: false,
 	$messageBus: Object.assign(() => {}, { on: () => {}, off: () => {}, emit: () => {} }),
 	$baseIp: '127.0.0.1',
 	$baseURL: '127.0.0.1',
