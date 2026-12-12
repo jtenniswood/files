@@ -9,7 +9,7 @@
 				@keydown.shift.f10="openPinMenu($event, item)" />
 		</template>
 	</draggable>
-	<sidebar-context-menu ref="pinMenu" :action="$t('Unpin')" :label="$t('Pinned')" @select="unpin" />
+	<sidebar-context-menu ref="pinMenu" :actions="[{ id: 'unpin', label: $t('Unpin') }]" :label="$t('Pinned')" @select="unpin" />
 </template>
 
 <script>

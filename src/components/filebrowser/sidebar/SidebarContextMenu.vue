@@ -1,11 +1,11 @@
 <template>
 	<div ref="menu" class="dropdown file-dropdown sidebar-context-menu" popover="auto">
 		<div class="dropdown-menu">
-			<div class="dropdown-content" role="menu" :aria-label="label">
-				<button ref="action" role="menuitem" type="button" class="dropdown-item" @click="$emit('select')">
-					{{ action }}
+			<div class="dropdown-content" role="menu" :aria-label="label" @keydown.down.prevent="moveFocus(1)" @keydown.up.prevent="moveFocus(-1)">
+				<button v-for="action in actions" :key="action.id" role="menuitem" type="button" class="dropdown-item"
+					@click="$emit('select', action.id)">
+					{{ action.label }}
 				</button>
-				<slot />
 			</div>
 		</div>
 	</div>
@@ -15,7 +15,7 @@
 export default {
 	props: {
 		label: { type: String, required: true },
-		action: { type: String, required: true },
+		actions: { type: Array, required: true },
 	},
 	emits: ['select'],
 	methods: {
@@ -35,7 +35,12 @@ export default {
 			menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth))}px`
 			menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight))}px`
 			if (keyboard)
-				this.$refs.action.focus({ preventScroll: true })
+				menu.querySelector('button')?.focus({ preventScroll: true })
+		},
+		moveFocus(offset) {
+			const items = Array.from(this.$refs.menu.querySelectorAll('button'))
+			const index = items.indexOf(document.activeElement)
+			items[(index + offset + items.length) % items.length]?.focus()
 		},
 		close() {
 			const menu = this.$refs.menu

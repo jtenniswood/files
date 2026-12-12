@@ -97,7 +97,7 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
    docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
    ```
 
-4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. To unmount the share, right-click the drive in the sidebar and choose **Remove mount**.
+4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Right-click the drive in the sidebar and choose **Rename mount** to change its display name or **Remove mount** to unmount the share.
 
 Files connects to SMB3 shares over port 445. Use the configured HTTPS address when connecting from another machine. The host retains active mounts across Files and container restarts. After a host reboot, use **+** next to **Files** to reconnect. Files does not save share passwords.
 
