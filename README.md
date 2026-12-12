@@ -18,13 +18,14 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on the Docker host and follo
 
 The Compose file pulls `ghcr.io/jtenniswood/files:latest` from GitHub Container Registry. [View available image tags](https://github.com/jtenniswood/files/pkgs/container/files).
 
-## Choose a folder or port
+## Choose a storage folder, root path or port
 
 Set these options in `.env` beside `compose.yaml`, then run `docker compose up -d --wait` again.
 
 | Variable | What it controls | Default |
 | --- | --- | --- |
 | `FILES_DIRECTORY` | Host folder to manage. Use an existing absolute path to select a different folder. | `./files-data` |
+| `FILES_ROOT` | Top-level path shown in Files, such as `/Storage`. Paths `/mnt` and `/smb` are reserved for drives. | `/DATA` |
 | `FILES_MOUNT_POINTS` | JSON array of additional Docker mount destinations to show in the sidebar. | `[]` |
 | `FILES_PUBLISH_PORT` | Port on the Docker host. | `8080` |
 | `FILES_BIND_ADDRESS` | IP address on the Docker host where Files is available. | `127.0.0.1` |
@@ -33,13 +34,17 @@ Set these options in `.env` beside `compose.yaml`, then run `docker compose up -
 | `FILES_MAX_UPLOAD_BYTES` | Maximum upload size per file. | `10737418240` (10 GiB) |
 | `FILES_IMAGE` | Image tag to run. Set it to a `sha-…` tag to pin a specific build. | `ghcr.io/jtenniswood/files:latest` |
 
-With the default Docker setup, **Mount points** shows only **DATA**. Add any extra folder mounts under `/data` in Compose, then list their container destinations in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. Ordinary folders and mounts inherited from the host remain browsable inside **DATA**.
+To configure storage directly in `compose.yaml`, set `volumes[0].source` for the `files` service to your host folder or drive mount (for example, `/mnt/storage`). Set `environment.FILES_ROOT` to the path you want Files to show (for example, `/Storage`). Compose mounts the host folder at `/data` in the container. With this example, `/mnt/storage/Documents` appears as `/Storage/Documents` in Files.
+
+Changing `FILES_ROOT` preserves starred items. Update any saved browser links that use the previous root path.
+
+With the default Docker setup, **Mount points** shows only **DATA**. Add any extra folder mounts under `/data` in Compose, then list their container destinations in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. Ordinary folders and mounts inherited from the host remain browsable inside the Files root.
 
 The container user needs permission to read and write the host folder. If the service fails to start, run `docker compose logs files` and check that the folder exists and that `FILES_UID` and `FILES_GID` have access.
 
 ## Show host folders as drives
 
-Uncomment the optional `/mnt` bind mount under `volumes` in `compose.yaml`, then run `docker compose up -d --wait`. If you manage your own Docker configuration, add `-v /mnt:/mnt`. Keep the DATA directory separate from the folders you expose here.
+Uncomment the optional `/mnt` bind mount under `volumes` in `compose.yaml`, then run `docker compose up -d --wait`. If you manage your own Docker configuration, add `-v /mnt:/mnt`. Keep the Files root directory separate from the folders you expose here.
 
 Each readable folder directly inside `/mnt` appears as a drive. For example, `/mnt/Photos` appears as **Photos**, and `/mnt/Photos/2026` stays inside it. Files skips loose files and symbolic links. You don't need to list these drives in `FILES_MOUNT_POINTS`. Reload Files after adding or removing folders. The container user can edit drive contents wherever host permissions allow.
 

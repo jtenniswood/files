@@ -10,7 +10,7 @@ import { mountEntries } from './mount-info.mjs'
 import { smbDriveName, smbErrors, smbMountEntries, smbNames, smbPath } from './smb-drives.mjs'
 import { createChangeQueue, readState, writeState } from './state.mjs'
 
-export const rootPath = '/DATA'
+const defaultRootPath = '/DATA'
 export const drivesPath = '/mnt'
 const stateName = '.files-state'
 const listingBatchSize = 16
@@ -42,7 +42,7 @@ function invalidPart(part) {
 	return !part || part === '.' || part === '..' || /[\p{Cc}\\]/u.test(part) || Buffer.byteLength(part) > 255
 }
 
-function partsOf(path) {
+function partsOf(path, rootPath) {
 	const base = typeof path === 'string' && [rootPath, smbPath, drivesPath].find(root => path === root || path.startsWith(`${root}/`))
 	if (!base)
 		throw new RequestError(403, 'Choose a path inside Files.')
@@ -58,7 +58,7 @@ function isSupported(stat) {
 	return stat.isFile() || stat.isDirectory()
 }
 
-export function mountedPaths(mountInfo, root, mountPoints, base = rootPath) {
+export function mountedPaths(mountInfo, root, mountPoints, base = defaultRootPath) {
 	const prefix = root + sep
 	const paths = new Set()
 	for (const { path: mountPoint } of mountEntries(mountInfo)) {
@@ -117,7 +117,11 @@ async function readMountInfo() {
 		: ''
 }
 
-export async function openStorage(directory, mountPoints, getMountInfo = readMountInfo, smbDirectory, drivesDirectory) {
+export async function openStorage(directory, mountPoints, getMountInfo = readMountInfo, smbDirectory, drivesDirectory, rootPath = defaultRootPath) {
+	if (typeof rootPath !== 'string' || !rootPath.startsWith('/') || rootPath.slice(1).includes('/') || invalidPart(rootPath.slice(1)))
+		throw new Error('FILES_ROOT must be a top-level path such as /Storage.')
+	if (rootPath === smbPath || rootPath === drivesPath)
+		throw new Error('FILES_ROOT cannot use /smb or /mnt, which are reserved for drives.')
 	if (mountPoints !== undefined && (!Array.isArray(mountPoints) || mountPoints.some(path => typeof path !== 'string' || !isAbsolute(path))))
 		throw new Error('FILES_MOUNT_POINTS must be a JSON array of absolute container paths.')
 	await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -144,7 +148,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 
 	const drives = drivesDirectory && await realpath(drivesDirectory)
 	if (drives && (drives === sep || drives === root || drives.startsWith(root + sep) || root.startsWith(drives + sep)))
-		throw new Error('Use separate directories for DATA and host drives.')
+		throw new Error('Use separate directories for the Files root and host drives.')
 
 	// Docker may expose DATA again through a parent bind mount. Keep its
 	// private state out of listings, direct requests and recursive operations.
@@ -173,7 +177,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	const activeStages = new Set()
 
 	async function locate(path, { requireEntry = true, allowRoot = true } = {}) {
-		const { base, parts } = partsOf(path)
+		const { base, parts } = partsOf(path, rootPath)
 		const directory = directories.get(base)
 		if (!directory)
 			throw new RequestError(403, 'This storage location is disabled on this Files host.')
@@ -265,7 +269,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		const paths = mountPoints === undefined
 			? [rootPath]
 			: []
-		for (const path of mountedPaths(mountInfo, root, mountPoints)) {
+		for (const path of mountedPaths(mountInfo, root, mountPoints, rootPath)) {
 			try {
 				const { target, stat } = await locate(path)
 				if (stat.isDirectory()) {
@@ -393,7 +397,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	async function upload(path, relativePath, request, maxBytes) {
 		if (typeof relativePath !== 'string' || !relativePath)
 			throw new RequestError(400, 'The upload is missing a file name.')
-		const { base, parts } = partsOf(`${path}/${relativePath}`)
+		const { base, parts } = partsOf(`${path}/${relativePath}`, rootPath)
 		await staged(async (temporary) => {
 			let bytes = 0
 			const limit = new Transform({
@@ -418,7 +422,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 				const { stat } = await locate(path)
 				if (!stat.isDirectory())
 					throw new RequestError(400, 'Choose a folder.')
-				const parentDepth = partsOf(path).parts.length
+				const parentDepth = partsOf(path, rootPath).parts.length
 				for (let length = parentDepth + 1; length < parts.length; length++) {
 					const parent = `${base}/${parts.slice(0, length).join('/')}`
 					const entry = await locate(parent, { requireEntry: false, allowRoot: false })
@@ -438,7 +442,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			throw new RequestError(503, 'Files could not check mount points. Try again before moving or deleting files.')
 		})
 		const selected = new Set(paths)
-		const mounts = mountedPaths(info, root)
+		const mounts = mountedPaths(info, root, undefined, rootPath)
 		if (drives)
 			mounts.push(...mountedPaths(info, drives, undefined, drivesPath))
 		if (smbDirectory)
@@ -515,8 +519,15 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	}
 
 	const shortcutFile = join(state, 'shortcuts.json')
+	// Keep the original on-disk prefix so existing stars survive a root change.
+	function rebaseShortcuts(items, from, to) {
+		return items.map(item => item.path === from || item.path.startsWith(`${from}/`)
+			? { ...item, path: to + item.path.slice(from.length) }
+			: item)
+	}
 	return {
 		root,
+		rootPath,
 		state,
 		list,
 		mounts,
@@ -585,12 +596,12 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			const items = await readState(shortcutFile, { missing: [], label: 'shortcuts' })
 			if (!validShortcuts(items))
 				throw new RequestError(500, 'Files could not read starred items. Check shortcuts.json in .files-state.')
-			return items
+			return rebaseShortcuts(items, defaultRootPath, rootPath)
 		},
 		setShortcuts: items => change(async () => {
 			if (!validShortcuts(items))
 				throw new RequestError(400, 'Invalid starred files.')
-			await writeState(shortcutFile, items)
+			await writeState(shortcutFile, rebaseShortcuts(items, rootPath, defaultRootPath))
 			return items
 		}),
 	}

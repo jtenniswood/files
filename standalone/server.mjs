@@ -14,7 +14,7 @@ import { openAccounts } from './accounts.mjs'
 import { acceptedEncodings, staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
 import { callSmbHost, smbErrors, smbPath, smbRequest, smbRequestLimit } from './smb-drives.mjs'
-import { drivesPath, fileVersion, openStorage, RequestError, rootPath } from './storage.mjs'
+import { drivesPath, fileVersion, openStorage, RequestError } from './storage.mjs'
 
 const assetTypes = {
 	'.html': 'text/html; charset=utf-8',
@@ -240,6 +240,7 @@ function positiveInteger(value, label, fallback) {
 export async function createFilesServer({
 	assetsDirectory,
 	directory,
+	filesRoot,
 	drivesDirectory,
 	mountPoints,
 	getMountInfo,
@@ -261,7 +262,8 @@ export async function createFilesServer({
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
-	const store = await openStorage(directory, mountPoints, getMountInfo, smbHost ? smbDirectory : undefined, drivesDirectory)
+	const store = await openStorage(directory, mountPoints, getMountInfo, smbHost ? smbDirectory : undefined, drivesDirectory, filesRoot)
+	const { rootPath } = store
 	const accounts = await openAccounts(store.state, setupCode)
 	if (setupCode && accounts.setupRequired())
 		onSetupCode?.(setupCode)
@@ -450,6 +452,7 @@ async function start() {
 	const server = await createFilesServer({
 		assetsDirectory: fileURLToPath(new URL('../build/file-browser', import.meta.url)),
 		directory,
+		filesRoot: env.FILES_ROOT,
 		drivesDirectory: env.FILES_DRIVES_DIRECTORY,
 		mountPoints: env.FILES_MOUNT_POINTS === undefined ? undefined : JSON.parse(env.FILES_MOUNT_POINTS),
 		readSambaShares,

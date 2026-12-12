@@ -90,6 +90,54 @@ it('finds mount points inside the data directory and decodes their names', () =>
 	assert.deepEqual(mountedPaths('', '/data', []), [])
 })
 
+it('uses the configured root for browsing, mounts and starred items', async (t) => {
+	const workspace = await mkdtemp(join(tmpdir(), 'files-custom-root-'))
+	t.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
+	const assetsDirectory = join(workspace, 'assets')
+	const directory = await realpath(workspace).then(path => join(path, 'storage'))
+	const state = join(directory, '.files-state')
+	const archive = join(directory, 'Archive')
+	const drivesDirectory = join(workspace, 'drives')
+	const filesRoot = '/Team Files'
+	await mkdir(assetsDirectory)
+	await mkdir(state, { recursive: true })
+	await mkdir(archive)
+	await mkdir(join(drivesDirectory, 'Photos'), { recursive: true })
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	const pin = { name: 'Archive', path: '/DATA/Archive' }
+	const drivePin = { name: 'Photos', path: '/mnt/Photos' }
+	const shortcuts = join(state, 'shortcuts.json')
+	await writeFile(shortcuts, JSON.stringify([pin, drivePin]))
+	const { origin } = await startServer({
+		assetsDirectory,
+		directory,
+		filesRoot,
+		drivesDirectory,
+		mountPoints: [archive],
+		getMountInfo: async () => [
+			'99 1 0:1 /host ' + directory + ' rw - ext4 /dev/root rw',
+			'100 99 0:2 /archive ' + archive + ' rw - ext4 /dev/archive rw',
+		].join('\n'),
+	}, t)
+	const cookie = cookieOf(await submit(origin, '/v1/auth/setup', account))
+	const get = route => apiRequest(origin, route, { cookie })
+	const shortcutRoute = '/v1/users/current/custom/shortcut'
+	assert.deepEqual((await (await get('/v1/file/roots')).json()).data, {
+		roots: [filesRoot],
+		writable: [filesRoot, '/mnt/Photos'],
+		mount_points: [filesRoot, `${filesRoot}/Archive`, '/mnt/Photos'],
+	})
+	assert.equal((await get('/v1/folder?path=/DATA')).status, 403)
+	const { data } = await (await get(`/v1/folder?${new URLSearchParams({ path: filesRoot })}`)).json()
+	assert.deepEqual(data.content.map(item => item.path), [`${filesRoot}/Archive`])
+	const document = { name: 'Notes', path: `${filesRoot}/Notes.txt` }
+	assert.equal((await submit(origin, '/v1/file', { path: document.path }, cookie)).status, 200)
+	assert.equal(await readFile(join(directory, 'Notes.txt'), 'utf8'), '')
+	assert.deepEqual((await (await get(shortcutRoute)).json()).data, [{ ...pin, path: `${filesRoot}/Archive` }, drivePin])
+	assert.equal((await submit(origin, shortcutRoute, [document, drivePin], cookie)).status, 200)
+	assert.deepEqual(JSON.parse(await readFile(shortcuts, 'utf8')), [{ ...document, path: '/DATA/Notes.txt' }, drivePin])
+})
+
 it('standalone Files serves and updates only the configured data directory', async (t) => {
 	const directory = await mkdtemp(join(tmpdir(), 'recasaos-files-'))
 	t.onTestFinished(() => rm(directory, { recursive: true, force: true }))
