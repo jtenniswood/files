@@ -614,3 +614,27 @@ it('marks exact Samba share roots and refreshes them as host settings change', a
 	assert.deepEqual(await badges('/Documents'), [])
 	assert.deepEqual(await badges('/Documents'), ['Nested'])
 })
+
+it('returns writable host drives alongside DATA and refreshes them on reload', async (t) => {
+	const dir = await mkdtemp(join(tmpdir(), 'files-host-drives-'))
+	t.onTestFinished(() => rm(dir, { recursive: true, force: true }))
+	const drivesDirectory = join(dir, 'mnt')
+	await mkdir(join(drivesDirectory, 'Photos'), { recursive: true })
+	await writeFile(join(dir, 'index.html'), '<title>Files</title>')
+	const { origin } = await startServer({
+		assetsDirectory: dir,
+		directory: join(dir, 'data'),
+		drivesDirectory,
+	}, t)
+	const cookie = cookieOf(await submit(origin, '/v1/auth/setup', account))
+	const roots = async () => (await (await apiRequest(origin, '/v1/file/roots', { cookie })).json()).data
+	assert.deepEqual(await roots(), {
+		roots: ['/DATA'],
+		writable: ['/DATA', '/mnt/Photos'],
+		mount_points: ['/DATA', '/mnt/Photos'],
+	})
+	assert.equal((await submit(origin, '/v1/file', { path: '/mnt/Photos/test.txt' }, cookie)).status, 200)
+	assert.equal(await readFile(join(drivesDirectory, 'Photos/test.txt'), 'utf8'), '')
+	await mkdir(join(drivesDirectory, 'Music'))
+	assert.deepEqual((await roots()).mount_points, ['/DATA', '/mnt/Music', '/mnt/Photos'])
+})

@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createStore } from 'vuex'
+import mutations from '@/store/mutations'
+import StandaloneFilesSettings from '@/views/StandaloneFilesSettings.vue'
 import StandaloneMountList from './StandaloneMountList.vue'
 
 afterEach(() => localStorage.clear())
@@ -43,6 +46,10 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	const disconnectSmbDrive = vi.fn().mockResolvedValue({
 		data: { success: 200, data: [] },
 	})
+	const store = createStore({
+		state: { hiddenDrives: [], user: {} },
+		mutations,
+	})
 	const renamed = { ...drive, displayName: 'Backups' }
 	const renameSmbDrive = vi.fn().mockResolvedValue({
 		data: { success: 200, data: [renamed] },
@@ -56,6 +63,7 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 			smbDrives: [drive],
 		},
 		global: {
+			plugins: [store],
 			provide: {
 				filePanel: { rootPath: '/DATA' },
 			},
@@ -80,10 +88,32 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	t.onTestFinished(() => wrapper.unmount())
 	const [local, smb] = wrapper.findAll('.mount-point')
 	await local.trigger('contextmenu')
-	expect(open).not.toHaveBeenCalled()
-	await smb.trigger('contextmenu')
 	expect(open).toHaveBeenCalledOnce()
-	const [rename, remove] = wrapper.findAll('button')
+	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar'])
+	await smb.trigger('contextmenu')
+	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar', 'Rename mount', 'Remove mount'])
+	await wrapper.get('button').trigger('click')
+	expect(disconnectSmbDrive).not.toHaveBeenCalled()
+	expect(wrapper.findAll('.mount-point').map(row => row.text())).toEqual(['DATA'])
+	expect(JSON.parse(localStorage.getItem('casaos-files-hidden-drives'))).toEqual([drive.path])
+
+	const settings = mount(StandaloneFilesSettings, {
+		global: {
+			plugins: [store],
+			mocks: {
+				$route: { query: {} },
+				$t: key => key,
+			},
+			stubs: { RouterLink: true, BSwitch: true },
+		},
+	})
+	t.onTestFinished(() => settings.unmount())
+	expect(settings.get('.drive-path').text()).toBe(drive.path)
+	await settings.get('button[aria-label]').trigger('click')
+	expect(wrapper.findAll('.mount-point').map(row => row.text())).toEqual(['DATA', drive.name])
+	expect(JSON.parse(localStorage.getItem('casaos-files-hidden-drives'))).toEqual([])
+	await wrapper.findAll('.mount-point')[1].trigger('contextmenu')
+	const [, rename, remove] = wrapper.findAll('button')
 	expect([rename.text(), remove.text()]).toEqual(['Rename mount', 'Remove mount'])
 	await rename.trigger('click')
 	const dialog = prompt.mock.calls[0][0]
@@ -92,8 +122,8 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	expect(renameSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule', 'Backups')
 	expect(wrapper.emitted('smb-change')[0][0]).toEqual([renamed])
 	await wrapper.setProps({ smbDrives: [renamed] })
-	expect(smb.text()).toBe('Backups')
-	await smb.trigger('contextmenu')
+	expect(wrapper.findAll('.mount-point')[1].text()).toBe('Backups')
+	await wrapper.findAll('.mount-point')[1].trigger('contextmenu')
 	await remove.trigger('click')
 	await flushPromises()
 	expect(disconnectSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule')

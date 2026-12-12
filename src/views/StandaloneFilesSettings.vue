@@ -49,6 +49,14 @@
 							<b-switch aria-labelledby="hidden-files-title" :model-value="store.state.showHiddenFiles"
 								@update:model-value="store.commit('SET_SHOW_HIDDEN_FILES', $event)" />
 						</div>
+						<div v-if="store.state.hiddenDrives.length" class="preference-row">
+							<h3 class="has-text-weight-semibold">Hidden drives</h3>
+							<div v-for="path in store.state.hiddenDrives" :key="path" class="settings-row mt-2">
+								<span class="drive-path">{{ path }}</span>
+								<button class="button is-small" type="button" :aria-label="`Show ${path} in sidebar`"
+									@click="store.commit('SET_DRIVE_HIDDEN', { path, hidden: false })">Show in sidebar</button>
+							</div>
+						</div>
 					</div>
 				</section>
 				<section class="settings-section" aria-labelledby="security-title">
@@ -322,6 +330,10 @@ function factorChanged(value) {
 
 .theme-option input:checked + .theme-card .selection-mark {
 	visibility: visible;
+}
+
+.drive-path {
+	overflow-wrap: anywhere;
 }
 
 .preference-row :deep(.switch) {

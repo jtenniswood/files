@@ -1,5 +1,5 @@
 import { saveJsonPreference, savePreference } from '@/browserPreferences'
-import { FILE_SORT_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY, emptyUser } from './state'
+import { emptyUser, FILE_SORT_STORAGE_KEY, HIDDEN_DRIVES_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY } from './state'
 import {
 	APP_LAUNCH_EXCEPTIONS_KEY,
 	APP_LAUNCH_IFRAME_KEY,
@@ -126,6 +126,16 @@ const mutations = {
 
 	SET_IS_VIEW_GRID(state, val) {
 		state.isViewGird = val
+	},
+
+	SET_DRIVE_HIDDEN(state, { path, hidden }) {
+		const paths = new Set(state.hiddenDrives)
+		if (hidden)
+			paths.add(path)
+		else
+			paths.delete(path)
+		state.hiddenDrives = [...paths]
+		saveJsonPreference(HIDDEN_DRIVES_STORAGE_KEY, state.hiddenDrives)
 	},
 
 	SET_SHOW_HIDDEN_FILES(state, show) {

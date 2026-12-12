@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmod, link, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { chmod, link, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { Readable } from 'node:stream'
@@ -83,4 +83,39 @@ it('validates a whole copy selection before publishing and preserves folder cont
 	assert.equal(await readFile(join(drive, 'work', 'notes'), 'utf8'), 'original')
 	await assert.rejects(stat(join(store.root, 'work')), { code: 'ENOENT' })
 	assert.deepEqual((await readdir(drive)).sort(), ['docs', 'work'])
+})
+
+it('discovers only direct drive folders and protects drive roots and nested mounts', async (t) => {
+	const dir = await mkdtemp(join(tmpdir(), 'files-drives-'))
+	t.onTestFinished(() => rm(dir, { recursive: true, force: true }))
+	const drives = join(await realpath(dir), 'mnt')
+	await mkdir(join(drives, 'Media', 'nested', 'mount'), { recursive: true })
+	await writeFile(join(drives, 'ignore'), 'file')
+	await symlink(dir, join(drives, 'link'))
+	const data = join(dir, 'data')
+	const store = await openStorage(data, undefined, async () =>
+		`1 0 0:1 / ${drives}/Media/nested/mount rw - ext4 /dev/test rw`, undefined, drives)
+	assert.deepEqual(await store.mounts(), ['/DATA', '/mnt/Media'])
+	await mkdir(join(drives, 'New Drive'))
+	assert.deepEqual(await store.mounts(), ['/DATA', '/mnt/Media', '/mnt/New Drive'])
+	assert.deepEqual((await store.list('/mnt')).content.map(item => item.name), ['Media', 'New Drive'])
+	await assert.rejects(store.create('/mnt/Other', true), { status: 403 })
+	await assert.rejects(store.remove(['/mnt/Media']), { status: 403 })
+	await assert.rejects(store.rename('/mnt/Media', '/mnt/Other'), { status: 403 })
+	await assert.rejects(store.remove(['/mnt/Media/nested']), { status: 409 })
+	await assert.rejects(store.list('/mnt/link/data'), { status: 404 })
+	await assert.rejects(store.list('/mnt/Media/../link'), { status: 400 })
+	await assert.rejects(store.openFile('/mnt/ignore'), { status: 404 })
+
+	await store.upload('/mnt/Media', 'docs/test', Readable.from(['hello']), 64)
+	assert.equal(await readFile(join(drives, 'Media/docs/test'), 'utf8'), 'hello')
+	assert.deepEqual((await store.archivePaths(['/mnt/Media/docs'])).get(drives), ['Media/docs'])
+	await store.batchTask({
+		type: 'move',
+		item: [
+			{ from: '/mnt/Media/docs' },
+		],
+		to: '/DATA',
+	})
+	assert.equal(await readFile(join(data, 'docs/test'), 'utf8'), 'hello')
 })

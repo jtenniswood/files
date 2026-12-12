@@ -1,10 +1,10 @@
 <template>
-	<section v-if="paths.length" class="sidebar-mounts" :aria-label="$t('Mount points')">
+	<section v-if="mountItems.length" class="sidebar-mounts" :aria-label="$t('Mount points')">
 		<draggable v-model="mountItems" :animation="180" :delay="160" :delay-on-touch-only="true"
 			class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closeMountMenu">
 			<template #item="{ element: item, index }">
 				<tree-list-item :is-active="isActive" :item="item" class="mount-point" role="link" tabindex="0"
-					:aria-haspopup="item.smbDrive ? 'menu' : null"
+					aria-haspopup="menu"
 					aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" :title="$t('Drag to reorder, or use Alt + Up or Down')"
 					@contextmenu="openMountMenu($event, item)" @keydown.context-menu="openMountMenu($event, item)"
 					@keydown.shift.f10="openMountMenu($event, item)"
@@ -41,7 +41,11 @@ export default {
 	},
 	computed: {
 		mountMenuActions() {
+			const hide = { id: 'hide', label: this.$t('Hide from sidebar') }
+			if (!this.contextDrive?.smbDrive)
+				return [hide]
 			return [
+				hide,
 				{
 					id: 'rename',
 					label: this.$t('Rename mount'),
@@ -63,6 +67,8 @@ export default {
 					smbDrive: smbDrives.get(path),
 					visible: true,
 				}]))
+				for (const path of this.$store.state.hiddenDrives ?? [])
+					entries.delete(path)
 				return orderSidebarPaths(entries, this.mountOrder)
 			},
 			set(items) {
@@ -79,17 +85,21 @@ export default {
 	methods: {
 		openMountMenu(event, item) {
 			this.closeMountMenu()
-			if (!item.smbDrive || this.updatingMount)
+			if (this.updatingMount)
 				return
-			this.contextDrive = item.smbDrive
+			this.contextDrive = item
 			this.$refs.mountMenu.open(event)
 		},
 		closeMountMenu() {
 			this.$refs.mountMenu?.close()
 		},
 		selectMountAction(action) {
-			const drive = this.contextDrive
 			this.closeMountMenu()
+			if (action === 'hide') {
+				this.$store.commit('SET_DRIVE_HIDDEN', { path: this.contextDrive.path, hidden: true })
+				return
+			}
+			const drive = this.contextDrive?.smbDrive
 			if (!drive)
 				return
 			if (action === 'rename') {
