@@ -12,16 +12,14 @@
 				<b-input id="smb-drive-address" v-model.trim="address" :compat-fallthrough="false" :disabled="pending"
 					:has-counter="false" maxlength="512" placeholder="smb://nas.local/Media" required />
 			</b-field>
-			<div class="credentials">
-				<b-field class="mb-0" :label="$t('Username')" label-for="smb-drive-username">
-					<b-input id="smb-drive-username" v-model="username" :compat-fallthrough="false" :disabled="pending"
-						:has-counter="false" aria-describedby="smb-guest-hint" autocomplete="username" maxlength="128" />
-				</b-field>
-				<b-field class="mb-0" :label="$t('Password')" label-for="smb-drive-password">
-					<b-input id="smb-drive-password" v-model="password" :compat-fallthrough="false" :disabled="pending"
-						:has-counter="false" aria-describedby="smb-guest-hint" autocomplete="off" maxlength="512" type="password" />
-				</b-field>
-			</div>
+			<b-field :label="$t('Username')" label-for="smb-drive-username">
+				<b-input id="smb-drive-username" v-model="username" :compat-fallthrough="false" :disabled="pending"
+					:has-counter="false" aria-describedby="smb-guest-hint" autocomplete="username" maxlength="128" />
+			</b-field>
+			<b-field class="mb-0" :label="$t('Password')" label-for="smb-drive-password">
+				<b-input id="smb-drive-password" v-model="password" :compat-fallthrough="false" :disabled="pending"
+					:has-counter="false" aria-describedby="smb-guest-hint" autocomplete="off" maxlength="512" type="password" />
+			</b-field>
 			<p id="smb-guest-hint" class="settings-intro mt-2">{{ $t('Leave the credentials blank for a guest share.') }}</p>
 			<p v-if="error" class="help is-danger" role="alert">{{ error }}</p>
 		</section>
@@ -79,11 +77,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.credentials {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-	gap: 0.75rem;
-}
-</style>
