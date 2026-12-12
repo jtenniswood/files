@@ -1459,6 +1459,7 @@
   "Hide from sidebar": "Hide from sidebar",
   "Remove mount": "Remove mount",
   "Rename mount": "Rename mount",
+  "Sidebar name in this browser. Clear to restore the default.": "Sidebar name in this browser. Clear to restore the default.",
   "Drive name": "Drive name",
   "SMB share address": "SMB share address",
   "Leave the credentials blank for a guest share.": "Leave the credentials blank for a guest share.",
