@@ -19,8 +19,8 @@
 import Draggable from 'vuedraggable'
 import { reportFileError, requireSuccess } from '../fileOperations'
 import SidebarContextMenu from './SidebarContextMenu.vue'
+import { orderSidebarPaths, savedSidebarOrder, saveSidebarOrder } from './starred.js'
 import TreeListItem from './TreeListItem.vue'
-import { orderSidebarPaths, saveSidebarOrder, savedSidebarOrder } from './starred.js'
 
 const mountOrderKey = 'casaos-files-mount-order'
 
@@ -28,7 +28,10 @@ export default {
 	components: { Draggable, SidebarContextMenu, TreeListItem },
 	props: {
 		paths: { type: Array, required: true },
-		smbDrives: { type: Array, default: () => [] },
+		smbDrives: {
+			type: Array,
+			default: () => [],
+		},
 		isActive: Boolean,
 	},
 	emits: ['smb-change'],
@@ -41,32 +44,40 @@ export default {
 	},
 	computed: {
 		mountMenuActions() {
-			const hide = { id: 'hide', label: this.$t('Hide from sidebar') }
-			if (!this.contextDrive?.smbDrive)
-				return [hide]
-			return [
-				hide,
+			const actions = [
+				{
+					id: 'hide',
+					label: this.$t('Hide from sidebar'),
+				},
 				{
 					id: 'rename',
 					label: this.$t('Rename mount'),
 				},
-				{
+			]
+			if (this.contextDrive?.smbDrive) {
+				actions.push({
 					id: 'remove',
 					label: this.$t('Remove mount'),
-				},
-			]
+				})
+			}
+			return actions
 		},
 		mountItems: {
 			get() {
 				const smbDrives = new Map(this.smbDrives.map(drive => [drive.path, drive]))
-				const entries = new Map(this.paths.map(path => [path, {
-					name: smbDrives.get(path)?.displayName ?? path.split('/').pop(),
+				const entries = new Map(this.paths.map(path => [
 					path,
-					icon: 'storage-other',
-					pack: 'casa',
-					smbDrive: smbDrives.get(path),
-					visible: true,
-				}]))
+					{
+						name: smbDrives.has(path)
+							? smbDrives.get(path).displayName ?? smbDrives.get(path).name
+							: this.$store.state.driveNames?.[path] ?? path.split('/').pop(),
+						path,
+						icon: 'storage-other',
+						pack: 'casa',
+						smbDrive: smbDrives.get(path),
+						visible: true,
+					},
+				]))
 				for (const path of this.$store.state.hiddenDrives ?? [])
 					entries.delete(path)
 				return orderSidebarPaths(entries, this.mountOrder)
@@ -76,8 +87,13 @@ export default {
 				const visible = new Set(paths)
 				let index = 0
 				// Keep slots for temporarily disconnected mounts.
-				const order = this.mountOrder.map(path => visible.has(path) ? paths[index++] : path)
-				this.mountOrder = [...order, ...paths.slice(index)]
+				const order = this.mountOrder.map(path => visible.has(path)
+					? paths[index++]
+					: path)
+				this.mountOrder = [
+					...order,
+					...paths.slice(index),
+				]
 				saveSidebarOrder(mountOrderKey, this.mountOrder)
 			},
 		},
@@ -99,25 +115,27 @@ export default {
 				this.$store.commit('SET_DRIVE_HIDDEN', { path: this.contextDrive.path, hidden: true })
 				return
 			}
-			const drive = this.contextDrive?.smbDrive
-			if (!drive)
-				return
+			const { path, name: currentLabel, smbDrive: drive } = this.contextDrive
 			if (action === 'rename') {
-				const currentLabel = drive.displayName ?? drive.name
 				this.$buefy.dialog.prompt({
 					title: this.$t('Rename mount'),
-					message: this.$t('Drive name'),
-					inputAttrs: { value: currentLabel, maxlength: 64, required: true },
+					message: drive
+						? this.$t('Drive name')
+						: this.$t('Sidebar name in this browser. Clear to restore the default.'),
+					inputAttrs: { value: currentLabel, maxlength: 64, required: !!drive },
 					confirmText: this.$t('Rename'),
 					cancelText: this.$t('Cancel'),
 					trapFocus: true,
 					onConfirm: (value) => {
 						const label = value.trim()
-						if (label !== currentLabel)
+						if (label === currentLabel)
+							return
+						if (drive)
 							return this.updateMount(drive, () => this.$api.file.renameSmbDrive(drive.name, label))
+						this.$store.commit('SET_DRIVE_NAME', { path, name: label })
 					},
 				})
-			} else if (action === 'remove') {
+			} else if (action === 'remove' && drive) {
 				return this.updateMount(drive, () => this.$api.file.disconnectSmbDrive(drive.name))
 			}
 		},
