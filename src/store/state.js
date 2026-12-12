@@ -13,6 +13,8 @@ function storedUser() {
 }
 
 export const FILE_SORT_STORAGE_KEY = 'casaos-filebrowser-sort'
+export const HIDDEN_DRIVES_STORAGE_KEY = 'casaos-files-hidden-drives'
+const hiddenDrives = readJsonPreference(HIDDEN_DRIVES_STORAGE_KEY)
 export const SHOW_HIDDEN_FILES_STORAGE_KEY = 'casaos-filebrowser-show-hidden-files'
 
 // How Files sorts, as this browser last left it: name A to Z when nothing usable is stored.
@@ -80,6 +82,9 @@ const state = {
 	operateObject: null,
 	currentPath: '',
 	isViewGird: true,
+	hiddenDrives: Array.isArray(hiddenDrives)
+		? hiddenDrives.filter(path => typeof path === 'string')
+		: [],
 	showHiddenFiles: readPreference(SHOW_HIDDEN_FILES_STORAGE_KEY) === 'true',
 	...savedFileSort(),
 

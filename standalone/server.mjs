@@ -14,7 +14,7 @@ import { openAccounts } from './accounts.mjs'
 import { acceptedEncodings, staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
 import { callSmbHost, smbErrors, smbRequest, smbRequestLimit } from './smb-drives.mjs'
-import { RequestError, fileVersion, openStorage, rootPath } from './storage.mjs'
+import { drivesPath, fileVersion, openStorage, RequestError, rootPath } from './storage.mjs'
 
 const assetTypes = {
 	'.html': 'text/html; charset=utf-8',
@@ -180,9 +180,19 @@ async function sendFile(store, request, response, path, { download = false, text
 }
 
 async function sendArchive(store, response, paths) {
-	const entries = await store.archivePaths(paths)
+	const { directory, entries } = await store.archivePaths(paths)
 	const input = Buffer.from(`${entries.join('\0')}\0`)
-	const tar = spawn('tar', ['-czf', '-', '-C', store.root, '--null', '-T', '-'], { stdio: ['pipe', 'pipe', 'ignore'] })
+	const tar = spawn('tar', [
+		'-czf',
+		'-',
+		'-C',
+		directory,
+		'--null',
+		'-T',
+		'-',
+	], {
+		stdio: ['pipe', 'pipe', 'ignore'],
+	})
 	const finished = new Promise((resolve, reject) => {
 		tar.once('error', reject)
 		tar.once('close', code => code === 0 ? resolve() : reject(new Error(`Archive failed with exit code ${code}.`)))
@@ -233,6 +243,7 @@ function positiveInteger(value, label, fallback) {
 export async function createFilesServer({
 	assetsDirectory,
 	directory,
+	drivesDirectory,
 	mountPoints,
 	getMountInfo,
 	directAddress,
@@ -252,7 +263,7 @@ export async function createFilesServer({
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
-	const store = await openStorage(directory, mountPoints, getMountInfo)
+	const store = await openStorage(directory, mountPoints, getMountInfo, drivesDirectory)
 	const accounts = await openAccounts(store.state, setupCode)
 	if (setupCode && accounts.setupRequired())
 		onSetupCode?.(setupCode)
@@ -289,15 +300,20 @@ export async function createFilesServer({
 			const path = searchParams.get('path')
 			let data = null
 			switch (route) {
-				case 'GET /v1/file/roots':
+				case 'GET /v1/file/roots': {
+					const mounts = await store.mounts()
 					data = {
 						roots: [rootPath],
-						writable: [rootPath],
-						mount_points: await store.mounts(),
+						writable: [
+							rootPath,
+							...mounts.filter(path => path.startsWith(`${drivesPath}/`)),
+						],
+						mount_points: mounts,
 					}
 					if (smbHost)
 						data.smb_drives = await store.smbMounts().catch(() => [])
 					break
+				}
 				case 'POST /v1/file/smb-drives':
 				case 'DELETE /v1/file/smb-drives': {
 					if (!smbHost)
@@ -431,6 +447,7 @@ async function start() {
 	const server = await createFilesServer({
 		assetsDirectory: fileURLToPath(new URL('../build/file-browser', import.meta.url)),
 		directory,
+		drivesDirectory: env.FILES_DRIVES_DIRECTORY,
 		mountPoints: env.FILES_MOUNT_POINTS === undefined ? undefined : JSON.parse(env.FILES_MOUNT_POINTS),
 		readSambaShares,
 		smbHost: env.FILES_SMB_SOCKET && (request => callSmbHost(env.FILES_SMB_SOCKET, request)),

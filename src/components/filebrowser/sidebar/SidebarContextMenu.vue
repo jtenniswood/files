@@ -5,6 +5,7 @@
 				<button ref="action" role="menuitem" type="button" class="dropdown-item" @click="$emit('select')">
 					{{ action }}
 				</button>
+				<slot />
 			</div>
 		</div>
 	</div>

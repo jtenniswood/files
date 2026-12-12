@@ -1,17 +1,21 @@
 <template>
-	<section v-if="paths.length" class="sidebar-mounts" :aria-label="$t('Mount points')">
+	<section v-if="mountItems.length" class="sidebar-mounts" :aria-label="$t('Mount points')">
 		<draggable v-model="mountItems" :animation="180" :delay="160" :delay-on-touch-only="true"
 			class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closeMountMenu">
 			<template #item="{ element: item, index }">
 				<tree-list-item :is-active="isActive" :item="item" class="mount-point" role="link" tabindex="0"
-					:aria-haspopup="item.smbDrive ? 'menu' : null"
+					aria-haspopup="menu"
 					aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" :title="$t('Drag to reorder, or use Alt + Up or Down')"
 					@contextmenu="openMountMenu($event, item)" @keydown.context-menu="openMountMenu($event, item)"
 					@keydown.shift.f10="openMountMenu($event, item)"
 					@keydown.alt.up.prevent="move(index, -1)" @keydown.alt.down.prevent="move(index, 1)" />
 			</template>
 		</draggable>
-		<sidebar-context-menu ref="mountMenu" :action="$t('Remove mount')" :label="$t('Mount points')" @select="removeMount" />
+		<sidebar-context-menu ref="mountMenu" :action="$t('Hide from sidebar')" :label="$t('Mount points')" @select="hideMount">
+			<button v-if="contextDrive?.smbDrive" role="menuitem" type="button" class="dropdown-item" @click="removeMount">
+				{{ $t('Remove mount') }}
+			</button>
+		</sidebar-context-menu>
 	</section>
 </template>
 
@@ -51,6 +55,8 @@ export default {
 					smbDrive: smbDrives.get(path),
 					visible: true,
 				}]))
+				for (const path of this.$store.state.hiddenDrives ?? [])
+					entries.delete(path)
 				return orderSidebarPaths(entries, this.mountOrder)
 			},
 			set(items) {
@@ -67,16 +73,20 @@ export default {
 	methods: {
 		openMountMenu(event, item) {
 			this.closeMountMenu()
-			if (!item.smbDrive || this.removingMount)
+			if (this.removingMount)
 				return
-			this.contextDrive = item.smbDrive
+			this.contextDrive = item
 			this.$refs.mountMenu.open(event)
 		},
 		closeMountMenu() {
 			this.$refs.mountMenu?.close()
 		},
+		hideMount() {
+			this.closeMountMenu()
+			this.$store.commit('SET_DRIVE_HIDDEN', { path: this.contextDrive.path, hidden: true })
+		},
 		async removeMount() {
-			const drive = this.contextDrive
+			const drive = this.contextDrive?.smbDrive
 			if (this.removingMount || !drive || !this.smbDrives.some(item => item.path === drive.path))
 				return
 			this.closeMountMenu()

@@ -19,6 +19,12 @@ services:
         target: /data
         bind:
           create_host_path: false
+      # Uncomment to show each folder under the host's /mnt as a drive.
+      # - type: bind
+      #   source: /mnt
+      #   target: /mnt
+      #   bind:
+      #     create_host_path: false
     read_only: true
     cap_drop:
       - ALL

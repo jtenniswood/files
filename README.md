@@ -37,6 +37,14 @@ With the default Docker setup, **Mount points** shows only **DATA**. Add any ext
 
 The container user needs permission to read and write the host folder. If the service fails to start, run `docker compose logs files` and check that the folder exists and that `FILES_UID` and `FILES_GID` have access.
 
+## Show host folders as drives
+
+Uncomment the optional `/mnt` bind mount under `volumes` in `compose.yaml`, then run `docker compose up -d --wait`. If you manage your own Docker configuration, add `-v /mnt:/mnt`. Keep the DATA directory separate from the folders you expose here.
+
+Each readable folder directly inside `/mnt` appears as a drive. For example, `/mnt/Photos` appears as **Photos**, and `/mnt/Photos/2026` stays inside it. Files skips loose files and symbolic links. You don't need to list these drives in `FILES_MOUNT_POINTS`. Reload Files after adding or removing folders. The container user can edit drive contents wherever host permissions allow.
+
+Right-click a drive and choose **Hide from sidebar**. To restore a drive, open **Settings → Preferences → Hidden drives** and choose **Show in sidebar** beside its path. Hiding a drive only changes this browser's sidebar. The drive stays connected and accessible by path.
+
 ## Connect from another device
 
 Set `FILES_BIND_ADDRESS` in `.env` to the Docker host’s local network IP address, for example `192.168.1.50`. Run `docker compose up -d --wait`, then open `http://192.168.1.50:8080` from another device on the same network. Use your own IP address and the port you configured. Direct HTTP does not encrypt passwords or files in transit, so use it on a trusted network.
