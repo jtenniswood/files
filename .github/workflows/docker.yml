@@ -1,9 +1,6 @@
 name: Docker image
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,13 +9,14 @@ permissions:
 jobs:
   test:
     name: Build and smoke test
-    runs-on: [self-hosted, Linux, X64, files, runner]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       FILES_TEST_IMAGE: file-browser:test-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: e38e7f359a5e6368bc6d132d59fc02bffed9bdd7
           persist-credentials: false
       - name: Build the dashboard and run the full regression suite
         run: |
@@ -59,28 +57,40 @@ jobs:
   publish:
     name: Publish to GitHub Container Registry
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: [self-hosted, Linux, X64, files, runner]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/net697-hosted-release' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
-      group: file-browser-publish
-      cancel-in-progress: true
+      group: files-net697-one-off-publish
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: e38e7f359a5e6368bc6d132d59fc02bffed9bdd7
           persist-credentials: false
       - name: Publish amd64 and arm64 images
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_REVISION: e38e7f359a5e6368bc6d132d59fc02bffed9bdd7
         run: |
+          test "$GITHUB_REPOSITORY" = jtenniswood/files
+          test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$image:net697-${SOURCE_REVISION:0:12}"
+          if probe=$(docker buildx imagetools inspect "$tag" 2>&1); then
+            echo 'The NET-697 release tag already exists; refusing to write it again.' >&2
+            exit 1
+          elif ! printf '%s\n' "$probe" | grep -Fxq "ERROR: $tag: not found"; then
+            echo 'Could not establish that the NET-697 release tag is absent.' >&2
+            exit 1
+          fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
           docker buildx build --platform linux/amd64,linux/arm64 --push \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$image:latest" --tag "$image:sha-${GITHUB_SHA::12}" .
+            --label "org.opencontainers.image.revision=$SOURCE_REVISION" \
+            --tag "$tag" .
