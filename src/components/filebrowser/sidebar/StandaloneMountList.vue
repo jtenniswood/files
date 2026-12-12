@@ -11,7 +11,7 @@
 					@keydown.alt.up.prevent="move(index, -1)" @keydown.alt.down.prevent="move(index, 1)" />
 			</template>
 		</draggable>
-		<sidebar-context-menu ref="mountMenu" :action="$t('Remove mount')" :label="$t('Mount points')" @select="removeMount" />
+		<sidebar-context-menu ref="mountMenu" :actions="mountMenuActions" :label="$t('Mount points')" @select="selectMountAction" />
 	</section>
 </template>
 
@@ -36,15 +36,27 @@ export default {
 		return {
 			mountOrder: savedSidebarOrder(mountOrderKey),
 			contextDrive: null,
-			removingMount: false,
+			updatingMount: false,
 		}
 	},
 	computed: {
+		mountMenuActions() {
+			return [
+				{
+					id: 'rename',
+					label: this.$t('Rename mount'),
+				},
+				{
+					id: 'remove',
+					label: this.$t('Remove mount'),
+				},
+			]
+		},
 		mountItems: {
 			get() {
 				const smbDrives = new Map(this.smbDrives.map(drive => [drive.path, drive]))
 				const entries = new Map(this.paths.map(path => [path, {
-					name: path.split('/').pop(),
+					name: smbDrives.get(path)?.displayName ?? path.split('/').pop(),
 					path,
 					icon: 'storage-other',
 					pack: 'casa',
@@ -67,7 +79,7 @@ export default {
 	methods: {
 		openMountMenu(event, item) {
 			this.closeMountMenu()
-			if (!item.smbDrive || this.removingMount)
+			if (!item.smbDrive || this.updatingMount)
 				return
 			this.contextDrive = item.smbDrive
 			this.$refs.mountMenu.open(event)
@@ -75,19 +87,41 @@ export default {
 		closeMountMenu() {
 			this.$refs.mountMenu?.close()
 		},
-		async removeMount() {
+		selectMountAction(action) {
 			const drive = this.contextDrive
-			if (this.removingMount || !drive || !this.smbDrives.some(item => item.path === drive.path))
-				return
 			this.closeMountMenu()
-			this.removingMount = true
+			if (!drive)
+				return
+			if (action === 'rename') {
+				const currentLabel = drive.displayName ?? drive.name
+				this.$buefy.dialog.prompt({
+					title: this.$t('Rename mount'),
+					message: this.$t('Drive name'),
+					inputAttrs: { value: currentLabel, maxlength: 64, required: true },
+					confirmText: this.$t('Rename'),
+					cancelText: this.$t('Cancel'),
+					trapFocus: true,
+					onConfirm: (value) => {
+						const label = value.trim()
+						if (label !== currentLabel)
+							return this.updateMount(drive, () => this.$api.file.renameSmbDrive(drive.name, label))
+					},
+				})
+			} else if (action === 'remove') {
+				return this.updateMount(drive, () => this.$api.file.disconnectSmbDrive(drive.name))
+			}
+		},
+		async updateMount(drive, request) {
+			if (this.updatingMount || !this.smbDrives.some(item => item.path === drive.path))
+				return
+			this.updatingMount = true
 			try {
-				const response = await this.$api.file.disconnectSmbDrive(drive.name)
+				const response = await request()
 				this.$emit('smb-change', requireSuccess(response))
 			} catch (error) {
 				reportFileError(this, error)
 			} finally {
-				this.removingMount = false
+				this.updatingMount = false
 			}
 		},
 		move(from, offset) {

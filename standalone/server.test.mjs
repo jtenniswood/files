@@ -527,6 +527,23 @@ it('controls SMB drives only for signed-in users and reports mounts visible to F
 	const folder = await apiRequest(origin, `/v1/folder?path=${encodeURIComponent(path)}`, { cookie })
 	assert.equal((await folder.json()).data.content[0].name, 'example.txt')
 
+	const rename = { name: 'Media', displayName: ' My backups ' }
+	assert.equal((await submit(origin, route, rename, undefined, 'PUT')).status, 401)
+	assert.equal((await submit(origin, route, { ...rename, displayName: 'bad/path' }, cookie, 'PUT')).status, 400)
+	assert.equal((await submit(origin, route, { ...rename, name: 'Missing' }, cookie, 'PUT')).status, 404)
+	const renamed = await submit(origin, route, rename, cookie, 'PUT')
+	assert.equal(renamed.status, 200)
+	const labeled = [{ name: 'Media', path, displayName: 'My backups' }]
+	assert.deepEqual((await renamed.json()).data, labeled)
+	const refreshedRoots = await apiRequest(origin, '/v1/file/roots', { cookie })
+	assert.deepEqual((await refreshedRoots.json()).data.smb_drives, labeled)
+	const originalMountInfo = mountInfo
+	mountInfo = mountInfo.replace('//nas.local/Media', '//other.local/Media')
+	const reusedRoots = await apiRequest(origin, '/v1/file/roots', { cookie })
+	assert.deepEqual((await reusedRoots.json()).data.smb_drives, expected)
+	mountInfo = originalMountInfo
+	assert.equal(smbHost.mock.calls.length, 1)
+
 	const detached = await submit(origin, route, { name: 'Media' }, cookie, 'DELETE')
 	assert.equal(detached.status, 200)
 	assert.deepEqual((await detached.json()).data, [])

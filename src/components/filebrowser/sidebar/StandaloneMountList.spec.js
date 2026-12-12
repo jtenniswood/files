@@ -38,11 +38,16 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 	reopened.unmount()
 })
 
-it('offers removal only on SMB drives and refreshes the mount list after unmounting', async (t) => {
+it('renames and removes SMB drives from their mount menu', async (t) => {
 	const drive = { name: 'Time Capsule', path: '/DATA/SMB Drives/Time Capsule' }
 	const disconnectSmbDrive = vi.fn().mockResolvedValue({
 		data: { success: 200, data: [] },
 	})
+	const renamed = { ...drive, displayName: 'Backups' }
+	const renameSmbDrive = vi.fn().mockResolvedValue({
+		data: { success: 200, data: [renamed] },
+	})
+	const prompt = vi.fn()
 	const open = vi.fn()
 	const close = vi.fn()
 	const wrapper = mount(StandaloneMountList, {
@@ -56,16 +61,18 @@ it('offers removal only on SMB drives and refreshes the mount list after unmount
 			},
 			mocks: {
 				$t: key => key,
+				$buefy: { dialog: { prompt } },
 				$api: {
-					file: { disconnectSmbDrive },
+					file: { disconnectSmbDrive, renameSmbDrive },
 				},
 			},
 			stubs: {
 				BIcon: true,
 				SidebarContextMenu: {
-					props: ['action'],
+					props: ['actions'],
 					methods: { open, close },
-					template: '<button type="button" @click="$emit(\'select\')">{{ action }}</button>',
+					template: `<div><button v-for="action in actions" :key="action.id" type="button"
+						@click="$emit('select', action.id)">{{ action.label }}</button></div>`,
 				},
 			},
 		},
@@ -76,10 +83,19 @@ it('offers removal only on SMB drives and refreshes the mount list after unmount
 	expect(open).not.toHaveBeenCalled()
 	await smb.trigger('contextmenu')
 	expect(open).toHaveBeenCalledOnce()
-	expect(wrapper.get('button').text()).toBe('Remove mount')
-	await wrapper.get('button').trigger('click')
+	const [rename, remove] = wrapper.findAll('button')
+	expect([rename.text(), remove.text()]).toEqual(['Rename mount', 'Remove mount'])
+	await rename.trigger('click')
+	const dialog = prompt.mock.calls[0][0]
+	expect(dialog.inputAttrs.value).toBe('Time Capsule')
+	await dialog.onConfirm('Backups')
+	expect(renameSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule', 'Backups')
+	expect(wrapper.emitted('smb-change')[0][0]).toEqual([renamed])
+	await wrapper.setProps({ smbDrives: [renamed] })
+	expect(smb.text()).toBe('Backups')
+	await smb.trigger('contextmenu')
+	await remove.trigger('click')
 	await flushPromises()
 	expect(disconnectSmbDrive).toHaveBeenCalledExactlyOnceWith('Time Capsule')
-	expect(wrapper.emitted('smb-change')).toHaveLength(1)
-	expect(wrapper.emitted('smb-change')[0][0]).toEqual([])
+	expect(wrapper.emitted('smb-change')[1][0]).toEqual([])
 })
