@@ -1,16 +1,9 @@
 <template>
 	<form class="modal-card" @submit.prevent="connect">
 		<header class="modal-card-head">
-			<h3 class="title is-header">{{ $t('SMB drives') }}</h3>
+			<h3 class="title is-header">{{ $t('Add SMB share') }}</h3>
 		</header>
 		<section class="modal-card-body">
-			<ul v-if="drives.length" class="smb-drive-list mb-5">
-				<li v-for="drive in drives" :key="drive.path">
-					<b-button :disabled="pending" class="smb-drive-link" type="is-text" @click="open(drive.path)">
-						{{ drive.name }}
-					</b-button>
-				</li>
-			</ul>
 			<b-field :label="$t('Drive name')" label-for="smb-drive-name">
 				<b-input id="smb-drive-name" v-model.trim="name" :disabled="pending" maxlength="64" required />
 			</b-field>
@@ -40,13 +33,9 @@
 
 <script>
 export default {
-	props: {
-		initialDrives: { type: Array, required: true },
-	},
 	emits: ['change', 'close', 'open'],
 	data() {
 		return {
-			drives: this.initialDrives,
 			name: '',
 			address: '',
 			username: '',
@@ -56,10 +45,6 @@ export default {
 		}
 	},
 	methods: {
-		open(path) {
-			this.$emit('open', path)
-			this.$emit('close')
-		},
 		async connect() {
 			if (this.pending)
 				return
@@ -73,12 +58,14 @@ export default {
 					username,
 					password,
 				})
-				this.drives = response.data.data
+				const drives = response.data.data
 				this.password = ''
-				this.$emit('change', this.drives)
-				const drive = this.drives.find(drive => drive.name === name)
-				if (drive)
-					this.open(drive.path)
+				this.$emit('change', drives)
+				const drive = drives.find(drive => drive.name === name)
+				if (drive) {
+					this.$emit('open', drive.path)
+					this.$emit('close')
+				}
 			} catch (error) {
 				this.error = error.response?.data?.message || this.$t('Could not update SMB drives.')
 			} finally {
@@ -88,16 +75,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.smb-drive-list {
-	list-style: none;
-}
-
-.smb-drive-link {
-	min-width: 0;
-	white-space: normal;
-	overflow-wrap: anywhere;
-	text-align: left;
-}
-</style>
