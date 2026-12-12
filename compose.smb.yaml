@@ -11,7 +11,7 @@ services:
           create_host_path: false
       - type: bind
         source: /run/files-smb-drives
-        target: /data/SMB Drives
+        target: /smb
         bind:
           create_host_path: false
           propagation: rslave

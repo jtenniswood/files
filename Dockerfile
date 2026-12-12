@@ -17,7 +17,7 @@ COPY src ./src
 COPY public/third-party ./public/third-party
 COPY standalone/assets.mjs standalone/build.mjs standalone/index.html ./standalone/
 RUN corepack pnpm build:files
-RUN install -d -m 0750 /data
+RUN install -d -m 0750 /data && install -d -m 0755 /smb
 
 FROM node:24-bookworm-slim
 WORKDIR /app
@@ -26,6 +26,7 @@ COPY --from=build /app/build/file-browser ./build/file-browser
 COPY standalone/assets.mjs standalone/server.mjs standalone/storage.mjs standalone/state.mjs standalone/accounts.mjs standalone/totp.mjs standalone/samba.mjs standalone/smb-drives.mjs standalone/mount-info.mjs ./standalone/
 COPY LICENSE NOTICE ./
 COPY --from=build --chown=node:node /data /data
+COPY --from=build /smb /smb
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.FILES_PORT + '/healthz').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]

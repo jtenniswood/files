@@ -13,7 +13,7 @@ import { createGzip } from 'node:zlib'
 import { openAccounts } from './accounts.mjs'
 import { acceptedEncodings, staticAsset } from './assets.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
-import { callSmbHost, smbErrors, smbRequest, smbRequestLimit } from './smb-drives.mjs'
+import { callSmbHost, smbErrors, smbPath, smbRequest, smbRequestLimit } from './smb-drives.mjs'
 import { RequestError, fileVersion, openStorage, rootPath } from './storage.mjs'
 
 const assetTypes = {
@@ -181,14 +181,16 @@ async function sendFile(store, request, response, path, { download = false, text
 
 async function sendArchive(store, response, paths) {
 	const entries = await store.archivePaths(paths)
-	const input = Buffer.from(`${entries.join('\0')}\0`)
-	const tar = spawn('tar', ['-czf', '-', '-C', store.root, '--null', '-T', '-'], { stdio: ['pipe', 'pipe', 'ignore'] })
+	const args = ['-czf', '-']
+	for (const [directory, paths] of entries) {
+		// Treat option-like names and bsdtar's @archive syntax as ordinary files.
+		args.push('-C', directory, ...paths.map(path => /^[-@]/.test(path) ? `./${path}` : path))
+	}
+	const tar = spawn('tar', args, { stdio: ['ignore', 'pipe', 'ignore'] })
 	const finished = new Promise((resolve, reject) => {
 		tar.once('error', reject)
 		tar.once('close', code => code === 0 ? resolve() : reject(new Error(`Archive failed with exit code ${code}.`)))
 	})
-	tar.stdin.on('error', () => {})
-	tar.stdin.end(input)
 	response.setHeader('Content-Type', 'application/gzip')
 	response.setHeader('Content-Disposition', attachment('files.tar.gz'))
 	try {
@@ -241,6 +243,7 @@ export async function createFilesServer({
 	onSetupCode,
 	readSambaShares,
 	smbHost,
+	smbDirectory = smbPath,
 	maxUploadBytes = 10 * 1024 ** 3,
 }) {
 	const directHost = directAddress && ipHostname(directAddress)
@@ -252,7 +255,7 @@ export async function createFilesServer({
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
-	const store = await openStorage(directory, mountPoints, getMountInfo)
+	const store = await openStorage(directory, mountPoints, getMountInfo, smbHost ? smbDirectory : undefined)
 	const accounts = await openAccounts(store.state, setupCode)
 	if (setupCode && accounts.setupRequired())
 		onSetupCode?.(setupCode)

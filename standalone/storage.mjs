@@ -7,7 +7,7 @@ import { platform } from 'node:process'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { mountEntries } from './mount-info.mjs'
-import { smbFolder, smbNames } from './smb-drives.mjs'
+import { smbNames, smbPath } from './smb-drives.mjs'
 import { createChangeQueue, readState, writeState } from './state.mjs'
 
 export const rootPath = '/DATA'
@@ -42,29 +42,27 @@ function invalidPart(part) {
 }
 
 function partsOf(path) {
-	if (path === rootPath)
-		return []
-	if (typeof path !== 'string' || !path.startsWith(`${rootPath}/`))
-		throw new RequestError(403, 'Choose a path inside DATA.')
-	const parts = path.slice(rootPath.length + 1).split('/')
-	if (parts.some(invalidPart) || parts[0].toLowerCase() === stateName) {
+	const base = typeof path === 'string' && [rootPath, smbPath].find(root => path === root || path.startsWith(`${root}/`))
+	if (!base)
+		throw new RequestError(403, 'Choose a path inside Files.')
+	const parts = path === base ? [] : path.slice(base.length + 1).split('/')
+	if (parts.some(invalidPart) || (base === rootPath && parts[0]?.toLowerCase() === stateName))
 		throw new RequestError(400, 'Invalid file path.')
-	}
-	return parts
+	return { base, parts }
 }
 
 function isSupported(stat) {
 	return stat.isFile() || stat.isDirectory()
 }
 
-export function mountedPaths(mountInfo, root, mountPoints) {
+export function mountedPaths(mountInfo, root, mountPoints, base = rootPath) {
 	const prefix = root + sep
 	const paths = new Set()
 	for (const { path: mountPoint } of mountEntries(mountInfo)) {
 		if (mountPoint?.startsWith(prefix) && (mountPoints === undefined || mountPoints.includes(mountPoint)))
-			paths.add(rootPath + mountPoint.slice(root.length))
+			paths.add(base + mountPoint.slice(root.length))
 		else if (mountPoint === root && mountPoints !== undefined)
-			paths.add(rootPath)
+			paths.add(base)
 	}
 	return [...paths].sort()
 }
@@ -113,7 +111,7 @@ async function inspectTree(path) {
 }
 
 function hasSelectedAncestor(path, selected) {
-	for (let parent = dirname(path); parent !== rootPath; parent = dirname(parent)) {
+	for (let parent = dirname(path); parent !== sep; parent = dirname(parent)) {
 		if (selected.has(parent))
 			return true
 	}
@@ -126,7 +124,7 @@ async function readMountInfo() {
 		: ''
 }
 
-export async function openStorage(directory, mountPoints, getMountInfo = readMountInfo) {
+export async function openStorage(directory, mountPoints, getMountInfo = readMountInfo, smbDirectory) {
 	if (mountPoints !== undefined && (!Array.isArray(mountPoints) || mountPoints.some(path => typeof path !== 'string' || !isAbsolute(path))))
 		throw new Error('FILES_MOUNT_POINTS must be a JSON array of absolute container paths.')
 	await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -153,10 +151,15 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	const activeStages = new Set()
 
 	async function locate(path, { requireEntry = true, allowRoot = true } = {}) {
-		const parts = partsOf(path)
+		const { base, parts } = partsOf(path)
+		const directory = base === smbPath ? smbDirectory : root
+		if (!directory)
+			throw new RequestError(403, 'SMB drives are disabled on this Files host.')
 		if (!allowRoot && !parts.length)
-			throw new RequestError(403, 'The DATA folder itself cannot be changed.')
-		let target = root
+			throw new RequestError(403, 'A storage root cannot be changed.')
+		if (base === smbPath && parts.length && !(await mountedSmbNames()).includes(parts[0]))
+			throw new RequestError(404, 'The SMB drive is not mounted.')
+		let target = directory
 		let stat
 		for (const [index, part] of parts.entries()) {
 			target = join(target, part)
@@ -174,7 +177,8 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			target,
 			stat: parts.length
 				? stat
-				: await lstat(root),
+				: await lstat(directory),
+			directory,
 		}
 	}
 
@@ -199,7 +203,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		const { target, stat } = await locate(path)
 		if (!stat.isDirectory())
 			throw new RequestError(400, 'Choose a folder.')
-		const names = await readdir(target)
+		const names = path === smbPath ? await mountedSmbNames() : await readdir(target)
 		const content = []
 		// Bound outstanding filesystem work and keep readdir order, even on slow mounts.
 		for (let i = 0; i < names.length; i += listingBatchSize) {
@@ -230,9 +234,12 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		return paths
 	}
 
+	async function mountedSmbNames() {
+		return smbNames(await getMountInfo(), smbDirectory)
+	}
+
 	async function smbMounts() {
-		const info = await getMountInfo()
-		return smbNames(info, join(root, smbFolder)).map(name => ({ name, path: `${rootPath}/${smbFolder}/${name}` }))
+		return (await mountedSmbNames()).map(name => ({ name, path: `${smbPath}/${name}` }))
 	}
 
 	async function openFile(path) {
@@ -302,7 +309,7 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 	async function upload(path, relativePath, request, maxBytes) {
 		if (typeof relativePath !== 'string' || !relativePath)
 			throw new RequestError(400, 'The upload is missing a file name.')
-		const parts = partsOf(`${path}/${relativePath}`)
+		const { base, parts } = partsOf(`${path}/${relativePath}`)
 		await staged(async (temporary) => {
 			let bytes = 0
 			const limit = new Transform({
@@ -327,16 +334,16 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 				const { stat } = await locate(path)
 				if (!stat.isDirectory())
 					throw new RequestError(400, 'Choose a folder.')
-				const base = partsOf(path).length
-				for (let length = base + 1; length < parts.length; length++) {
-					const parent = `${rootPath}/${parts.slice(0, length).join('/')}`
+				const parentDepth = partsOf(path).parts.length
+				for (let length = parentDepth + 1; length < parts.length; length++) {
+					const parent = `${base}/${parts.slice(0, length).join('/')}`
 					const entry = await locate(parent, { requireEntry: false })
 					if (!entry.stat)
 						await mkdir(entry.target)
 					else if (!entry.stat.isDirectory())
 						throw new RequestError(409, 'A file already has the name of an upload folder.')
 				}
-				await publishUpload(temporary, await newEntry(`${rootPath}/${parts.join('/')}`))
+				await publishUpload(temporary, await newEntry(`${base}/${parts.join('/')}`))
 			})
 		})
 	}
@@ -347,7 +354,10 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 			throw new RequestError(503, 'Files could not check mount points. Try again before moving or deleting files.')
 		})
 		const selected = new Set(paths)
-		for (const mount of mountedPaths(info, root)) {
+		const mounts = mountedPaths(info, root)
+		if (smbDirectory)
+			mounts.push(...mountedPaths(info, smbDirectory, undefined, smbPath))
+		for (const mount of mounts) {
 			if (selected.has(mount) || hasSelectedAncestor(mount, selected))
 				throw new RequestError(409, 'A mount point or a folder containing one cannot be moved or deleted.')
 		}
@@ -430,11 +440,13 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		async archivePaths(paths) {
 			if (!paths.length)
 				throw new RequestError(400, 'Choose files to download.')
-			const entries = []
+			const entries = new Map()
 			for (const path of new Set(paths)) {
-				const { target } = await locate(path, { allowRoot: false })
+				const { target, directory } = await locate(path, { allowRoot: false })
 				await inspectTree(target)
-				entries.push(relative(root, target))
+				if (!entries.has(directory))
+					entries.set(directory, [])
+				entries.get(directory).push(relative(directory, target))
 			}
 			return entries
 		},

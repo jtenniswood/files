@@ -477,14 +477,16 @@ it('controls SMB drives only for signed-in users and reports mounts visible to F
 	const assetsDirectory = join(directory, 'assets')
 	const data = join(directory, 'data')
 	await mkdir(assetsDirectory)
-	await mkdir(join(data, 'SMB Drives', 'Media'), { recursive: true })
+	await mkdir(data)
+	await mkdir(join(directory, 'smb', 'Media'), { recursive: true })
+	const smbDirectory = await realpath(join(directory, 'smb'))
 	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
-	await writeFile(join(data, 'SMB Drives', 'Media', 'example.txt'), 'SMB file')
+	await writeFile(join(smbDirectory, 'Media', 'example.txt'), 'SMB file')
+	await writeFile(join(data, 'local.txt'), 'local file')
 	let mountInfo = ''
-	const dataPath = await realpath(data)
 	const smbHost = vi.fn(async ({ action }) => {
 		mountInfo = action === 'mount'
-			? `90 89 0:90 / ${dataPath.replaceAll(' ', '\\040')}/SMB\\040Drives/Media rw - cifs //nas.local/Media rw`
+			? `90 89 0:90 / ${smbDirectory.replaceAll(' ', '\\040')}/Media rw - cifs //nas.local/Media rw`
 			: ''
 		return null
 	})
@@ -492,6 +494,7 @@ it('controls SMB drives only for signed-in users and reports mounts visible to F
 		directory: data,
 		assetsDirectory,
 		smbHost,
+		smbDirectory,
 		getMountInfo: async () => mountInfo,
 	}, t)
 	const route = '/v1/file/smb-drives'
@@ -517,19 +520,33 @@ it('controls SMB drives only for signed-in users and reports mounts visible to F
 
 	const attached = await submit(origin, route, drive, cookie)
 	assert.equal(attached.status, 200)
-	const path = '/DATA/SMB Drives/Media'
+	const path = '/smb/Media'
 	const expected = [
 		{ name: 'Media', path },
 	]
 	assert.deepEqual((await attached.json()).data, expected)
 	const roots = await apiRequest(origin, '/v1/file/roots', { cookie })
 	assert.deepEqual((await roots.json()).data.smb_drives, expected)
-	const folder = await apiRequest(origin, `/v1/folder?path=${encodeURIComponent(path)}`, { cookie })
-	assert.equal((await folder.json()).data.content[0].name, 'example.txt')
+	const list = path => apiRequest(origin, `/v1/folder?path=${encodeURIComponent(path)}`, { cookie }).then(response => response.json())
+	assert.deepEqual((await list('/DATA')).data.content.map(item => item.name), ['local.txt'])
+	assert.deepEqual((await list('/smb')).data.content.map(item => item.path), [path])
+	assert.deepEqual((await list(path)).data.content.map(item => item.path), [`${path}/example.txt`])
+
+	const upload = new URLSearchParams({ path, relativePath: 'nested/new.txt', totalChunks: '1', chunkNumber: '1' })
+	const uploaded = await fetch(`${origin}/v2/casaos/file/upload?${upload}`, { method: 'POST', body: 'uploaded to SMB', headers: { Cookie: cookie } })
+	assert.equal(uploaded.status, 200)
+	assert.equal(await readFile(join(smbDirectory, 'Media', 'nested', 'new.txt'), 'utf8'), 'uploaded to SMB')
+
+	const archive = await apiRequest(origin, `/v1/batch?path=/DATA/local.txt&path=${path}/example.txt`, { cookie })
+	assert.equal(archive.status, 200)
+	const contents = execFileSync('tar', ['-tzf', '-'], { input: Buffer.from(await archive.arrayBuffer()), encoding: 'utf8' })
+	assert.deepEqual(contents.trim().split('\n'), ['local.txt', 'Media/example.txt'])
+	assert.equal((await submit(origin, '/v1/batch', [path], cookie, 'DELETE')).status, 409)
 
 	const detached = await submit(origin, route, { name: 'Media' }, cookie, 'DELETE')
 	assert.equal(detached.status, 200)
 	assert.deepEqual((await detached.json()).data, [])
+	assert.equal((await apiRequest(origin, `/v1/folder?path=${path}`, { cookie })).status, 404)
 	smbHost.mockResolvedValueOnce(null)
 	assert.equal((await submit(origin, route, drive, cookie)).status, 503)
 })

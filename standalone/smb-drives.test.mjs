@@ -31,12 +31,12 @@ it('validates drive names, share roots and option delimiters', () => {
 
 it('reports only direct SMB mount points under the managed directory', () => {
 	const info = [
-		'90 89 0:90 / /data/SMB\\040Drives/Family\\040Photos rw - cifs //nas/photos rw',
-		'91 89 0:91 / /data/SMB\\040Drives/Local rw - ext4 /dev/disk rw',
-		'92 89 0:92 / /data/SMB\\040Drives/Family\\040Photos/Sub rw - cifs //nas/sub rw',
-		'93 89 0:93 / /data/SMB\\040Drives2/Other rw - cifs //nas/other rw',
+		'90 89 0:90 / /smb/Family\\040Photos rw - cifs //nas/photos rw',
+		'91 89 0:91 / /smb/Local rw - ext4 /dev/disk rw',
+		'92 89 0:92 / /smb/Family\\040Photos/Sub rw - cifs //nas/sub rw',
+		'93 89 0:93 / /smb2/Other rw - cifs //nas/other rw',
 	]
-	assert.deepEqual(smbNames(info.join('\n'), '/data/SMB Drives'), ['Family Photos'])
+	assert.deepEqual(smbNames(info.join('\n'), '/smb'), ['Family Photos'])
 })
 
 it('mounts and unmounts over the private socket and keeps passwords out of command arguments', async (t) => {

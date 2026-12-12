@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { createConnection } from 'node:net'
 import { mountEntries } from './mount-info.mjs'
 
-export const smbFolder = 'SMB Drives'
+export const smbPath = '/smb'
 export const smbRequestLimit = 8192
 
 const driveName = /^[a-z\d][\w -]{0,63}$/i

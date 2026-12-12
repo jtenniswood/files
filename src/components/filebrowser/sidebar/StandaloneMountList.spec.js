@@ -39,7 +39,7 @@ it('reorders mounts independently of pins, restores their order, and opens them'
 })
 
 it('offers removal only on SMB drives and refreshes the mount list after unmounting', async (t) => {
-	const drive = { name: 'Time Capsule', path: '/DATA/SMB Drives/Time Capsule' }
+	const drive = { name: 'Time Capsule', path: '/smb/Time Capsule' }
 	const disconnectSmbDrive = vi.fn().mockResolvedValue({
 		data: { success: 200, data: [] },
 	})
