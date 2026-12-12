@@ -532,14 +532,26 @@ it('controls SMB drives only for signed-in users and reports mounts visible to F
 	assert.deepEqual((await list('/smb')).data.content.map(item => item.path), [path])
 	assert.deepEqual((await list(path)).data.content.map(item => item.path), [`${path}/example.txt`])
 
-	const upload = new URLSearchParams({ path, relativePath: 'nested/new.txt', totalChunks: '1', chunkNumber: '1' })
-	const uploaded = await fetch(`${origin}/v2/casaos/file/upload?${upload}`, { method: 'POST', body: 'uploaded to SMB', headers: { Cookie: cookie } })
+	const upload = new URLSearchParams({
+		path,
+		relativePath: 'nested/new.txt',
+		totalChunks: '1',
+		chunkNumber: '1',
+	})
+	const uploaded = await fetch(`${origin}/v2/casaos/file/upload?${upload}`, {
+		method: 'POST',
+		body: 'uploaded to SMB',
+		headers: { Cookie: cookie },
+	})
 	assert.equal(uploaded.status, 200)
 	assert.equal(await readFile(join(smbDirectory, 'Media', 'nested', 'new.txt'), 'utf8'), 'uploaded to SMB')
 
 	const archive = await apiRequest(origin, `/v1/batch?path=/DATA/local.txt&path=${path}/example.txt`, { cookie })
 	assert.equal(archive.status, 200)
-	const contents = execFileSync('tar', ['-tzf', '-'], { input: Buffer.from(await archive.arrayBuffer()), encoding: 'utf8' })
+	const contents = execFileSync('tar', ['-tzf', '-'], {
+		input: Buffer.from(await archive.arrayBuffer()),
+		encoding: 'utf8',
+	})
 	assert.deepEqual(contents.trim().split('\n'), ['local.txt', 'Media/example.txt'])
 	assert.equal((await submit(origin, '/v1/batch', [path], cookie, 'DELETE')).status, 409)
 

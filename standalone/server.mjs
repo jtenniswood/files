@@ -184,9 +184,14 @@ async function sendArchive(store, response, paths) {
 	const args = ['-czf', '-']
 	for (const [directory, paths] of entries) {
 		// Treat option-like names and bsdtar's @archive syntax as ordinary files.
-		args.push('-C', directory, ...paths.map(path => /^[-@]/.test(path) ? `./${path}` : path))
+		const names = paths.map(path => /^[-@]/.test(path)
+			? `./${path}`
+			: path)
+		args.push('-C', directory, ...names)
 	}
-	const tar = spawn('tar', args, { stdio: ['ignore', 'pipe', 'ignore'] })
+	const tar = spawn('tar', args, {
+		stdio: ['ignore', 'pipe', 'ignore'],
+	})
 	const finished = new Promise((resolve, reject) => {
 		tar.once('error', reject)
 		tar.once('close', code => code === 0 ? resolve() : reject(new Error(`Archive failed with exit code ${code}.`)))

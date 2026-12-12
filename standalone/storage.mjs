@@ -45,7 +45,9 @@ function partsOf(path) {
 	const base = typeof path === 'string' && [rootPath, smbPath].find(root => path === root || path.startsWith(`${root}/`))
 	if (!base)
 		throw new RequestError(403, 'Choose a path inside Files.')
-	const parts = path === base ? [] : path.slice(base.length + 1).split('/')
+	const parts = path === base
+		? []
+		: path.slice(base.length + 1).split('/')
 	if (parts.some(invalidPart) || (base === rootPath && parts[0]?.toLowerCase() === stateName))
 		throw new RequestError(400, 'Invalid file path.')
 	return { base, parts }
@@ -152,7 +154,9 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 
 	async function locate(path, { requireEntry = true, allowRoot = true } = {}) {
 		const { base, parts } = partsOf(path)
-		const directory = base === smbPath ? smbDirectory : root
+		const directory = base === smbPath
+			? smbDirectory
+			: root
 		if (!directory)
 			throw new RequestError(403, 'SMB drives are disabled on this Files host.')
 		if (!allowRoot && !parts.length)
@@ -203,7 +207,9 @@ export async function openStorage(directory, mountPoints, getMountInfo = readMou
 		const { target, stat } = await locate(path)
 		if (!stat.isDirectory())
 			throw new RequestError(400, 'Choose a folder.')
-		const names = path === smbPath ? await mountedSmbNames() : await readdir(target)
+		const names = path === smbPath
+			? await mountedSmbNames()
+			: await readdir(target)
 		const content = []
 		// Bound outstanding filesystem work and keep readdir order, even on slow mounts.
 		for (let i = 0; i < names.length; i += listingBatchSize) {
