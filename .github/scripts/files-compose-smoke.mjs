@@ -35,9 +35,14 @@ async function request(path, { method = 'GET', status = 200, host, json, body } 
 	return { text: Buffer.concat(chunks).toString('utf8'), headers: response.headers }
 }
 
+const filesRoot = process.env.FILES_ROOT || '/DATA'
+const drivePath = `${filesRoot}/Drive`
+const smokePath = `${filesRoot}/smoke`
+const folder = path => `/v1/folder?${new URLSearchParams({ path })}`
+
 assert.match((await request('/')).text, /<title>Files<\/title>/)
 await request('/', { host: 'untrusted.test', status: 403 })
-await request('/v1/folder?path=/DATA', { status: 401 })
+await request(folder(filesRoot), { status: 401 })
 
 const password = randomBytes(24).toString('hex')
 const setup = await request('/v1/auth/setup', {
@@ -50,24 +55,27 @@ assert.equal(JSON.parse(login.text).data.user.username, 'admin')
 cookie = login.headers['set-cookie']?.[0]?.split(';', 1)[0]
 assert.ok(cookie, 'Sign-in should return a session cookie')
 
-await request('/v1/folder', { method: 'POST', json: { path: '/DATA/smoke' } })
-const root = JSON.parse((await request('/v1/folder?path=/DATA')).text)
+const roots = JSON.parse((await request('/v1/file/roots')).text).data
+assert.deepEqual(roots.roots, [filesRoot])
+assert.deepEqual(roots.mount_points, [filesRoot, drivePath])
+await request('/v1/folder', { method: 'POST', json: { path: smokePath } })
+const root = JSON.parse((await request(folder(filesRoot))).text)
 assert.ok(root.data.content.some(entry => entry.name === 'smoke'))
 
-const upload = '/v2/casaos/file/upload?path=/DATA/Drive&relativePath=notes.txt&totalChunks=1&chunkNumber=1'
-const filePath = '/DATA/Drive/notes.txt'
+const upload = `/v2/casaos/file/upload?${new URLSearchParams({ path: drivePath, relativePath: 'notes.txt', totalChunks: 1, chunkNumber: 1 })}`
+const filePath = `${drivePath}/notes.txt`
 await request(upload, { method: 'POST', body: 'initial' })
 await request(upload, { method: 'POST', body: 'duplicate', status: 409 })
-assert.equal((await request(`/v1/file?path=${filePath}`)).text, 'initial')
+assert.equal((await request(`/v1/file?${new URLSearchParams({ path: filePath })}`)).text, 'initial')
 await request('/v1/file', { method: 'PUT', json: { path: filePath, content: 'edited' } })
 await request('/v1/batch/task', {
 	method: 'POST',
-	json: { type: 'copy', to: '/DATA/Drive', item: [{ from: '/DATA/smoke' }] },
+	json: { type: 'copy', to: drivePath, item: [{ from: smokePath }] },
 })
 await request('/v1/batch/task', {
 	method: 'POST',
-	json: { type: 'move', to: '/DATA/smoke', item: [{ from: filePath }] },
+	json: { type: 'move', to: smokePath, item: [{ from: filePath }] },
 })
 assert.equal(await readFile('/data/smoke/notes.txt', 'utf8'), 'edited')
-const drive = JSON.parse((await request('/v1/folder?path=/DATA/Drive')).text)
+const drive = JSON.parse((await request(folder(drivePath))).text)
 assert.deepEqual(drive.data.content.map(entry => entry.name), ['smoke'])

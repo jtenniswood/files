@@ -31,6 +31,7 @@ jobs:
         run: |
           export FILES_IMAGE="$FILES_TEST_IMAGE" FILES_BIND_ADDRESS=127.0.0.2
           export FILES_UID=1000 FILES_GID=1000
+          export FILES_ROOT="/Team Files" FILES_MOUNT_POINTS='["/data/Drive"]'
           work=$(mktemp -d)
           export COMPOSE_FILE="compose.yaml:$work/drive.yaml"
           export COMPOSE_PROJECT_NAME="files-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
