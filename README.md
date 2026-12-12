@@ -18,7 +18,49 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on the Docker host and follo
 
 The Compose file pulls `ghcr.io/jtenniswood/files:latest` from GitHub Container Registry. [View available image tags](https://github.com/jtenniswood/files/pkgs/container/files).
 
-## Choose a storage folder, root path or port
+## Set the Files root in Compose
+
+By default, Files opens at `/DATA` and shows the contents of `./files-data` beside `compose.yaml`. To use another folder or an existing drive mount, edit the `files` service in `compose.yaml`.
+
+1. Set the existing bind mount's `source` to the folder on the Docker host. The folder must already exist, and the user identified by `FILES_UID` and `FILES_GID` needs read and write access.
+2. Set `FILES_ROOT` under `environment` to the top-level path you want users to see. Leave it at `/DATA` if you only want to change the host folder. Use a single path segment such as `/Storage`. Files reserves `/mnt` and `/smb` for drives.
+
+For example, update these entries and keep the rest of the service settings. The bind mount's `target` stays at `/data` inside the container.
+
+```yaml
+services:
+  files:
+    environment:
+      FILES_ROOT: /Storage
+    volumes:
+      - type: bind
+        source: /srv/files
+        target: /data
+        bind:
+          create_host_path: false
+```
+
+From the directory containing `compose.yaml`, apply the change.
+
+```sh
+docker compose config --quiet
+docker compose up -d --wait
+```
+
+If you started Files with a Compose overlay, include the same `-f` arguments when you apply the change. Reload Files. A folder at `/srv/files/Documents` on the host now appears at `/Storage/Documents` in Files.
+
+You can also use `.env` beside the supplied `compose.yaml` by keeping the original variable references in the Compose file and adding these values to `.env`.
+
+```dotenv
+FILES_DIRECTORY=/srv/files
+FILES_ROOT=/Storage
+```
+
+Files stores the account and starred items in `.files-state` inside the host folder. Changing only `FILES_ROOT` preserves both. Update saved browser links that use the old path. Changing the host folder switches which files and account settings Files uses.
+
+If the container fails to start, run `docker compose logs files` and check the source directory and its permissions.
+
+## Other Docker settings
 
 Set these options in `.env` beside `compose.yaml`, then run `docker compose up -d --wait` again.
 
@@ -34,13 +76,7 @@ Set these options in `.env` beside `compose.yaml`, then run `docker compose up -
 | `FILES_MAX_UPLOAD_BYTES` | Maximum upload size per file. | `10737418240` (10 GiB) |
 | `FILES_IMAGE` | Image tag to run. Set it to a `sha-…` tag to pin a specific build. | `ghcr.io/jtenniswood/files:latest` |
 
-To configure storage directly in `compose.yaml`, set `volumes[0].source` for the `files` service to your host folder or drive mount (for example, `/mnt/storage`). Set `environment.FILES_ROOT` to the path you want Files to show (for example, `/Storage`). Compose mounts the host folder at `/data` in the container. With this example, `/mnt/storage/Documents` appears as `/Storage/Documents` in Files.
-
-Changing `FILES_ROOT` preserves starred items. Update any saved browser links that use the previous root path.
-
-With the default Docker setup, **Mount points** shows only **DATA**. Add any extra folder mounts under `/data` in Compose, then list their container destinations in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. Ordinary folders and mounts inherited from the host remain browsable inside the Files root.
-
-The container user needs permission to read and write the host folder. If the service fails to start, run `docker compose logs files` and check that the folder exists and that `FILES_UID` and `FILES_GID` have access.
+Under the default configuration, **Mount points** shows **DATA**. To show another mount in the sidebar, add it under `/data` in Compose and list its container path in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. Ordinary folders and mounts inherited from the host remain browsable inside the Files root.
 
 ## Show host folders as drives
 
@@ -121,7 +157,7 @@ The integration reads configured shares with `testparm` and enabled usershares w
 Run the small inventory service on the Samba host so it can read the host's configuration, including its include files. A private Unix socket passes relative folder paths to the container. Use the same numeric user for the service as `FILES_UID` in `.env`.
 
 1. On the Samba host, make sure `testparm`, `net`, and Node.js 24 are available. On Debian or Ubuntu, the commands are provided by `samba-common-bin`.
-2. From the Files checkout, create `/etc/systemd/system/files-samba.service` with the following contents. Replace the user, absolute data directory, Node executable, and checkout path with the values on your host. The data directory must be the same host directory as `FILES_DIRECTORY` in `.env`.
+2. From the Files checkout, create `/etc/systemd/system/files-samba.service` with the following contents. Replace the user, absolute data directory, Node executable, and checkout path with the values on your host. The data directory must be the same host directory as the Files bind mount's `source` in `compose.yaml` or `FILES_DIRECTORY` in `.env`.
 
    ```ini
    [Unit]
