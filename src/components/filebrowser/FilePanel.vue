@@ -11,7 +11,8 @@
 				<!-- Viewer End -->
 
 				<!-- NavBar Start -->
-				<b-sidebar ref="sidebar" v-model="isSideBarOpen" :overlay="isMobile" :position="sideBarPosition"
+				<b-sidebar ref="sidebar" v-model="isSideBarOpen" :class="{ 'files-floating-sidebar': $standaloneFiles }"
+					:overlay="isMobile" :position="sideBarPosition"
 					fullheight>
 					<div class="nav-bar is-flex is-flex-direction-column">
 						<div class="is-flex-grow-1 is-flex-shrink-1 nav-bar-top scrollbars-light">
@@ -21,7 +22,8 @@
 								<div class="is-flex is-align-items-center pt-3">
 									<div class="is-flex-grow-1">
 										<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
-											{{ $t("Files") }}
+											<img v-if="$standaloneFiles" :src="require('@/assets/img/app/files.svg')" alt="" width="24" height="24">
+											<span>{{ $t("Files") }}</span>
 										</h3>
 									</div>
 									<button v-if="$standaloneFiles && smbDrives" :aria-label="$t('Add SMB share')"

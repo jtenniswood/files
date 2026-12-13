@@ -227,6 +227,71 @@
                 }
             }
 
+            .files-floating-sidebar {
+                --files-sidebar-inset: 0.625rem;
+
+                flex-shrink: 0;
+
+                .sidebar-content.is-fullheight {
+                    width: min(15rem, calc(100vw - 2 * var(--files-sidebar-inset)));
+                    height: calc(100% - 2 * var(--files-sidebar-inset));
+                    margin: var(--files-sidebar-inset);
+                    overflow: hidden;
+                    border: 1px solid var(--casa-border-subtle);
+                    border-radius: 1.375rem;
+                    background: var(--casa-surface-card);
+                    background: linear-gradient(155deg,
+                        color-mix(in srgb, var(--casa-surface-raised) 94%, transparent),
+                        color-mix(in srgb, var(--casa-surface-sunken) 92%, transparent));
+                    backdrop-filter: blur(16px) saturate(125%);
+                    box-shadow: 0 4px 16px rgb(0 0 0 / 13%);
+                }
+
+                .nav-bar {
+                    width: 100%;
+                    background: transparent;
+
+                    .nav-bar-top {
+                        min-height: 0;
+                    }
+
+                    .title {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.625rem;
+                        padding-inline: 1.25rem 0;
+                        font-size: 1.25rem;
+
+                        img {
+                            flex-shrink: 0;
+                        }
+                    }
+
+                    .list-container {
+                        padding-inline: 0.625rem;
+                    }
+
+                    .bottom-area {
+                        flex-shrink: 0;
+                        margin: 0.625rem;
+                        padding-top: 0.5rem;
+                    }
+
+                    .list-container .ul .li .list-item,
+                    .bottom-area .list-item {
+                        border-radius: 0.625rem;
+
+                        &:hover {
+                            background: var(--casa-hover-tint);
+                        }
+
+                        &.active {
+                            background: var(--casa-selected);
+                        }
+                    }
+                }
+            }
+
             #dropTarget {
                 overflow: hidden;
                 position: relative;
