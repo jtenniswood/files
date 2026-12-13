@@ -11,91 +11,93 @@
 				<!-- Viewer End -->
 
 				<!-- NavBar Start -->
-				<b-sidebar :key="$standaloneFiles ? sideBarPosition : undefined" ref="sidebar" v-model="isSideBarOpen"
-					:class="{ 'files-floating-sidebar': $standaloneFiles }"
-					:overlay="isMobile" :position="sideBarPosition"
-					fullheight>
-					<div class="nav-bar is-flex is-flex-direction-column">
-						<div class="is-flex-grow-1 is-flex-shrink-1 nav-bar-top scrollbars-light">
-							<!-- Files Start -->
-							<div class="files-section">
-								<!--  storage settings requirement document -->
-								<div class="is-flex is-align-items-center pt-3">
-									<div class="is-flex-grow-1">
-										<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
-											<img v-if="$standaloneFiles" :src="require('@/assets/img/app/files.svg')" alt="" width="24" height="24">
-											<span>{{ $t("Files") }}</span>
-										</h3>
+				<Teleport to="body" :disabled="!$standaloneFiles || !isMobile">
+					<b-sidebar ref="sidebar" v-model="isSideBarOpen"
+						:class="{ 'files-floating-sidebar': $standaloneFiles }"
+						:overlay="isMobile" :position="sideBarPosition"
+						fullheight>
+						<div class="nav-bar is-flex is-flex-direction-column">
+							<div class="is-flex-grow-1 is-flex-shrink-1 nav-bar-top scrollbars-light">
+								<!-- Files Start -->
+								<div class="files-section">
+									<!--  storage settings requirement document -->
+									<div class="is-flex is-align-items-center pt-3">
+										<div class="is-flex-grow-1">
+											<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
+												<img v-if="$standaloneFiles" :src="require('@/assets/img/app/files.svg')" alt="" width="24" height="24">
+												<span>{{ $t("Files") }}</span>
+											</h3>
+										</div>
+										<button v-if="$standaloneFiles && smbDrives" :aria-label="$t('Add SMB share')"
+											:title="$t('Add SMB share')" class="files-add-smb is-flex-shrink-0 mr-5"
+											type="button" @click="showSmbDrives">
+											<span aria-hidden="true">+</span>
+										</button>
+										<div v-show="hasMergerFunction && !isAccount" class="is-flex-shrink-0 mr-5 is-clickable"
+											@click="showStorageSettingsModal">
+											<b-icon custom-size="mdi-18px" icon="cog-outline"></b-icon>
+										</div>
 									</div>
-									<button v-if="$standaloneFiles && smbDrives" :aria-label="$t('Add SMB share')"
-										:title="$t('Add SMB share')" class="files-add-smb is-flex-shrink-0 mr-5"
-										type="button" @click="showSmbDrives">
-										<span aria-hidden="true">+</span>
-									</button>
-									<div v-show="hasMergerFunction && !isAccount" class="is-flex-shrink-0 mr-5 is-clickable"
-										@click="showStorageSettingsModal">
-										<b-icon custom-size="mdi-18px" icon="cog-outline"></b-icon>
+									<div class="list-container scrollbars-light pt-0 is-flex-grow-1">
+										<tree-list :auto-load="true" :is-active="pageType == `file`"
+											:path="rootPath"></tree-list>
+										<standalone-mount-list v-if="$standaloneFiles" :is-active="pageType === 'file'"
+											:paths="standaloneMountPoints" :smb-drives="smbDrives ?? []" @smb-change="updateSmbDrives" />
 									</div>
 								</div>
-								<div class="list-container scrollbars-light pt-0 is-flex-grow-1">
-									<tree-list :auto-load="true" :is-active="pageType == `file`"
-										:path="rootPath"></tree-list>
-									<standalone-mount-list v-if="$standaloneFiles" :is-active="pageType === 'file'"
-										:paths="standaloneMountPoints" :smb-drives="smbDrives ?? []" @smb-change="updateSmbDrives" />
+								<!-- Files End -->
+
+								<!-- Mounted Start: the drives of the box, the owner's -->
+								<div v-if="!isAccount && !$standaloneFiles" class="mounted-section">
+									<div class="is-flex is-align-items-center">
+										<div class="is-flex-grow-1">
+											<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
+												{{ $t("Location") }}
+											</h3>
+										</div>
+										<div class="is-flex-shrink-0 mr-5">
+											<mount-action-button></mount-action-button>
+										</div>
+									</div>
+
+									<div class="list-container pt-0 is-flex-grow-1">
+										<mount-list :auto-load="true"
+											:has-merger-function="hasMergerFunction" :is-active="pageType == `file`"
+											:path="rootPath"></mount-list>
+									</div>
 								</div>
+								<!-- Mounted End -->
 							</div>
-							<!-- Files End -->
 
-							<!-- Mounted Start: the drives of the box, the owner's -->
-							<div v-if="!isAccount && !$standaloneFiles" class="mounted-section">
-								<div class="is-flex is-align-items-center">
-									<div class="is-flex-grow-1">
-										<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
-											{{ $t("Location") }}
-										</h3>
+							<!-- Bottom Action Start -->
+							<!-- Device transfers and shares are available to the owner. -->
+							<div v-if="!isAccount || $standaloneFiles" class="bottom-area">
+								<drop-entry-button v-if="!$standaloneFiles" :active="pageType == `drop`" :title="$t('FilesDrop')"
+									@open="showDropPage"></drop-entry-button>
+								<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
+									@open="showSharedList"></share-entry-button>
+								<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }"
+									class="is-flex list-item new-list-item" @click="hideMobileSidebar">
+									<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
+										<b-icon aria-hidden="true" icon="settings-outline" pack="casa" />
 									</div>
-									<div class="is-flex-shrink-0 mr-5">
-										<mount-action-button></mount-action-button>
-									</div>
-								</div>
-
-								<div class="list-container pt-0 is-flex-grow-1">
-									<mount-list :auto-load="true"
-										:has-merger-function="hasMergerFunction" :is-active="pageType == `file`"
-										:path="rootPath"></mount-list>
-								</div>
+									<div><span>{{ $t('Settings') }}</span></div>
+								</RouterLink>
+								<button v-if="$standaloneFiles" class="is-flex list-item new-list-item files-sidebar-button"
+									type="button" :disabled="isSigningOut" @click="signOut">
+									<span class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
+										<svg aria-hidden="true" fill="none" height="24" stroke="currentColor" stroke-linecap="round"
+											stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24">
+											<path d="M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M10 12h11m-4-4 4 4-4 4" />
+										</svg>
+									</span>
+									<span>Sign out</span>
+								</button>
 							</div>
-							<!-- Mounted End -->
+							<!-- Bottom Action End -->
 						</div>
-
-						<!-- Bottom Action Start -->
-						<!-- Device transfers and shares are available to the owner. -->
-						<div v-if="!isAccount || $standaloneFiles" class="bottom-area">
-							<drop-entry-button v-if="!$standaloneFiles" :active="pageType == `drop`" :title="$t('FilesDrop')"
-								@open="showDropPage"></drop-entry-button>
-							<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
-								@open="showSharedList"></share-entry-button>
-							<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }"
-								class="is-flex list-item new-list-item" @click="hideMobileSidebar">
-								<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
-									<b-icon aria-hidden="true" icon="settings-outline" pack="casa" />
-								</div>
-								<div><span>{{ $t('Settings') }}</span></div>
-							</RouterLink>
-							<button v-if="$standaloneFiles" class="is-flex list-item new-list-item files-sidebar-button"
-								type="button" :disabled="isSigningOut" @click="signOut">
-								<span class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
-									<svg aria-hidden="true" fill="none" height="24" stroke="currentColor" stroke-linecap="round"
-										stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24">
-										<path d="M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M10 12h11m-4-4 4 4-4 4" />
-									</svg>
-								</span>
-								<span>Sign out</span>
-							</button>
-						</div>
-						<!-- Bottom Action End -->
-					</div>
-				</b-sidebar>
+					</b-sidebar>
+				</Teleport>
 				<!-- NavBar Start -->
 
 				<!-- Main Content Start -->
