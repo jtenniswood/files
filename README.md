@@ -86,6 +86,8 @@ Each readable folder directly inside `/mnt` appears as a drive. For example, `/m
 
 Right-click **DATA** or another local drive and choose **Rename mount** to change its sidebar name in this browser. The drive's path stays the same. Clear the name and choose **Rename** to restore the default.
 
+For a pinned folder, right-click its sidebar entry and choose **Rename in sidebar**. Files saves the label in this browser and still opens the original folder. Clear the label and choose **Rename** to restore the folder name.
+
 Right-click a drive and choose **Hide from sidebar**. To restore a drive, open **Settings → Preferences → Hidden drives** and choose **Show in sidebar** beside its path. Hiding a drive only changes this browser's sidebar. The drive stays connected and accessible by path.
 
 ## Connect from another device

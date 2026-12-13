@@ -13,10 +13,11 @@ function storedUser() {
 }
 
 export const FILE_SORT_STORAGE_KEY = 'casaos-filebrowser-sort'
-export const DRIVE_NAMES_STORAGE_KEY = 'casaos-files-drive-names'
+// Keep using the existing key so previously named drives retain their labels.
+export const SIDEBAR_NAMES_STORAGE_KEY = 'casaos-files-drive-names'
 
-export function savedDriveNames() {
-	const names = readJsonPreference(DRIVE_NAMES_STORAGE_KEY) ?? {}
+export function savedSidebarNames() {
+	const names = readJsonPreference(SIDEBAR_NAMES_STORAGE_KEY) ?? {}
 	return Object.fromEntries(Object.entries(names).filter(([path, name]) =>
 		path.startsWith('/') && typeof name === 'string' && name.trim()))
 }
@@ -90,7 +91,7 @@ const state = {
 	operateObject: null,
 	currentPath: '',
 	isViewGird: true,
-	driveNames: savedDriveNames(),
+	sidebarNames: savedSidebarNames(),
 	hiddenDrives: Array.isArray(hiddenDrives)
 		? hiddenDrives.filter(path => typeof path === 'string')
 		: [],

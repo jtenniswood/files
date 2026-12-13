@@ -70,7 +70,7 @@ export default {
 					{
 						name: smbDrives.has(path)
 							? smbDrives.get(path).displayName ?? smbDrives.get(path).name
-							: this.$store.state.driveNames?.[path] ?? path.split('/').pop(),
+							: this.$store.state.sidebarNames?.[path] ?? path.split('/').pop(),
 						path,
 						icon: 'storage-other',
 						pack: 'casa',
@@ -132,7 +132,7 @@ export default {
 							return
 						if (drive)
 							return this.updateMount(drive, () => this.$api.file.renameSmbDrive(drive.name, label))
-						this.$store.commit('SET_DRIVE_NAME', { path, name: label })
+						this.$store.commit('SET_SIDEBAR_NAME', { path, name: label })
 					},
 				})
 			} else if (action === 'remove' && drive) {

@@ -3,33 +3,34 @@
 		class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closePinMenu">
 		<template #item="{ element: item }">
 			<tree-list-item :is-active="isActive" :is-folder="item.type !== 'file'" :is-share="checkSharevisibility(item)" :item="item"
+				:display-name="item.starred && item.type !== 'file' ? sidebarNames[item.path] : undefined"
 				:aria-haspopup="item.starred ? 'menu' : null" :role="item.starred ? 'link' : null"
 				:tabindex="item.starred ? 0 : null" icon-color="casa-color-blue"
 				@contextmenu="openPinMenu($event, item)" @keydown.context-menu="openPinMenu($event, item)"
 				@keydown.shift.f10="openPinMenu($event, item)" />
 		</template>
 	</draggable>
-	<sidebar-context-menu ref="pinMenu" :actions="[{ id: 'unpin', label: $t('Unpin') }]" :label="$t('Pinned')" @select="unpin" />
+	<sidebar-context-menu ref="pinMenu" :actions="pinMenuActions" :label="$t('Pinned')" @select="selectPinAction" />
 </template>
 
 <script>
 import draggable from 'vuedraggable'
+import events from '@/events/events'
+import { mixin } from '@/mixins/mixin'
 import { pinItem, reportFileError } from '../fileOperations'
 import { accountFolderItems, homeFolders } from '../fileRoot.js'
 import SidebarContextMenu from './SidebarContextMenu.vue'
+import { checkStarred, orderSidebarItems, savedSidebarOrder, saveSidebarOrder, SIDEBAR_ORDER_STORAGE_KEY } from './starred.js'
 import TreeListItem from './TreeListItem.vue'
-import { SIDEBAR_ORDER_STORAGE_KEY, checkStarred, orderSidebarItems, saveSidebarOrder, savedSidebarOrder } from './starred.js'
-import { mixin } from '@/mixins/mixin'
-import events from '@/events/events'
 
 export default {
-	mixins: [mixin],
-	inject: ['filePanel'],
 	components: {
 		SidebarContextMenu,
 		Draggable: draggable,
 		TreeListItem,
 	},
+	mixins: [mixin],
+	inject: ['filePanel'],
 	props: {
 		path: {
 			type: String,
@@ -60,7 +61,7 @@ export default {
 			dataList: [],
 			starredList: [],
 			sidebarOrder: savedSidebarOrder(),
-			pinPath: '',
+			contextPin: null,
 			unpinPending: false,
 			pinRequest: 0,
 			folderRequest: 0,
@@ -68,12 +69,33 @@ export default {
 		}
 	},
 	computed: {
+		sidebarNames() {
+			return this.$store.state.sidebarNames
+		},
+		pinMenuActions() {
+			const unpin = {
+				id: 'unpin',
+				label: this.$t('Unpin'),
+			}
+			if (this.contextPin && this.contextPin.type !== 'file') {
+				return [
+					{
+						id: 'rename',
+						label: this.$t('Rename in sidebar'),
+					},
+					unpin,
+				]
+			}
+			return [unpin]
+		},
 		initFolders() {
 			return homeFolders(this.filePanel.rootPath || '/DATA')
 		},
 		// an account sees its folders, in place of Root and the home folders
 		accountItems() {
-			return this.filePanel.accountFolders ? accountFolderItems(this.filePanel.accountFolders.folders) : null
+			return this.filePanel.accountFolders
+				? accountFolderItems(this.filePanel.accountFolders.folders)
+				: null
 		},
 		sidebarItems: {
 			get() {
@@ -81,7 +103,10 @@ export default {
 					const isPin = item => !this.filePanel.standaloneMountPoints.includes(item.path)
 					return orderSidebarItems([], this.starredList.filter(isPin), this.sidebarOrder)
 				}
-				const folders = this.accountItems || [...this.rootDataList, ...this.dataList]
+				const folders = this.accountItems || [
+					...this.rootDataList,
+					...this.dataList,
+				]
 				return orderSidebarItems(folders, this.starredList, this.sidebarOrder)
 			},
 			set(items) {
@@ -172,7 +197,7 @@ export default {
 			this.closePinMenu()
 			if (!item.starred || this.unpinPending)
 				return
-			this.pinPath = item.path
+			this.contextPin = item
 			this.$refs.pinMenu.open(event)
 		},
 
@@ -180,11 +205,29 @@ export default {
 			this.$refs.pinMenu?.close()
 		},
 
-		async unpin() {
+		selectPinAction(action) {
 			this.closePinMenu()
+			const item = this.contextPin
+			if (action === 'rename' && item.type !== 'file') {
+				const { path, name: defaultName } = item
+				this.$buefy.dialog.prompt({
+					title: this.$t('Rename in sidebar'),
+					message: this.$t('Sidebar name in this browser. Clear to restore the default.'),
+					inputAttrs: { value: this.sidebarNames[path] ?? defaultName, maxlength: 64, required: false },
+					confirmText: this.$t('Rename'),
+					cancelText: this.$t('Cancel'),
+					trapFocus: true,
+					onConfirm: name => this.$store.commit('SET_SIDEBAR_NAME', { path, name, defaultName }),
+				})
+			} else if (action === 'unpin') {
+				return this.unpin(item.path)
+			}
+		},
+
+		async unpin(path) {
 			this.unpinPending = true
 			try {
-				await pinItem(this, { path: this.pinPath }, false)
+				await pinItem(this, { path }, false)
 			} finally {
 				this.unpinPending = false
 			}
