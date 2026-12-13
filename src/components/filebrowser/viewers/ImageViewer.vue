@@ -31,28 +31,28 @@
 			</b-tooltip>
 
 			<b-tooltip :label="$t('Zoom in')" type="is-dark">
-				<div class="toolbar-item" @click="viewer.zoom(0.1)">
+			<div class="toolbar-item" @click="$refs.viewer.zoom(0.1)">
 					<span class="has-text-white block">
 						<b-icon icon="magnify-plus-outline" size="is-small"></b-icon>
 					</span>
 				</div>
 			</b-tooltip>
 			<b-tooltip :label="$t('Rotate')" type="is-dark">
-				<div class="toolbar-item" @click="viewer.rotate(90)">
+			<div class="toolbar-item" @click="$refs.viewer.rotate(90)">
 					<span class="has-text-white block">
 						<b-icon custom-class="mdi-flip-h" icon="format-rotate-90" size="is-small"></b-icon>
 					</span>
 				</div>
 			</b-tooltip>
 			<b-tooltip :label="$t('Reset')" type="is-dark">
-				<div class="toolbar-item" @click="viewer.reset()">
+			<div class="toolbar-item" @click="$refs.viewer.reset()">
 					<span class="has-text-white block">
 						<b-icon icon="restore" size="is-small"></b-icon>
 					</span>
 				</div>
 			</b-tooltip>
 			<b-tooltip :label="$t('Zoom out')" type="is-dark">
-				<div class="toolbar-item" @click="viewer.zoom(-0.1)">
+			<div class="toolbar-item" @click="$refs.viewer.zoom(-0.1)">
 					<span class="has-text-white block">
 						<b-icon icon="magnify-minus-outline" size="is-small"></b-icon>
 					</span>
@@ -72,10 +72,8 @@
 
 		<!-- Player Start -->
 		<div class=" v-container pl-4 pr-4">
-			<viewer :images="currentItemArray" :options="viewerOptions" class="viewer" @inited="inited">
-				<template #default="scope">
-					<img alt="image" v-for="src in scope.images" :key="src" :src="src">
-				</template>
+			<viewer ref="viewer" v-bind="viewerOptions" class="viewer">
+				<img alt="image" v-for="src in currentItemArray" :key="src" :src="src">
 			</viewer>
 		</div>
 		<!-- Player Start -->
@@ -84,9 +82,8 @@
 </template>
 
 <script>
-import { component as Viewer } from 'v-viewer'
+import { Viewer } from 'v-viewer'
 import { mixin } from '@/mixins/mixin'
-import 'viewerjs/dist/viewer.css'
 
 export default {
 	mixins: [mixin],
@@ -114,7 +111,6 @@ export default {
 			currentItem: this.item,
 			currentItemIndex: 0,
 			currentItemArray: [],
-			viewer: {},
 			viewerOptions: {
 				button: false, // Hide FullScreen Button
 				toolbar: false, // Hide Toolbar
@@ -141,6 +137,7 @@ export default {
 		this.setSourceImageURLs()
 	},
 	mounted() {
+		this.onMouseMove()
 		window.onkeyup = (e) => {
 			switch (e.code) {
 				case 'ArrowRight':
@@ -152,15 +149,13 @@ export default {
 			}
 		}
 	},
+	beforeUnmount() {
+		clearTimeout(this.timeout)
+	},
 
 	methods: {
 		close() {
 			this.$emit('close')
-		},
-		inited(viewer) {
-			this.viewer = viewer
-			this.viewer.show()
-			this.onMouseMove()
 		},
 		download() {
 			this.$refs.dropDown?.toggle()
