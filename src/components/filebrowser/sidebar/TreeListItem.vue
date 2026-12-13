@@ -20,7 +20,7 @@
 						custom-size="casa-10px" icon="share"></b-icon>
 				</div>
 			</div>
-			<div class=" is-flex-grow-1 one-line">{{ item.name }}</div>
+			<div class=" is-flex-grow-1 one-line">{{ displayName ?? item.name }}</div>
 			<div v-if="iconName !== ''" class="is-flex-shrink-0 is-flex" @click.stop="rightIconClick">
 				<b-icon :icon="iconName" :pack="item.pack" class="casa-color-gray" custom-size="casa-16px"></b-icon>
 			</div>
@@ -38,6 +38,10 @@ export default {
 		item: {
 			type: Object,
 			default: null,
+		},
+		displayName: {
+			type: String,
+			default: undefined,
 		},
 		isFolder: {
 			type: Boolean,

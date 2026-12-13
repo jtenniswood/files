@@ -32,10 +32,14 @@ export default {
 			const y = keyboard ? bounds.bottom : event.clientY
 			row.focus({ preventScroll: true })
 			menu.showPopover()
-			menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth))}px`
-			menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight))}px`
-			if (keyboard)
-				menu.querySelector('button')?.focus({ preventScroll: true })
+			this.$nextTick(() => {
+				if (!menu.matches(':popover-open'))
+					return
+				menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth))}px`
+				menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight))}px`
+				if (keyboard)
+					menu.querySelector('button')?.focus({ preventScroll: true })
+			})
 		},
 		moveFocus(offset) {
 			const items = Array.from(this.$refs.menu.querySelectorAll('button'))

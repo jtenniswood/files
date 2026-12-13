@@ -4,7 +4,7 @@ import {
 	APP_LAUNCH_IFRAME_KEY,
 } from '@/mixins/app/appLaunchPreference'
 import { cacheLoginStyle, LOGIN_STYLES } from '@/views/loginStyle'
-import { DRIVE_NAMES_STORAGE_KEY, emptyUser, FILE_SORT_STORAGE_KEY, HIDDEN_DRIVES_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY } from './state'
+import { emptyUser, FILE_SORT_STORAGE_KEY, HIDDEN_DRIVES_STORAGE_KEY, SHOW_HIDDEN_FILES_STORAGE_KEY, SIDEBAR_NAMES_STORAGE_KEY } from './state'
 
 const mutations = {
 	// User and tokens
@@ -134,12 +134,13 @@ const mutations = {
 		state.isViewGird = val
 	},
 
-	SET_DRIVE_NAME(state, { path, name }) {
-		if (name && name !== path.split('/').pop())
-			state.driveNames[path] = name
+	SET_SIDEBAR_NAME(state, { path, name, defaultName = path.split('/').pop() }) {
+		const label = name.trim()
+		if (label && label !== defaultName)
+			state.sidebarNames[path] = label
 		else
-			delete state.driveNames[path]
-		saveJsonPreference(DRIVE_NAMES_STORAGE_KEY, state.driveNames)
+			delete state.sidebarNames[path]
+		saveJsonPreference(SIDEBAR_NAMES_STORAGE_KEY, state.sidebarNames)
 	},
 
 	SET_DRIVE_HIDDEN(state, { path, hidden }) {

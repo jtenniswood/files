@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createStore } from 'vuex'
 import mutations from '@/store/mutations'
-import { savedDriveNames } from '@/store/state'
+import { savedSidebarNames } from '@/store/state'
 import StandaloneFilesSettings from '@/views/StandaloneFilesSettings.vue'
 import StandaloneMountList from './StandaloneMountList.vue'
 
@@ -66,7 +66,7 @@ it('remembers local sidebar names by path and restores the default when cleared'
 			plugins: [
 				createStore({
 					state: {
-						driveNames: savedDriveNames(),
+						sidebarNames: savedSidebarNames(),
 					},
 					mutations,
 				}),
@@ -103,7 +103,7 @@ it('remembers local sidebar names by path and restores the default when cleared'
 	expect(reset.inputAttrs.value).toBe('Home')
 	await reset.onConfirm('')
 	expect(reopened.get('.mount-point').text()).toBe('DATA')
-	expect(savedDriveNames()).toEqual({})
+	expect(savedSidebarNames()).toEqual({})
 	reopened.unmount()
 })
 
