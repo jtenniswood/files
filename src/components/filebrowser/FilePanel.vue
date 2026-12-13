@@ -11,7 +11,8 @@
 				<!-- Viewer End -->
 
 				<!-- NavBar Start -->
-				<b-sidebar ref="sidebar" v-model="isSideBarOpen" :class="{ 'files-floating-sidebar': $standaloneFiles }"
+				<b-sidebar :key="$standaloneFiles ? sideBarPosition : undefined" ref="sidebar" v-model="isSideBarOpen"
+					:class="{ 'files-floating-sidebar': $standaloneFiles }"
 					:overlay="isMobile" :position="sideBarPosition"
 					fullheight>
 					<div class="nav-bar is-flex is-flex-direction-column">
@@ -74,7 +75,8 @@
 								@open="showDropPage"></drop-entry-button>
 							<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
 								@open="showSharedList"></share-entry-button>
-							<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }" class="is-flex list-item new-list-item">
+							<RouterLink v-if="$standaloneFiles" :to="{ name: 'settings', query: $route.query }"
+								class="is-flex list-item new-list-item" @click="hideMobileSidebar">
 								<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center">
 									<b-icon aria-hidden="true" icon="settings-outline" pack="casa" />
 								</div>

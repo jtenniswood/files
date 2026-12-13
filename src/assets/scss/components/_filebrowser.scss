@@ -105,7 +105,8 @@
         .modal-card-body {
             padding: 0;
 
-            .nav-bar {
+            // Buefy mounts the fixed drawer under body when Files opens on mobile.
+            @at-root .file-panel .nav-bar, .files-floating-sidebar .nav-bar {
                 width: 15rem;
                 height: 100%;
                 background: var(--casa-surface-sunken);
@@ -227,7 +228,7 @@
                 }
             }
 
-            .files-floating-sidebar {
+            @at-root .b-sidebar.files-floating-sidebar {
                 --files-sidebar-inset: 0.625rem;
 
                 flex-shrink: 0;
