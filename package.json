@@ -121,7 +121,7 @@
     "prettier": "^3.4.1",
     "prettier-plugin-organize-attributes": "^1.0.0",
     "sass": "^1.83.0",
-    "sass-loader": "^16.0.8",
+    "sass-loader": "^17.0.0",
     "style-resources-loader": "^1.5.0",
     "terser-webpack-plugin": "5.6.1",
     "typescript": "^5.7.2",
