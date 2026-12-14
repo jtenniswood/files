@@ -35,7 +35,7 @@ function listing(path) {
 	}
 }
 
-async function setup(t) {
+async function setup(t, { renderSidebar = false } = {}) {
 	const bus = createEventBus()
 	const state = { currentPath: '/DATA', isViewGird: true }
 	const task = vi.fn()
@@ -49,6 +49,7 @@ async function setup(t) {
 		global: {
 			plugins: [Buefy],
 			stubs: {
+				...(renderSidebar && { Teleport: false, BSidebar: { template: '<div><slot /></div>' } }),
 				RouterLink: true,
 				Uploader: {
 					render: () => h('div'),
@@ -97,6 +98,53 @@ async function setup(t) {
 		bus,
 	}
 }
+
+it('resizes the desktop sidebar, persists completed changes, and keeps the mobile drawer fixed', async (t) => {
+	const key = 'files-sidebar-width'
+	localStorage.setItem(key, '288')
+	t.onTestFinished(() => localStorage.removeItem(key))
+	const { wrapper, panel } = await setup(t, { renderSidebar: true })
+	panel.viewportWidth = 1440
+	await flushPromises()
+
+	const handle = wrapper.get('[role="separator"]')
+	const capture = vi.fn()
+	Object.defineProperty(handle.element, 'setPointerCapture', { value: capture })
+	const pointer = (type, clientX) => handle.element.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX }))
+	const width = () => handle.attributes('aria-valuenow')
+	expect(width()).toBe('288')
+	pointer('pointerdown', 288)
+	pointer('pointermove', 368)
+	await flushPromises()
+	expect(capture).toHaveBeenCalledWith(1)
+	expect(width()).toBe('368')
+	expect(localStorage.getItem(key)).toBe('288')
+	pointer('pointercancel', 368)
+	await flushPromises()
+	expect(width()).toBe('288')
+
+	pointer('pointerdown', 288)
+	pointer('pointermove', 650)
+	pointer('pointerup', 650)
+	await flushPromises()
+	expect(width()).toBe('480')
+	expect(localStorage.getItem(key)).toBe('480')
+
+	panel.viewportWidth = 800
+	await flushPromises()
+	expect(width()).toBe('400')
+	expect(localStorage.getItem(key)).toBe('480')
+	await handle.trigger('keydown', { key: 'ArrowLeft' })
+	expect(width()).toBe('384')
+	expect(localStorage.getItem(key)).toBe('384')
+	await handle.trigger('keydown', { key: 'Home' })
+	expect(width()).toBe('192')
+
+	panel.isMobile = true
+	await flushPromises()
+	expect(document.body.querySelector('.files-sidebar-resize-edge')).toBeNull()
+	expect(wrapper.find('[role="separator"]').exists()).toBe(false)
+})
 
 it.for(['success', 'failure'])('ignores late %s responses from the previous folder', async (result, t) => {
 	const { panel, getList } = await setup(t)

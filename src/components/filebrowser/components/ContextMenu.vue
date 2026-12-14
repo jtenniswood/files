@@ -55,6 +55,9 @@
 
 				<!-- Item Start -->
 				<template v-else>
+					<b-dropdown-item v-if="canOpenSource" key="file-context-source" aria-role="menuitem" @click="openSource">
+						{{ $t('Open source') }}
+					</b-dropdown-item>
 					<b-dropdown-item key="file-context1" aria-role="menuitem" @click="download">
 						{{ $t('Download') }}
 					</b-dropdown-item>
@@ -125,6 +128,9 @@ export default {
 
 	computed: {
 		hasPasteData,
+		canOpenSource() {
+			return this.$standaloneFiles && this.showSingleEdit && this.filePanel.canChangeHere && this.hasHtmlPreview(this.item)
+		},
 		close() {
 			return this.item == undefined
 		},
@@ -203,6 +209,10 @@ export default {
 		remove() {
 			this.$refs.dropDown.toggle()
 			this.filePanel.confirmDelete(this.items)
+		},
+		openSource() {
+			this.$refs.dropDown.toggle()
+			this.filePanel.showDetailModal(this.item, { startInSource: true })
 		},
 		rename() {
 			this.$refs.dropDown.toggle()

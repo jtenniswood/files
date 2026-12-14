@@ -7,7 +7,8 @@
 				<!-- Title End -->
 			</div>
 			<div class="is-flex is-align-items-center">
-				<b-button v-if="isHtml" :disabled="!hasFileContent" :label="$t(isPreviewingHtml ? 'Edit' : 'Preview')"
+				<b-button v-if="isHtml && (!$standaloneFiles || startInSource)" :disabled="!hasFileContent"
+					:label="$t(htmlModeLabel)"
 					class="mr-2" rounded size="is-small" @click="toggleHtmlPreview" />
 				<!-- Save File Button Start -->
 				<b-button v-if="!isPreviewingHtml" :disabled="!hasFileContent || isSaving" :loading="isSaving"
@@ -67,6 +68,7 @@ export default {
 	},
 	mixins: [mixin],
 	props: {
+		startInSource: Boolean,
 		item: {
 			type: Object,
 			default: () => {
@@ -85,14 +87,19 @@ export default {
 			lineSeparator: '\n',
 			fileReadFailed: false,
 			fileVersion: null,
-			showSource: false,
+			showSource: this.startInSource,
 			isChange: false,
 		}
 	},
 
 	computed: {
 		isHtml() {
-			return ['html', 'htm'].includes(this.getFileExt(this.item).toLowerCase())
+			return this.hasHtmlPreview(this.item)
+		},
+		htmlModeLabel() {
+			if (!this.isPreviewingHtml)
+				return 'Preview'
+			return this.startInSource ? 'Back to source' : 'Edit'
 		},
 		isPreviewingHtml() {
 			return this.isHtml && !this.showSource
