@@ -1,0 +1,40 @@
+overrides:
+  "@vue/cli-service>webpack-dev-server": "^6.0.0"
+  "fast-uri@<3.1.9": "^4.0.0"
+  "follow-redirects@<1.16.2": "^1.16.2"
+  "glob@13": "^15.0.0"
+  "launch-editor@<2.14.2": "^2.14.2"
+  "lodash@<4.18.0": "^4.18.1"
+  "minimatch@<3.1.4": "^11.0.0"
+  "minimatch@>=7 <11.0.1": "^11.0.1"
+  "postcss-selector-parser@<6.1.5": "^7.0.0"
+  "proxy-addr@<2.0.8": "^2.0.8"
+  "serialize-javascript@<7.1.2": "^7.1.2"
+  "shell-quote@<1.11.0": "^1.11.0"
+  "sockjs>uuid": "^14.0.0"
+  "source-map-js@<1.2.2": "^1.2.2"
+  "vite@<6.4.4": "^8.0.0"
+  "webpack-dev-middleware@<7.4.6": "^8.0.0"
+
+# Keep the already tested lockfile entries during the pnpm 12 migration.
+minimumReleaseAgeExclude:
+  - glob@15.0.5
+  - path-scurry@4.1.2
+  - prettier@3.10.3
+  - vite@8.4.3
+
+permissions:
+  '@parcel/watcher':
+    build: true
+  '@vue-office/docx':
+    build: true
+  '@vue-office/excel':
+    build: true
+  '@vue-office/pdf':
+    build: true
+  core-js:
+    build: false
+  vue-demi:
+    build: true
+  yorkie:
+    build: false
