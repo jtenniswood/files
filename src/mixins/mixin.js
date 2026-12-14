@@ -104,6 +104,9 @@ export const mixin = {
 		getPanelType(item) {
 			return panelByExtension.get(this.getFileExt(item).toLowerCase()) ?? null
 		},
+		hasHtmlPreview(item) {
+			return typeof item?.name === 'string' && !item.is_dir && ['html', 'htm'].includes(this.getFileExt(item).toLowerCase())
+		},
 		getFileExt(item) {
 			return item.name.substring(item.name.lastIndexOf('.') + 1)
 		},

@@ -5,7 +5,7 @@
 			<section class="modal-card-body is-flex">
 				<!-- Viewer Start -->
 				<transition name="c-zoom-in">
-					<component :is="panelType" v-if="isShowDetial" ref="previewPanel" :item="currentItem" :list="listData"
+					<component :is="panelType" v-if="isShowDetial" ref="previewPanel" :item="currentItem" :list="listData" v-bind="viewerProps"
 						@close="isShowDetial = false; isModalOpen = false;"></component>
 				</transition>
 				<!-- Viewer End -->
@@ -412,6 +412,7 @@ export default {
 			sidebarDrag: null,
 			pageType: 'file',
 			panelType: null,
+			viewerProps: {},
 			currentItem: null,
 			rootPath: '/DATA',
 			fileRootReady: false,
@@ -1054,9 +1055,10 @@ export default {
 		 * @param {object} item
 		 * @return {*}
 		 */
-		showDetailModal(item) {
+		showDetailModal(item, { startInSource = false } = {}) {
 			this.isModalOpen = true
 			this.panelType = this.getPanelType(item)
+			this.viewerProps = startInSource && this.panelType === 'code-editor' ? { startInSource } : {}
 			if (this.panelType !== null) {
 				this.currentItem = item
 				this.isShowDetial = true

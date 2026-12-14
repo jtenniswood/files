@@ -24,7 +24,7 @@ function replaceText(view, text) {
 	})
 }
 
-function setup(text = 'metisro', name = 'sample.ass', headers) {
+function setup(text = 'metisro', name = 'sample.ass', headers, { standalone = false, startInSource = false } = {}) {
 	const download = vi.fn(async () => ({ data: await text, headers }))
 	const update = vi.fn().mockResolvedValue({
 		data: { success: 200 },
@@ -32,10 +32,12 @@ function setup(text = 'metisro', name = 'sample.ass', headers) {
 	const wrapper = mount(CodeEditor, {
 		props: {
 			item: { name, path: `/DATA/test/${name}` },
+			startInSource,
 		},
 		global: {
 			plugins: [Buefy, i18n],
 			mocks: {
+				$standaloneFiles: standalone,
 				$api: {
 					file: { download, update },
 				},
@@ -166,6 +168,24 @@ describe('codeEditor', () => {
 		expect(update).toHaveBeenCalledTimes(2)
 		expect(update).toHaveBeenLastCalledWith('/DATA/test/sample.ass', 'one\r\ntwo\r\nthree\r\n')
 		expect(wrapper.vm.isChange).toBe(false)
+	})
+
+	it('shows standalone HTML previews without an Edit button and supports a separate source entry', async () => {
+		const source = '<h1>Example</h1>'
+		const { wrapper: preview } = setup(source, 'sample.html', undefined, { standalone: true })
+		const { wrapper: editor, update } = setup(source, 'sample.html', undefined, { standalone: true, startInSource: true })
+		await flushPromises()
+
+		const button = (wrapper, text) => wrapper.findAll('button').find(button => button.text().trim() === text)
+		expect(preview.get('iframe').attributes('srcdoc')).toContain(source)
+		expect(button(preview, 'Edit')).toBeUndefined()
+		expect(button(preview, 'Download')).toBeDefined()
+		expect(editor.find('iframe').exists()).toBe(false)
+		await button(editor, 'Preview').trigger('click')
+		expect(editor.get('iframe').attributes('srcdoc')).toContain(source)
+		await button(editor, 'Back to source').trigger('click')
+		await button(editor, 'Save').trigger('click')
+		expect(update).toHaveBeenCalledWith('/DATA/test/sample.html', source)
 	})
 
 	it.each(['sample.html', 'sample.HTM'])('renders %s first and lets the user edit the source', async (name) => {
