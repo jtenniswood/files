@@ -232,6 +232,8 @@ describe('health strip', () => {
 	})
 
 	it('says how long the longest run of the last go took, how much it read and where it went, and when the next one comes', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		vi.setSystemTime(new Date(2026, 10, 4, 8))
 		const wrapper = mount(HealthStrip, {
 			global: {
 				mocks: {
