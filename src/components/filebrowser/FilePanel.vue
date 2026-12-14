@@ -73,7 +73,7 @@
 
 							<!-- Bottom Action Start -->
 							<!-- Device transfers and shares are available to the owner. -->
-							<div v-if="!isAccount || $standaloneFiles" class="bottom-area">
+							<div v-if="!isAccount || $standaloneFiles" :class="{ 'files-compact-icons': $standaloneFiles }" class="bottom-area">
 								<drop-entry-button v-if="!$standaloneFiles" :active="pageType == `drop`" :title="$t('FilesDrop')"
 									@open="showDropPage"></drop-entry-button>
 								<share-entry-button v-if="!$standaloneFiles" :active="pageType == `share`"
@@ -133,7 +133,8 @@
 									<operation-status-bar v-if="!$standaloneFiles"></operation-status-bar>
 									<!-- Operation Status End -->
 
-									<div v-if="allListData.length > 0" class="is-flex is-align-items-center is-flex-shrink-0">
+									<div v-if="allListData.length > 0" :class="{ 'files-compact-icons': $standaloneFiles }"
+										class="is-flex is-align-items-center is-flex-shrink-0">
 										<b-tooltip v-if="!$standaloneFiles" :label="showHiddenFilesLabel" position="is-left" type="is-dark">
 											<p :aria-label="showHiddenFilesLabel" :aria-pressed="showHiddenFiles"
 												class="is-clickable none-line-height mr-3" role="button" tabindex="0"
@@ -1445,6 +1446,13 @@ export default {
 	white-space: nowrap;
 	vertical-align: middle;
 	direction: ltr;
+}
+
+.files-compact-icons {
+	.cover,
+	.file-view-icon {
+		transform: scale(0.833333);
+	}
 }
 
 .files-add-smb {
