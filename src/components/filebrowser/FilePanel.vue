@@ -14,9 +14,11 @@
 				<Teleport to="body" :disabled="!$standaloneFiles || !isMobile">
 					<b-sidebar ref="sidebar" v-model="isSideBarOpen"
 						:class="{ 'files-floating-sidebar': $standaloneFiles }"
+						:style="canResizeSidebar ? { '--files-sidebar-width': `${sidebarWidth}px` } : null"
 						:overlay="isMobile" :position="sideBarPosition"
 						fullheight>
-						<div class="nav-bar is-flex is-flex-direction-column">
+						<div :id="$standaloneFiles ? sidebarId : undefined" :class="{ 'files-sidebar-resizable': canResizeSidebar }"
+							class="nav-bar is-flex is-flex-direction-column">
 							<div class="is-flex-grow-1 is-flex-shrink-1 nav-bar-top scrollbars-light">
 								<!-- Files Start -->
 								<div class="files-section">
@@ -95,6 +97,12 @@
 								</button>
 							</div>
 							<!-- Bottom Action End -->
+							<div v-if="canResizeSidebar" class="files-sidebar-resize-handle"
+								role="separator" tabindex="0" aria-orientation="vertical" :aria-label="$t('Resize sidebar')"
+								:aria-controls="sidebarId" :aria-valuemin="sidebarMinWidth" :aria-valuemax="sidebarMaxWidth"
+								:aria-valuenow="sidebarWidth" @keydown="resizeSidebarWithKeyboard"
+								@pointerdown="startSidebarResize" @pointermove="moveSidebarResize" @pointerup="finishSidebarResize"
+								@pointercancel="cancelSidebarResize" @lostpointercapture="cancelSidebarResize" />
 						</div>
 					</b-sidebar>
 				</Teleport>
@@ -280,8 +288,8 @@
 </template>
 
 <script>
-import { useLocalStorage } from '@vueuse/core'
-import { defineAsyncComponent } from 'vue'
+import { useLocalStorage, useWindowSize } from '@vueuse/core'
+import { defineAsyncComponent, useId } from 'vue'
 import dropRight from 'lodash/dropRight'
 import escape from 'lodash/escape'
 
@@ -329,6 +337,9 @@ import NewTabButton from '@/components/basicComponents/NewTabButton.vue'
 import { filesAccountRequest, filesSessionExpired } from '@/service/filesAccounts'
 
 const fileMoveDragType = 'application/x-files-move'
+const sidebarDefaultWidth = 240
+const sidebarMinWidth = 192
+const sidebarKeyboardStep = 16
 
 function isTextInput(event) {
 	return event.target?.closest?.('input, textarea, [contenteditable]') != null
@@ -377,7 +388,10 @@ export default {
 	},
 	setup() {
 		const iconSize = useLocalStorage('casaos-filebrowser-icon-size', 96)
-		return { iconSize }
+		const savedSidebarWidth = useLocalStorage('files-sidebar-width', sidebarDefaultWidth)
+		const { width: viewportWidth } = useWindowSize()
+		const sidebarId = useId()
+		return { iconSize, savedSidebarWidth, sidebarId, sidebarMinWidth, viewportWidth }
 	},
 	data() {
 		return {
@@ -394,6 +408,7 @@ export default {
 			isSigningOut: false,
 			isShowDetial: false,
 			isSideBarOpen: false,
+			sidebarDrag: null,
 			pageType: 'file',
 			panelType: null,
 			currentItem: null,
@@ -511,6 +526,15 @@ export default {
 		sideBarPosition() {
 			return this.isMobile ? 'fixed' : 'static'
 		},
+		canResizeSidebar() {
+			return this.$standaloneFiles && !this.isMobile
+		},
+		sidebarMaxWidth() {
+			return Math.max(sidebarMinWidth, Math.min(480, Math.floor(this.viewportWidth / 2)))
+		},
+		sidebarWidth() {
+			return this.clampSidebarWidth(this.sidebarDrag?.width ?? this.savedSidebarWidth)
+		},
 		token() {
 			return (
 				this.$store.state.access_token || localStorage.getItem('access_token')
@@ -537,6 +561,7 @@ export default {
 		},
 		isMobile(val) {
 			if (val) {
+				this.sidebarDrag = null
 				this.isSideBarOpen = false
 			} else {
 				this.isSideBarOpen = true
@@ -566,6 +591,7 @@ export default {
 			this.listenForShortcuts()
 	},
 	deactivated() {
+		this.sidebarDrag = null
 		this.removeShortcuts()
 	},
 	beforeUnmount() {
@@ -1309,6 +1335,53 @@ export default {
 			})
 		},
 
+		clampSidebarWidth(width) {
+			const pixels = Number.isFinite(width) ? Math.round(width) : sidebarDefaultWidth
+			return Math.max(sidebarMinWidth, Math.min(this.sidebarMaxWidth, pixels))
+		},
+		startSidebarResize(event) {
+			if (event.button !== 0 || this.sidebarDrag)
+				return
+			event.preventDefault()
+			event.currentTarget.setPointerCapture(event.pointerId)
+			this.sidebarDrag = {
+				id: event.pointerId,
+				startX: event.clientX,
+				startWidth: this.sidebarWidth,
+				width: this.sidebarWidth,
+			}
+		},
+		moveSidebarResize(event) {
+			const drag = this.sidebarDrag
+			if (drag?.id === event.pointerId)
+				drag.width = drag.startWidth + event.clientX - drag.startX
+		},
+		finishSidebarResize(event) {
+			if (this.sidebarDrag?.id !== event.pointerId)
+				return
+			this.moveSidebarResize(event)
+			if (this.sidebarWidth !== this.sidebarDrag.startWidth)
+				this.savedSidebarWidth = this.sidebarWidth
+			this.sidebarDrag = null
+		},
+		cancelSidebarResize(event) {
+			if (this.sidebarDrag?.id === event.pointerId)
+				this.sidebarDrag = null
+		},
+		resizeSidebarWithKeyboard(event) {
+			const widths = {
+				ArrowLeft: this.sidebarWidth - sidebarKeyboardStep,
+				ArrowRight: this.sidebarWidth + sidebarKeyboardStep,
+				Home: sidebarMinWidth,
+				End: this.sidebarMaxWidth,
+			}
+			if (!Object.hasOwn(widths, event.key))
+				return
+			event.preventDefault()
+			const width = this.clampSidebarWidth(widths[event.key])
+			if (width !== this.sidebarWidth)
+				this.savedSidebarWidth = width
+		},
 		handleShowSideBar() {
 			this.isSideBarOpen = true
 		},
@@ -1391,6 +1464,42 @@ export default {
 .files-add-smb:hover,
 .files-add-smb:focus-visible {
 	background: var(--casa-border-subtle);
+}
+
+.files-sidebar-resizable {
+	position: relative;
+	padding-right: 12px;
+}
+
+.files-sidebar-resize-handle {
+	position: absolute;
+	inset: 8px 0 8px auto;
+	display: grid;
+	width: 12px;
+	place-items: center;
+	border-radius: 6px;
+	cursor: col-resize;
+	touch-action: none;
+	user-select: none;
+
+	&::before {
+		width: 2px;
+		height: 28px;
+		border-radius: 2px;
+		background: var(--casa-border-strong);
+		content: '';
+	}
+
+	&:hover,
+	&:active,
+	&:focus-visible {
+		background: var(--casa-hover-tint);
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+	}
 }
 
 .files-sidebar-button {

@@ -234,7 +234,7 @@
                 flex-shrink: 0;
 
                 .sidebar-content.is-fullheight {
-                    width: min(15rem, calc(100vw - 2 * var(--files-sidebar-inset)));
+                    width: min(var(--files-sidebar-width, 15rem), calc(100vw - 2 * var(--files-sidebar-inset)));
                     height: calc(100% - 2 * var(--files-sidebar-inset));
                     margin: var(--files-sidebar-inset);
                     overflow: hidden;
