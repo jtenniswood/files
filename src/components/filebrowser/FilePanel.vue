@@ -97,7 +97,7 @@
 								</button>
 							</div>
 							<!-- Bottom Action End -->
-							<div v-if="canResizeSidebar" class="files-sidebar-resize-handle"
+							<div v-if="canResizeSidebar" class="files-sidebar-resize-edge"
 								role="separator" tabindex="0" aria-orientation="vertical" :aria-label="$t('Resize sidebar')"
 								:aria-controls="sidebarId" :aria-valuemin="sidebarMinWidth" :aria-valuemax="sidebarMaxWidth"
 								:aria-valuenow="sidebarWidth" @keydown="resizeSidebarWithKeyboard"
@@ -1471,34 +1471,25 @@ export default {
 	padding-right: 12px;
 }
 
-.files-sidebar-resize-handle {
+.files-sidebar-resize-edge {
 	position: absolute;
-	inset: 8px 0 8px auto;
-	display: grid;
+	inset: 0 0 0 auto;
 	width: 12px;
-	place-items: center;
-	border-radius: 6px;
+	border-right: 2px solid transparent;
+	outline: none;
 	cursor: col-resize;
 	touch-action: none;
 	user-select: none;
 
-	&::before {
-		width: 2px;
-		height: 28px;
-		border-radius: 2px;
-		background: var(--casa-border-strong);
-		content: '';
-	}
-
 	&:hover,
-	&:active,
-	&:focus-visible {
-		background: var(--casa-hover-tint);
-	}
+	&:focus-visible,
+	.files-sidebar-resizing & {
+		border-right-color: $primary;
 
-	&:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: -2px;
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			border-right-color: Highlight;
+		}
 	}
 }
 

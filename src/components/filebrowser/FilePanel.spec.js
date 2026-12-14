@@ -142,7 +142,7 @@ it('resizes the desktop sidebar, persists completed changes, and keeps the mobil
 
 	panel.isMobile = true
 	await flushPromises()
-	expect(document.body.querySelector('.files-sidebar-resize-handle')).toBeNull()
+	expect(document.body.querySelector('.files-sidebar-resize-edge')).toBeNull()
 	expect(wrapper.find('[role="separator"]').exists()).toBe(false)
 })
 
