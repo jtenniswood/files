@@ -1,5 +1,6 @@
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS dependencies
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS dependencies
 WORKDIR /app
+RUN npm install --global corepack@0.37.0
 COPY package.json pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
 # CI runs the same locked dependency tree as the production build.
@@ -19,7 +20,7 @@ COPY standalone/assets.mjs standalone/build.mjs standalone/index.html ./standalo
 RUN corepack pnpm build:files
 RUN install -d -m 0750 /data && install -d -m 0755 /smb
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production FILES_HOST=0.0.0.0 FILES_PORT=8080 FILES_DIRECTORY=/data FILES_DRIVES_DIRECTORY=/mnt FILES_MOUNT_POINTS=[]
 COPY --from=build /app/build/file-browser ./build/file-browser
