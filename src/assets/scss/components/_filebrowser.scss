@@ -261,15 +261,8 @@
                     }
 
                     .title {
-                        display: flex;
-                        align-items: center;
-                        gap: 0.625rem;
                         padding-inline: 1.25rem 0;
                         font-size: 1.25rem;
-
-                        img {
-                            flex-shrink: 0;
-                        }
                     }
 
                     .list-container {
