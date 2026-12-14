@@ -148,7 +148,7 @@
       "sockjs>uuid": "^14.0.0",
       "source-map-js@<1.2.2": "^1.2.2",
       "vite@<6.4.4": "^8.0.0",
-      "webpack-dev-middleware@<7.4.6": "^7.4.6"
+      "webpack-dev-middleware@<7.4.6": "^8.0.0"
     }
   },
   "browserslist": [
