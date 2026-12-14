@@ -206,6 +206,6 @@ docker build -t files:local .
 FILES_IMAGE=files:local docker compose up -d --pull never --wait
 ```
 
-For development outside Docker, use Node.js 24, Corepack, and `tar`. Run `corepack pnpm install --frozen-lockfile`, `corepack pnpm build:files`, and `corepack pnpm start:files`. For the local test suite, run `corepack pnpm exec vitest run`.
+For development outside Docker, use Node.js 26 and `tar`. Install Corepack with `npm install --global corepack@0.37.0`, then run `corepack pnpm install --frozen-lockfile`, `corepack pnpm build:files`, and `corepack pnpm start:files`. For the local test suite, run `corepack pnpm exec vitest run`.
 
 See [LICENSE](LICENSE) and [NOTICE](NOTICE) for license and attribution details.

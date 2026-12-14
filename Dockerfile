@@ -1,5 +1,6 @@
 FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS dependencies
 WORKDIR /app
+RUN npm install --global corepack@0.37.0
 COPY package.json pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
 # CI runs the same locked dependency tree as the production build.
