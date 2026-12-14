@@ -248,6 +248,10 @@
                     box-shadow: 0 4px 16px rgb(0 0 0 / 13%);
                 }
 
+                &.files-sidebar-resizing .sidebar-content {
+                    transition: none;
+                }
+
                 .nav-bar {
                     width: 100%;
                     background: transparent;

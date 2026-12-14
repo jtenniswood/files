@@ -13,7 +13,7 @@
 				<!-- NavBar Start -->
 				<Teleport to="body" :disabled="!$standaloneFiles || !isMobile">
 					<b-sidebar ref="sidebar" v-model="isSideBarOpen"
-						:class="{ 'files-floating-sidebar': $standaloneFiles }"
+						:class="{ 'files-floating-sidebar': $standaloneFiles, 'files-sidebar-resizing': sidebarDrag }"
 						:style="canResizeSidebar ? { '--files-sidebar-width': `${sidebarWidth}px` } : null"
 						:overlay="isMobile" :position="sideBarPosition"
 						fullheight>
