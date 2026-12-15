@@ -258,6 +258,7 @@
 
                     .nav-bar-top {
                         min-height: 0;
+                        scrollbar-gutter: stable both-edges;
                     }
 
                     .files-sidebar-header {
@@ -273,7 +274,10 @@
                     }
 
                     .list-container {
-                        padding-inline: 0.625rem;
+                        --files-sidebar-row-inset: max(0.625rem, var(--files-sidebar-resize-gutter, 0px));
+
+                        padding-inline: var(--files-sidebar-row-inset)
+                            calc(var(--files-sidebar-row-inset) - var(--files-sidebar-resize-gutter, 0px));
                     }
 
                     .bottom-area {
