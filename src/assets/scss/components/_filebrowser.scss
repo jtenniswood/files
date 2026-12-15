@@ -258,15 +258,26 @@
 
                     .nav-bar-top {
                         min-height: 0;
+                        scrollbar-gutter: stable both-edges;
                     }
 
-                    .title {
-                        padding-inline: 1.25rem 0;
-                        font-size: 1.25rem;
+                    .files-sidebar-header {
+                        --files-sidebar-header-inset: 1.25rem;
+
+                        padding-inline: var(--files-sidebar-header-inset)
+                            calc(var(--files-sidebar-header-inset) - var(--files-sidebar-resize-gutter, 0px));
+
+                        .title {
+                            padding-inline: 0;
+                            font-size: 1.25rem;
+                        }
                     }
 
                     .list-container {
-                        padding-inline: 0.625rem;
+                        --files-sidebar-row-inset: max(0.625rem, var(--files-sidebar-resize-gutter, 0px));
+
+                        padding-inline: var(--files-sidebar-row-inset)
+                            calc(var(--files-sidebar-row-inset) - var(--files-sidebar-resize-gutter, 0px));
                     }
 
                     .bottom-area {

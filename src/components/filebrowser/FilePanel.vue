@@ -23,16 +23,16 @@
 								<!-- Files Start -->
 								<div class="files-section">
 									<!--  storage settings requirement document -->
-									<div class="is-flex is-align-items-center pt-3">
+									<div class="files-sidebar-header is-flex is-align-items-center pt-3">
 										<div class="is-flex-grow-1">
 											<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
 												{{ $t("Files") }}
 											</h3>
 										</div>
 										<button v-if="$standaloneFiles && smbDrives" :aria-label="$t('Add SMB share')"
-											:title="$t('Add SMB share')" class="files-add-smb is-flex-shrink-0 mr-5"
+											:title="$t('Add SMB share')" class="files-add-smb is-flex-shrink-0"
 											type="button" @click="showSmbDrives">
-											<span aria-hidden="true">+</span>
+											<b-icon aria-hidden="true" icon="plus" />
 										</button>
 										<div v-show="hasMergerFunction && !isAccount" class="is-flex-shrink-0 mr-5 is-clickable"
 											@click="showStorageSettingsModal">
@@ -1461,13 +1461,12 @@ export default {
 	width: 2.5rem;
 	height: 2.5rem;
 	place-items: center;
+	padding: 0;
 	border: 0;
 	border-radius: 0.5rem;
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
-	font-size: 1.5rem;
-	line-height: 1;
 }
 
 .files-add-smb:hover,
@@ -1476,14 +1475,16 @@ export default {
 }
 
 .files-sidebar-resizable {
+	--files-sidebar-resize-gutter: 12px;
+
 	position: relative;
-	padding-right: 12px;
+	padding-right: var(--files-sidebar-resize-gutter);
 }
 
 .files-sidebar-resize-edge {
 	position: absolute;
 	inset: 0 0 0 auto;
-	width: 12px;
+	width: var(--files-sidebar-resize-gutter);
 	border-right: 2px solid transparent;
 	outline: none;
 	cursor: col-resize;
