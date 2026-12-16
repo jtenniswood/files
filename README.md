@@ -84,7 +84,7 @@ Uncomment the optional `/mnt` bind mount under `volumes` in `compose.yaml`, then
 
 Each readable folder directly inside `/mnt` appears as a drive. For example, `/mnt/Photos` appears as **Photos**, and `/mnt/Photos/2026` stays inside it. Files skips loose files and symbolic links. You don't need to list these drives in `FILES_MOUNT_POINTS`. Reload Files after adding or removing folders. The container user can edit drive contents wherever host permissions allow.
 
-Right-click **DATA** or another local drive and choose **Rename mount** to change its sidebar name in this browser. The drive's path stays the same. Clear the name and choose **Rename** to restore the default.
+Right-click **DATA** or another local drive and choose **Rename mount** to change its name in the sidebar and folder breadcrumb in this browser. The drive's path stays the same. Clear the name and choose **Rename** to restore the default.
 
 For a pinned folder, right-click its sidebar entry and choose **Rename in sidebar**. Files saves the label in this browser and still opens the original folder. Clear the label and choose **Rename** to restore the folder name.
 
@@ -142,7 +142,7 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
    docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
    ```
 
-4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Right-click the drive in the sidebar and choose **Rename mount** to change its display name or **Remove mount** to unmount the share.
+4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Right-click the drive in the sidebar and choose **Rename mount** to change its name in the sidebar and folder breadcrumb or **Remove mount** to unmount the share.
 
 Files connects to SMB3 shares over port 445. Use the configured HTTPS address when connecting from another machine. The host retains active mounts across Files and container restarts. After a host reboot, use **+** next to **Files** to reconnect. Files does not save share passwords.
 

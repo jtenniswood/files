@@ -18,6 +18,7 @@
 <script>
 import Draggable from 'vuedraggable'
 import { reportFileError, requireSuccess } from '../fileOperations'
+import { mountDisplayName } from './mountName.js'
 import SidebarContextMenu from './SidebarContextMenu.vue'
 import { orderSidebarPaths, savedSidebarOrder, saveSidebarOrder } from './starred.js'
 import TreeListItem from './TreeListItem.vue'
@@ -68,9 +69,7 @@ export default {
 				const entries = new Map(this.paths.map(path => [
 					path,
 					{
-						name: smbDrives.has(path)
-							? smbDrives.get(path).displayName ?? smbDrives.get(path).name
-							: this.$store.state.sidebarNames?.[path] ?? path.split('/').pop(),
+						name: mountDisplayName(path, this.$store.state.sidebarNames, smbDrives.get(path)),
 						path,
 						icon: 'storage-other',
 						pack: 'casa',
