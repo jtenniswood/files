@@ -52,11 +52,12 @@
 </template>
 
 <script>
-import slice from 'lodash/slice'
-import map from 'lodash/map'
-import sum from 'lodash/sum'
-import remove from 'lodash/remove'
 import findLast from 'lodash/findLast'
+import map from 'lodash/map'
+import remove from 'lodash/remove'
+import slice from 'lodash/slice'
+import sum from 'lodash/sum'
+import { mountDisplayName } from '../sidebar/mountName.js'
 
 export default {
 	inject: ['filePanel'],
@@ -67,22 +68,22 @@ export default {
 			activeHide: {},
 		}
 	},
-	watch: {
-		'$store.state.currentPath': {
-			handler(val) {
-				this.pathCollection = this.buildPathArray(val)
-				this.onResize()
-			},
-			deep: true,
-		},
-	},
 	computed: {
+		breadcrumbItems() {
+			return this.buildPathArray(this.$store.state.currentPath)
+		},
 		dropMenu() {
 			return this.$refs.breadDrop[0]
 		},
 	},
+	watch: {
+		breadcrumbItems(items) {
+			this.pathCollection = items
+			this.onResize()
+		},
+	},
 	created() {
-		this.pathCollection = this.buildPathArray(this.$store.state.currentPath)
+		this.pathCollection = this.breadcrumbItems
 	},
 	mounted() {
 
@@ -135,13 +136,24 @@ export default {
 			}
 			const arr = path.split('/')
 			const collection = arr.map((item, index) => {
+				const itemPath = item === ''
+					? '/'
+					: slice(arr, 0, index + 1).join('/')
+				const isMount = this.$standaloneFiles && this.filePanel.standaloneMountPoints.includes(itemPath)
+				const smbDrive = isMount
+					? this.filePanel.smbDrives?.find(drive => drive.path === itemPath)
+					: undefined
 				return {
-					name: item == '' ? 'Root' : item,
+					name: isMount
+						? mountDisplayName(itemPath, this.$store.state.sidebarNames, smbDrive)
+						: item || 'Root',
 					show: true,
-					path: item == '' ? '/' : slice(arr, 0, index + 1).join('/'),
+					path: itemPath,
 				}
 			})
-			return this.$standaloneFiles ? collection.slice(1) : collection
+			return this.$standaloneFiles
+				? collection.slice(1)
+				: collection
 		},
 	},
 }

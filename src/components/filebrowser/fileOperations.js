@@ -100,8 +100,10 @@ export async function deleteItem(items) {
 				? shortcuts
 				: remaining
 		})
+		return true
 	} catch (error) {
 		reportFileError(this, error)
+		return false
 	} finally {
 		if (!this.isUnmounted)
 			this.reload()
