@@ -327,8 +327,11 @@
             transform: translateX(-50%);
             background-color: rgb(49, 49, 54);
             z-index: 100;
-            padding: 0.5rem 1rem;
             border-radius: 10px;
+        }
+
+        .operation-toolbar {
+            padding: 0.5rem 1rem;
 
             .b-tooltip {
                 .toolbar-item {
