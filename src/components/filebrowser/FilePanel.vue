@@ -649,6 +649,8 @@ export default {
 		},
 
 		handleKeyUp(event) {
+			if (event.target?.closest?.('.dialog'))
+				return
 			if (event.code === 'Escape' && this.isShowDetial) {
 				if (this.$refs.previewPanel?.close) {
 					this.$refs.previewPanel.close()
@@ -1174,7 +1176,6 @@ export default {
 			this.confirmDelete(this.selectedArray, () => this.handleClose())
 		},
 
-		// Shared by the toolbar and the right-click menu.
 		confirmDelete(items, afterConfirm) {
 			this.$buefy.dialog.confirm({
 				title: this.$t('Delete'),
@@ -1183,10 +1184,8 @@ export default {
 				type: 'is-danger',
 				hasIcon: true,
 				onConfirm: () => {
-					this.deleteItem(items)
-					if (afterConfirm) {
-						afterConfirm()
-					}
+					const deletion = this.deleteItem(items)
+					afterConfirm?.(deletion)
 				},
 			})
 		},
