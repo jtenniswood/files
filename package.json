@@ -37,7 +37,7 @@
     "@vue-office/pdf": "^2.0.0",
     "@vueuse/components": "^15.0.0",
     "@vueuse/core": "^15.0.0",
-    "ag-psd": "34.2.6",
+    "ag-psd": "34.2.8",
     "apexcharts": "8.10.1",
     "artplayer": "^5.4.0",
     "axios": "^1.0.0",
