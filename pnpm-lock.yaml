@@ -307,7 +307,7 @@ importers:
         version: 0.12.2
       js-yaml:
         specifier: ^5.0.0
-        version: 5.6.0
+        version: 5.6.1
       jshint:
         specifier: ^2.13.6
         version: 2.13.6
@@ -515,7 +515,7 @@ importers:
         version: 5.1.2(@types/node@26.6.6)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.2)(yaml@2.9.1))
       webpack-cli:
         specifier: ^7.0.0
-        version: 7.3.3(js-yaml@5.6.0)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
+        version: 7.3.3(js-yaml@5.6.1)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
       webpack-dev-server:
         specifier: ^6.0.0
         version: 6.4.1(supports-color@8.1.1)(webpack-cli@7.3.3)(webpack@5.111.1)
@@ -5040,8 +5040,8 @@ packages:
     resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
-  js-yaml@5.6.0:
-    resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
+  js-yaml@5.6.1:
+    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
     hasBin: true
 
   jsdoc-type-pratt-parser@9.0.1:
@@ -12114,7 +12114,7 @@ snapshots:
       globals: 15.13.0
       globrex: 0.1.2
       ignore: 5.3.2
-      js-yaml: 5.6.0
+      js-yaml: 5.6.1
       semver: 7.8.6
     optionalDependencies:
       typescript: 7.0.2
@@ -13060,7 +13060,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
 
-  js-yaml@5.6.0:
+  js-yaml@5.6.1:
     dependencies:
       argparse: 3.0.4
 
@@ -15741,7 +15741,7 @@ snapshots:
       deepmerge: 1.5.2
       javascript-stringify: 2.1.0
 
-  webpack-cli@7.3.3(js-yaml@5.6.0)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1):
+  webpack-cli@7.3.3(js-yaml@5.6.1)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1):
     dependencies:
       '@discoveryjs/json-ext': 1.1.0
       commander: 14.0.3
@@ -15751,7 +15751,7 @@ snapshots:
       webpack: 5.111.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.35))(csso@5.0.5)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.35)(svgo@4.1.0)(webpack-cli@7.3.3)
       webpack-merge: 6.0.1
     optionalDependencies:
-      js-yaml: 5.6.0
+      js-yaml: 5.6.1
       json5: 2.2.3
       webpack-bundle-analyzer: 4.10.2
       webpack-dev-server: 6.4.1(supports-color@8.1.1)(webpack-cli@7.3.3)(webpack@5.111.1)
@@ -15792,7 +15792,7 @@ snapshots:
       ws: 8.23.2
     optionalDependencies:
       webpack: 5.111.1(clean-css@5.3.3)(cssnano@5.1.15(postcss@8.5.35))(csso@5.0.5)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.35)(svgo@4.1.0)(webpack-cli@7.3.3)
-      webpack-cli: 7.3.3(js-yaml@5.6.0)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
+      webpack-cli: 7.3.3(js-yaml@5.6.1)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -15836,7 +15836,7 @@ snapshots:
       watchpack: 2.5.2
       webpack-sources: 3.5.1
     optionalDependencies:
-      webpack-cli: 7.3.3(js-yaml@5.6.0)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
+      webpack-cli: 7.3.3(js-yaml@5.6.1)(json5@2.2.3)(webpack-bundle-analyzer@4.10.2)(webpack-dev-server@6.4.1)(webpack@5.111.1)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@napi-rs/image'
