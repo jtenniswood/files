@@ -252,8 +252,8 @@ importers:
         specifier: 34.2.8
         version: 34.2.8
       apexcharts:
-        specifier: 8.10.1
-        version: 8.10.1
+        specifier: 8.10.2
+        version: 8.10.2
       artplayer:
         specifier: ^5.4.0
         version: 5.4.0
@@ -388,7 +388,7 @@ importers:
         version: 0.1.12(vue@3.5.47(typescript@7.0.2))
       vue3-apexcharts:
         specifier: 1.11.3
-        version: 1.11.3(apexcharts@8.10.1)(vue@3.5.47(typescript@7.0.2))
+        version: 1.11.3(apexcharts@8.10.2)(vue@3.5.47(typescript@7.0.2))
       vuedraggable:
         specifier: 4.1.0
         version: 4.1.0(vue@3.5.47(typescript@7.0.2))
@@ -2886,8 +2886,8 @@ packages:
   apex-commons@0.11.1:
     resolution: {integrity: sha512-NZSuYHD8Yhag7c9a7eeRoYjd01XaIRQ5bE2KBgZU3J59FSs9CzZa7kzYIIs5ibLfEGES3ShbD8aDYhqrMisKSQ==}
 
-  apexcharts@8.10.1:
-    resolution: {integrity: sha512-PBhm6fs9pyc2M27EV0dJ8LkHPUQVgQ7IyKEWuEABEnSV9r53tfQapynLsme3kRy11kY3/FeoOGWEZyV0br886w==}
+  apexcharts@8.10.2:
+    resolution: {integrity: sha512-Nd4mKvbdZaTG7l6+vNKQT2MbC3vw9mxqDmBfaUAlm2fvafT+lmfU3jW1T4viWO3wXESjPBrU7UWG/m9vjT4udw==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
 
   arch@2.2.0:
@@ -10870,7 +10870,7 @@ snapshots:
 
   apex-commons@0.11.1: {}
 
-  apexcharts@8.10.1:
+  apexcharts@8.10.2:
     dependencies:
       apex-commons: 0.11.1
 
@@ -15677,9 +15677,9 @@ snapshots:
 
   vue-template-es2015-compiler@1.9.1: {}
 
-  vue3-apexcharts@1.11.3(apexcharts@8.10.1)(vue@3.5.47(typescript@7.0.2)):
+  vue3-apexcharts@1.11.3(apexcharts@8.10.2)(vue@3.5.47(typescript@7.0.2)):
     dependencies:
-      apexcharts: 8.10.1
+      apexcharts: 8.10.2
       vue: 3.5.47(typescript@7.0.2)
 
   vue@3.5.47(typescript@7.0.2):
