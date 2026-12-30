@@ -121,7 +121,7 @@ Files can delegate sign-in to an OpenID Connect provider such as Pocket ID. Put 
    FILES_OIDC_CLIENT_SECRET=your-client-secret
    ```
 
-4. Run `docker compose up -d --wait`, open the HTTPS Files address, and choose **Sign in with SSO**.
+4. Run `docker compose up -d --wait`, open the HTTPS Files address, and choose **Continue with SSO**.
 
 To return to local sign-in, set `FILES_AUTH_MODE=password` and run `docker compose up -d --wait`. Files uses the existing password and two-factor settings, or prompts for first-time setup. You can leave the Pocket ID settings in `.env` for the next time you switch. Signing out of Files ends the Files session. Your Pocket ID session stays active.
 

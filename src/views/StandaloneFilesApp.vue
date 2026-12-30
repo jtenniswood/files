@@ -9,21 +9,19 @@
 	<StandaloneSignIn v-else-if="ready" :needs-setup="session.needsSetup" :setup-code-required="session.setupCodeRequired"
 		:oidc-enabled="session.oidcEnabled"
 		@complete="signIn" @refresh="loadSession" />
-	<main v-else class="files-account-page files-account-center">
-		<section class="files-account-card files-account-form" aria-live="polite">
-			<h1 class="title is-4">Files</h1>
-			<template v-if="error">
-				<p class="mb-4">{{ error }}</p>
-				<button class="button is-primary" type="button" @click="loadSession">Try again</button>
-			</template>
-			<p v-else>Opening Files…</p>
-		</section>
-	</main>
+	<StandaloneAuthLayout v-else title="Files">
+		<template v-if="error">
+			<p class="files-auth-warning" role="alert">{{ error }}</p>
+			<button class="button files-auth-action" type="button" @click="loadSession">Try again</button>
+		</template>
+		<p v-else class="files-auth-message" role="status">Opening Files…</p>
+	</StandaloneAuthLayout>
 </template>
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useStore } from 'vuex'
+import StandaloneAuthLayout from './StandaloneAuthLayout.vue'
 import StandaloneSignIn from './StandaloneSignIn.vue'
 import { filesAccountRequest, filesSessionExpired } from '@/service/filesAccounts'
 
@@ -76,22 +74,5 @@ onBeforeUnmount(() => window.removeEventListener(filesSessionExpired, loadSessio
 	padding: clamp(1rem, 4vw, 3rem);
 	background: var(--bulma-scheme-main-bis);
 	color: var(--bulma-text);
-}
-
-.files-account-center {
-	display: grid;
-	justify-items: center;
-	align-items: safe center;
-}
-
-.files-account-card {
-	padding: clamp(1.25rem, 4vw, 2rem);
-	background: var(--bulma-scheme-main);
-	border: 1px solid var(--bulma-border);
-	border-radius: 1rem;
-}
-
-.files-account-form {
-	width: min(100%, 25rem);
 }
 </style>

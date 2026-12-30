@@ -1,50 +1,46 @@
 <template>
-	<main class="files-account-page files-account-center">
-		<section class="files-account-card files-account-form" :aria-label="title">
-			<template v-if="oidcEnabled">
-				<h1 class="title is-4 mb-3">Sign in to Files</h1>
-				<p v-if="error" class="help is-danger mt-3" role="alert">{{ error }}</p>
-				<a class="button is-primary is-fullwidth mt-5" :href="oidcSignInUrl">Sign in with SSO</a>
-			</template>
-			<template v-else-if="needsSetup">
-				<p class="has-text-weight-semibold mb-2">Files</p>
-				<h1 class="title is-4 mb-3">{{ title }}</h1>
-			</template>
-			<form v-if="!oidcEnabled" @submit.prevent="submit">
-				<div v-show="!requiresCode" class="field">
-					<label class="label" for="files-password">Password</label>
-					<input id="files-password" ref="passwordField" v-model="password" class="input" type="password" :disabled="requiresCode"
-						:autocomplete="needsSetup ? 'new-password' : 'current-password'" :minlength="needsSetup ? 12 : undefined" required>
-					<p v-if="needsSetup" class="help">Use at least 12 characters.</p>
-				</div>
-				<div v-if="needsSetup" class="field">
-					<label class="label" for="files-confirm">Confirm password</label>
-					<input id="files-confirm" v-model="confirmation" class="input" type="password" autocomplete="new-password" required>
-				</div>
-				<div v-if="needsSetup && setupCodeRequired" class="field">
-					<label class="label" for="files-setup-code">Setup code</label>
-					<input id="files-setup-code" v-model="setupCode" class="input" autocomplete="off" maxlength="32" required>
-					<p class="help">Find the setup code in the server logs with <code>docker compose logs files</code>.</p>
-				</div>
-				<div v-if="requiresCode" class="field">
-					<label class="label" for="files-sign-in-code">Authenticator or recovery code</label>
-					<input id="files-sign-in-code" ref="factorField" v-model="code" class="input" autocomplete="one-time-code" maxlength="23" required>
-				</div>
-				<p v-if="error" class="help is-danger mt-3" role="alert">{{ error }}</p>
-				<button class="button is-primary is-fullwidth mt-5" :class="{ 'is-loading': busy }" :disabled="busy" type="submit">
-					{{ needsSetup ? 'Set password' : 'Sign in' }}
-				</button>
-				<button v-if="requiresCode" class="button is-ghost is-fullwidth mt-2" :disabled="busy" type="button" @click="resetCode">
-					Back to sign in
-				</button>
-			</form>
-		</section>
-	</main>
+	<StandaloneAuthLayout :title="title">
+		<template v-if="oidcEnabled">
+			<p v-if="error" class="files-auth-warning" role="alert">{{ error }}</p>
+			<a class="button files-auth-action" :href="oidcSignInUrl">Continue with SSO</a>
+		</template>
+		<form v-else :aria-busy="busy" @submit.prevent="submit">
+			<div v-show="!requiresCode" class="field">
+				<label class="label" for="files-password">Password</label>
+				<input id="files-password" ref="passwordField" v-model="password" class="input" type="password" :disabled="requiresCode"
+					:autocomplete="needsSetup ? 'new-password' : 'current-password'" :minlength="needsSetup ? 12 : undefined"
+					:aria-describedby="needsSetup ? 'files-password-hint' : undefined" required>
+				<p v-if="needsSetup" id="files-password-hint" class="help">Use at least 12 characters.</p>
+			</div>
+			<div v-if="needsSetup" class="field">
+				<label class="label" for="files-confirm">Confirm password</label>
+				<input id="files-confirm" v-model="confirmation" class="input" type="password" autocomplete="new-password" required>
+			</div>
+			<div v-if="needsSetup && setupCodeRequired" class="field">
+				<label class="label" for="files-setup-code">Setup code</label>
+				<input id="files-setup-code" v-model="setupCode" class="input" autocomplete="off" maxlength="32"
+					aria-describedby="files-setup-code-hint" required>
+				<p id="files-setup-code-hint" class="help">Find the setup code in the server logs with <code>docker compose logs files</code>.</p>
+			</div>
+			<div v-if="requiresCode" class="field">
+				<label class="label" for="files-sign-in-code">Authenticator or recovery code</label>
+				<input id="files-sign-in-code" ref="factorField" v-model="code" class="input" autocomplete="one-time-code" maxlength="23" required>
+			</div>
+			<p v-if="error" class="files-auth-warning" role="alert">{{ error }}</p>
+			<button class="button files-auth-action" :class="{ 'is-loading': busy }" :disabled="busy" type="submit">
+				{{ needsSetup ? 'Set password' : 'Sign in' }}
+			</button>
+			<button v-if="requiresCode" class="button is-ghost is-fullwidth files-auth-back" :disabled="busy" type="button" @click="resetCode">
+				Back to sign in
+			</button>
+		</form>
+	</StandaloneAuthLayout>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import StandaloneAuthLayout from './StandaloneAuthLayout.vue'
 import { filesAccountRequest } from '@/service/filesAccounts'
 
 const props = defineProps({ needsSetup: Boolean, setupCodeRequired: Boolean, oidcEnabled: Boolean })
@@ -60,16 +56,15 @@ const busy = ref(false)
 const passwordField = ref(null)
 const factorField = ref(null)
 const title = computed(() => {
-	if (props.oidcEnabled)
-		return 'Sign in to Files'
 	if (props.needsSetup)
 		return 'Set up Files'
-	return requiresCode.value ? 'Verify your sign-in' : 'Sign in'
+	return requiresCode.value ? 'Verify your sign-in' : 'Sign in to Files'
 })
 const oidcSignInUrl = computed(() => `/v1/auth/oidc/start?${new URLSearchParams({ returnTo: `#${route.fullPath}` })}`)
 
 onMounted(() => {
-	passwordField.value?.focus()
+	if (window.matchMedia('(pointer: fine)').matches)
+		passwordField.value?.focus()
 	if (props.oidcEnabled) {
 		const url = new URL(window.location.href)
 		const status = url.searchParams.get('oidc')
@@ -124,3 +119,44 @@ async function submit() {
 	}
 }
 </script>
+
+<style scoped>
+.field {
+	margin-bottom: 1rem;
+}
+
+.label {
+	margin-bottom: 0.4rem;
+	color: var(--files-auth-ink);
+	font-size: 0.9rem;
+	font-weight: 650;
+}
+
+.input {
+	min-height: 3rem;
+	border-color: var(--files-auth-field-border);
+	border-radius: 0.65rem;
+	background: var(--files-auth-field);
+	color: var(--files-auth-ink);
+}
+
+.input:focus {
+	border-color: var(--files-auth-accent);
+	outline: 1px solid var(--files-auth-accent);
+}
+
+.help {
+	color: var(--files-auth-muted);
+}
+
+.help code {
+	background: var(--files-auth-tint);
+	color: var(--files-auth-ink);
+	overflow-wrap: anywhere;
+}
+
+.files-auth-back {
+	margin-top: 0.5rem;
+	color: var(--files-auth-accent);
+}
+</style>
