@@ -66,17 +66,17 @@ export default {
 		mountItems: {
 			get() {
 				const smbDrives = new Map(this.smbDrives.map(drive => [drive.path, drive]))
-				const entries = new Map(this.paths.map(path => [
-					path,
-					{
-						name: mountDisplayName(path, this.$store.state.sidebarNames, smbDrives.get(path)),
+				const entries = new Map(this.paths.map((path) => {
+					const smbDrive = smbDrives.get(path)
+					return [path, {
+						name: mountDisplayName(path, this.$store.state.sidebarNames, smbDrive),
 						path,
-						icon: 'storage-other',
-						pack: 'casa',
-						smbDrive: smbDrives.get(path),
+						icon: smbDrive ? 'nas' : 'storage-other',
+						pack: smbDrive ? 'mdi' : 'casa',
+						smbDrive,
 						visible: true,
-					},
-				]))
+					}]
+				}))
 				for (const path of this.$store.state.hiddenDrives ?? [])
 					entries.delete(path)
 				return orderSidebarPaths(entries, this.mountOrder)

@@ -158,6 +158,8 @@ it('renames and removes SMB drives from their mount menu', async (t) => {
 	})
 	t.onTestFinished(() => wrapper.unmount())
 	const [local, smb] = wrapper.findAll('.mount-point')
+	expect(local.get('b-icon-stub').attributes()).toMatchObject({ icon: 'storage-other', pack: 'casa' })
+	expect(smb.get('b-icon-stub').attributes()).toMatchObject({ icon: 'nas', pack: 'mdi' })
 	await local.trigger('contextmenu')
 	expect(open).toHaveBeenCalledOnce()
 	expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Hide from sidebar', 'Rename mount'])
