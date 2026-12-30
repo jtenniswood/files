@@ -461,7 +461,9 @@ async function start() {
 	if (port > 65535)
 		throw new Error('FILES_PORT must be between 1 and 65535.')
 	const directAddress = env.FILES_BIND_ADDRESS || (ipHostname(host) ? host : undefined)
-	const setupCode = env.FILES_PUBLIC_ORIGIN || !localHost.test(ipHostname(directAddress)) ? randomBytes(16).toString('hex') : undefined
+	// The container listener can be reachable even when the published port is loopback-only.
+	const requiresSetupCode = env.FILES_PUBLIC_ORIGIN || !localHost.test(ipHostname(host) || host) || !localHost.test(ipHostname(directAddress))
+	const setupCode = requiresSetupCode ? randomBytes(16).toString('hex') : undefined
 	const directory = env.FILES_DIRECTORY || './files-data'
 	let readSambaShares
 	if (env.FILES_SAMBA_SOCKET)

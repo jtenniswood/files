@@ -45,6 +45,7 @@ await request('/', { host: 'untrusted.test', status: 403 })
 await request(folder(filesRoot), { status: 401 })
 
 const password = randomBytes(24).toString('hex')
+await request('/v1/auth/setup', { method: 'POST', json: { password }, status: 403 })
 const setup = await request('/v1/auth/setup', {
 	method: 'POST',
 	json: { password, setupCode: process.env.FILES_SMOKE_SETUP_CODE },

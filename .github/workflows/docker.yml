@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     name: Build and smoke test
-    runs-on: [self-hosted, Linux, X64, files, runner]
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       FILES_TEST_IMAGE: file-browser:test-${{ github.run_id }}-${{ github.run_attempt }}
@@ -29,14 +29,14 @@ jobs:
       - name: Check direct sign-in and file access with Docker Compose
         shell: bash
         run: |
-          export FILES_IMAGE="$FILES_TEST_IMAGE" FILES_BIND_ADDRESS=127.0.0.2
+          export FILES_IMAGE="$FILES_TEST_IMAGE" FILES_BIND_ADDRESS=127.0.0.1
           export FILES_UID=1000 FILES_GID=1000
           export FILES_ROOT="/Team Files" FILES_MOUNT_POINTS='["/data/Drive"]'
           work=$(mktemp -d)
           export COMPOSE_FILE="compose.yaml:$work/drive.yaml"
           export COMPOSE_PROJECT_NAME="files-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # Use separate filesystems to exercise moves between drives.
-          # The runner contacts Docker through its socket, so probe from inside the container.
+          # Probe from inside the container without publishing a host port.
           cat > "$work/drive.yaml" <<EOF
           services:
             files:
@@ -60,7 +60,7 @@ jobs:
     name: Publish to GitHub Container Registry
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: [self-hosted, Linux, X64, files, runner]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
       group: file-browser-publish
