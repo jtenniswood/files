@@ -36,7 +36,7 @@ function listing(path) {
 	}
 }
 
-async function setup(t, { renderSidebar = false, address = '/files', routeName = 'files' } = {}) {
+async function setup(t, { renderSidebar = false, renderContent = false, address = '/files', routeName = 'files' } = {}) {
 	const bus = createEventBus()
 	const router = createRouter({
 		history: createMemoryHistory(),
@@ -58,7 +58,9 @@ async function setup(t, { renderSidebar = false, address = '/files', routeName =
 				...(renderSidebar && { Teleport: false, BSidebar: { template: '<div><slot /></div>' } }),
 				RouterLink: true,
 				Uploader: {
-					render: () => h('div'),
+					render() {
+						return h('div', renderContent ? this.$slots.default?.() : undefined)
+					},
 					data: () => ({ uploader }),
 				},
 			},
@@ -116,6 +118,30 @@ it.for(['files', 'Files'])('reopens the last folder after refreshing the %s rout
 
 	const refreshed = await setup(t, { address: router.currentRoute.value.fullPath, routeName })
 	expect(refreshed.panel.currentPath).toBe(path)
+})
+
+it.for(['files', 'Files'])('restores folder listings when going back and forward on the %s route', async (routeName, t) => {
+	const { bus, getList, panel, router } = await setup(t, { address: '/files?source=shortcut#anchor', routeName })
+	const first = '/DATA/Family Photos'
+	const second = `${first}/2026`
+
+	for (const path of [first, second]) {
+		bus.$emit(events.GOTO, { path })
+		await flushPromises()
+	}
+	panel.reload()
+	await flushPromises()
+	getList.mockClear()
+
+	for (const [direction, path] of [['back', first], ['back', '/DATA'], ['forward', first], ['forward', second]]) {
+		router[direction]()
+		await flushPromises()
+		expect(panel.currentPath).toBe(path)
+		expect(router.currentRoute.value.query).toEqual({ path, source: 'shortcut' })
+		expect(router.currentRoute.value.hash).toBe('#anchor')
+		expect(getList).toHaveBeenCalledExactlyOnceWith(path)
+		getList.mockClear()
+	}
 })
 
 it('resizes the desktop sidebar, persists completed changes, and keeps the mobile drawer fixed', async (t) => {
@@ -182,8 +208,8 @@ it.for(['success', 'failure'])('ignores late %s responses from the previous fold
 	expect(panel.errorMsg).toBe('')
 })
 
-it('discards the old selection immediately and keeps the loading indicator until the latest refresh settles', async (t) => {
-	const { panel, getList } = await setup(t)
+it('keeps the previous rows visible and clears selection until the latest folder request settles', async (t) => {
+	const { wrapper, panel, getList } = await setup(t, { renderContent: true })
 	panel.listData[0].isSelected = true
 	panel.handleListChange(panel.listData)
 	const refresh = Promise.withResolvers()
@@ -191,16 +217,24 @@ it('discards the old selection immediately and keeps the loading indicator until
 	getList.mockReturnValueOnce(refresh.promise).mockReturnValueOnce(latest.promise)
 	panel.getFileList('/DATA/other')
 	expect(panel.selectedArray).toEqual([])
-	expect(panel.listData).toEqual([])
+	expect(panel.listData.map(item => ({ name: item.name, selected: item.isSelected }))).toEqual([{ name: 'initial', selected: false }])
+	expect(panel.listedPath).toBe('/DATA')
 	panel.getFileList('/DATA/other')
 	refresh.resolve(listing('/DATA/other/stale'))
 	await flushPromises()
 	expect(panel.isLoading).toBe(true)
-	expect(panel.listData).toEqual([])
+	expect(panel.listData[0].name).toBe('initial')
+	expect(wrapper.get('#dropTarget').attributes()).toHaveProperty('inert')
+	expect(wrapper.get('.content').attributes('aria-busy')).toBe('true')
+	expect(wrapper.get('#dropTarget .folder-loading').exists()).toBe(true)
 	latest.resolve(listing('/DATA/other/current'))
 	await flushPromises()
 	expect(panel.isLoading).toBe(false)
 	expect(panel.listData[0].name).toBe('current')
+	expect(panel.listedPath).toBe('/DATA/other')
+	expect(wrapper.get('#dropTarget').attributes()).not.toHaveProperty('inert')
+	expect(wrapper.get('.content').attributes('aria-busy')).toBe('false')
+	expect(wrapper.find('.folder-loading').exists()).toBe(false)
 })
 
 it('stops responding to navigation events after unmount', async (t) => {

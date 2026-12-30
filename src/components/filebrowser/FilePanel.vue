@@ -109,7 +109,7 @@
 
 				<!-- Main Content Start -->
 				<template v-if="pageType == `file`">
-					<div class="content is-flex-grow-1">
+					<div class="content is-flex-grow-1" :aria-busy="isLoading">
 						<uploader ref="uploader" :options="options" :style="{ '--file-icon-size': `${iconSize}px` }" class="uploader-example">
 							<uploader-unsupport></uploader-unsupport>
 							<!-- Header Start -->
@@ -183,7 +183,8 @@
 							<!-- Header End -->
 
 							<!-- Tool Bar Start -->
-							<div v-if="allListData.length > 0" class="tool-bar is-flex mb-2 mt-2 is-flex-shrink-0">
+							<div v-if="allListData.length > 0" :inert="isLoading || undefined"
+								class="tool-bar is-flex mb-2 mt-2 is-flex-shrink-0">
 								<div class="is-flex-grow-1 has-text-left is-flex is-align-items-center">
 									<b-field class="ml-1 is-flex is-size-14px mb-0" expanded>
 										<b-checkbox v-model="isSelectAll" :class="selectState" size="is-small"
@@ -200,7 +201,7 @@
 							<!-- Tool Bar End -->
 
 							<!-- List View Start -->
-							<div id="dropTarget" class="is-flex-grow-1 is-flex over is-justify-content-center ">
+							<div id="dropTarget" :inert="isLoading || undefined" class="is-flex-grow-1 is-flex over is-justify-content-center">
 								<!-- Drag and Drop Mask Start -->
 								<div v-if="isDragIn && canChangeHere"
 									class="drag-mask is-flex is-align-items-flex-end is-flex-direction-row ">
@@ -215,13 +216,16 @@
 								</div>
 								<!-- Drag and Drop Mask End -->
 
-								<component :is="listView" :list-data="listData" :is-loading="isLoading"
+								<component :is="listView" :key="listedPath" :list-data="listData" :is-loading="isLoading"
 									@change="handleListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
 									@showDetailModal="showDetailModal">
 									<empty-holder v-if="isEmpty" @newFile="showNewFileModal"
 										@newFolder="showNewFolderModal"></empty-holder>
 									<error-holder v-else :error="errorMsg"></error-holder>
 								</component>
+								<b-loading v-if="isLoading" :model-value="true" :is-full-page="false" class="folder-loading">
+									<b-image :src="require('@/assets/img/loading/waiting.svg')" alt="" class="is-100x100" />
+								</b-loading>
 							</div>
 							<!-- List View End -->
 
@@ -279,10 +283,6 @@
 				<!-- Main Content End -->
 			</section>
 			<!-- Modal-Card Body End -->
-			<!-- Remove the blocking overlay as soon as the folder is ready. -->
-			<b-loading v-if="isLoading" :model-value="true" :is-full-page="false">
-				<b-image :src="require('@/assets/img/loading/waiting.svg')" alt="pending" class="is-100x100 mt-6" />
-			</b-loading>
 		</div>
 	</div>
 </template>
@@ -421,6 +421,7 @@ export default {
 			accountFolders: null,
 			currentPath: '',
 			currentPathName: '',
+			listedPath: '',
 			isViewGird: true,
 			sortOptions: [
 				{ sort: 'name', text: 'File name' },
@@ -524,6 +525,10 @@ export default {
 		isFilesTab() {
 			return this.$route.name === 'files' || this.$route.name === 'Files'
 		},
+		routeFolder() {
+			const path = this.$route.query?.path
+			return typeof path === 'string' && path ? path : this.rootPath
+		},
 		containerClass() {
 			return this.isFilesTab ? 'file-panel full-screen ' : ''
 		},
@@ -546,6 +551,11 @@ export default {
 		},
 	},
 	watch: {
+		$route() {
+			if (this.isFilesTab && this.fileRootReady && this.routeFolder !== this.currentPath) {
+				this.getFileList(this.routeFolder, { history: null })
+			}
+		},
 		showHiddenFiles() {
 			this.clearSelection()
 			this.updateVisibleList()
@@ -705,10 +715,9 @@ export default {
 			}
 			this.init()
 			this.$EventBus.$emit(events.RELOAD_FILE_LIST)
-			// on a tab of its own nobody calls init(path): the folder comes in the
-			// address (#/files?path=/DATA/...)
+			// Set the starting folder on the existing entry.
 			if (this.isFilesTab) {
-				this.init(this.$route.query.path)
+				this.getFileList(this.routeFolder, { history: 'replace' })
 			}
 		},
 
@@ -748,7 +757,7 @@ export default {
 		 * @param {string} path
 		 * @return {*}
 		 */
-		async getFileList(path) {
+		async getFileList(path, { history = 'push' } = {}) {
 			// Reloads of the same path can also finish out of order.
 			const request = ++this.folderRequest
 			this.clearFileDrag()
@@ -756,17 +765,15 @@ export default {
 			this.pageType = 'file'
 			const folderChanged = path !== this.currentPath
 			if (folderChanged) {
-				this.allListData = []
-				this.listData = []
 				this.clearSelection()
 			}
 			this.currentPath = path
 			this.currentPathName = path.split('/').pop()
 			this.$store.commit('SET_CURRENT_PATH', path)
 			this.hideMobileSidebar()
-			if (folderChanged && this.isFilesTab) {
+			if (folderChanged && this.isFilesTab && history) {
 				const { name, query, hash } = this.$route
-				this.$router.replace({ name, query: { ...query, path }, hash }).catch(error => console.error(error))
+				this.$router[history]({ name, query: { ...query, path }, hash }).catch(error => console.error(error))
 			}
 
 			try {
@@ -787,6 +794,7 @@ export default {
 				this.listData = []
 				this.errorMsg = error.response?.data?.data || error.message || this.$t('Something went wrong')
 			}
+			this.listedPath = path
 			this.isLoading = false
 			this.handleListChange(this.listData)
 		},
@@ -843,6 +851,7 @@ export default {
 			})
 			this.selectedArray = []
 			this.selectState = 'none'
+			this.selectLabel = { num: this.listData.length }
 			this.isSelectAll = false
 			this.isToolbarShow = false
 		},
@@ -1515,6 +1524,17 @@ export default {
 	background: transparent;
 	border: 0;
 	font: inherit;
+}
+
+.folder-loading {
+	visibility: hidden;
+	animation: show-folder-loading 0s 200ms forwards;
+}
+
+@keyframes show-folder-loading {
+	to {
+		visibility: visible;
+	}
 }
 
 .icon-size-footer {
