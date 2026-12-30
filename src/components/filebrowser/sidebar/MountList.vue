@@ -101,7 +101,7 @@ export default {
 	},
 	computed: {
 		isActived() {
-			return this.$store.state.currentPath === this.filePanel.rootPath
+			return this.isActive && this.filePanel.currentPath === this.filePanel.rootPath
 		},
 	},
 	created() {
