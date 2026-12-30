@@ -142,7 +142,7 @@
 												<span aria-hidden="true" class="file-view-icon">{{ hiddenFilesIcon }}</span>
 											</p>
 										</b-tooltip>
-										<b-dropdown position="is-bottom-left" aria-role="menu" class="file-dropdown mr-3">
+										<b-dropdown position="is-bottom-left" animation="fade1" aria-role="menu" class="file-dropdown mr-3">
 											<template #trigger>
 												<b-tooltip :label="$t('Sort by')" position="is-left" type="is-dark">
 													<p :aria-label="$t('Sort by')" class="is-clickable none-line-height" role="button" tabindex="0">
@@ -1483,6 +1483,7 @@ export default {
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
+	transition: background-color var(--casa-feedback-duration) ease-out;
 }
 
 .files-add-smb:hover,
