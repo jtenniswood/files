@@ -2,63 +2,64 @@
 
 Files is a self-hosted web app for managing a folder on your Docker host. You can browse, upload, download, preview, edit, move, copy, star, and permanently delete files.
 
-## Install with Docker
+[Quick start](#quick-start-with-docker) · [Use an existing folder](#use-an-existing-folder) · [Network access](#connect-from-another-device) · [Pocket ID](#sign-in-with-pocket-id) · [SMB drives](#connect-smb-drives) · [Updates and backups](#update-stop-or-back-up) · [Troubleshooting](#troubleshooting)
 
-You need Docker with the Compose plugin and `curl` on a Linux, macOS, or Windows (WSL2) host. The image supports Linux `amd64` and `arm64` containers. Run the commands below in a terminal as the regular user who owns the data folder. On Windows, run them inside your WSL distribution.
+<a id="install-with-docker"></a>
+
+## Quick start with Docker
+
+Install and start Docker Engine with the Compose plugin on Linux, or Docker Desktop on macOS or Windows. You also need `curl`. The image supports Linux `amd64` and `arm64` containers. Run the commands as the regular user who owns the data folder. On Windows, use a WSL2 shell with Docker integration enabled. [Docker Compose installation guide](https://docs.docker.com/compose/install/)
+
+### 1. Start Files
 
 ```sh
 mkdir -p file-browser/files-data
 cd file-browser
-curl -fsSLO https://raw.githubusercontent.com/jtenniswood/files/main/compose.yaml
-test -f .env || printf 'FILES_UID=%s\nFILES_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+if [ ! -f compose.yaml ]; then
+  curl -fsSL https://raw.githubusercontent.com/jtenniswood/files/main/compose.yaml -o compose.yaml
+fi
+if [ ! -f .env ]; then
+  (umask 077 && printf 'FILES_UID=%s\nFILES_GID=%s\n' "$(id -u)" "$(id -g)" > .env)
+fi
 docker compose up -d --wait
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on the Docker host. Run `docker compose logs files` and look for **Files setup code**. Enter the code to set the password for the default account. Files shows the `files-data` folder as **DATA**. Files you put there on the host appear in the app, and files you upload or edit in the app are saved there.
+### 2. Set your password
+
+1. Open [http://127.0.0.1:8080](http://127.0.0.1:8080) on the Docker host.
+2. Run `docker compose logs files` in the same terminal and copy the latest **Files setup code**.
+3. Enter the setup code and a password of at least 12 characters, then choose **Set password**. If Files restarts during setup, use the new code from the logs.
+
+### 3. Open your files
+
+Select **DATA** in the sidebar. It shows the contents of `files-data` beside `compose.yaml`. Copy a file into that folder on the host and reload the view, or upload a file in the browser and look for it on the host.
+
+Use your browser’s Back and Forward buttons to revisit folders. Reloading the page keeps the current folder open.
 
 The Compose file pulls `ghcr.io/jtenniswood/files:latest` from GitHub Container Registry. [View available image tags](https://github.com/jtenniswood/files/pkgs/container/files).
 
-## Set the Files root in Compose
+<a id="set-the-files-root-in-compose"></a>
 
-By default, Files opens at `/DATA` and shows the contents of `./files-data` beside `compose.yaml`. To use another folder or an existing drive mount, edit the `files` service in `compose.yaml`.
+## Use an existing folder
 
-1. Set the existing bind mount's `source` to the folder on the Docker host. The folder must already exist, and the user identified by `FILES_UID` and `FILES_GID` needs read and write access.
-2. Set `FILES_ROOT` under `environment` to the top-level path you want users to see. Leave it at `/DATA` if you only want to change the host folder. Use a single path segment such as `/Storage`. Files reserves `/mnt` and `/smb` for drives.
+1. Choose an existing folder or mounted drive on the Docker host. Give the user identified by `FILES_UID` and `FILES_GID` read, write, and directory traversal permissions.
+2. Edit `.env` beside `compose.yaml`. Set `FILES_DIRECTORY` to the host path. To change the name users see, set `FILES_ROOT` to a single top-level path such as `/Storage`. The default is `/DATA`. Files reserves `/mnt` and `/smb` for drives.
 
-For example, update these entries and keep the rest of the service settings. The bind mount's `target` stays at `/data` inside the container.
+   ```dotenv
+   FILES_DIRECTORY=/srv/files
+   FILES_ROOT=/Storage
+   ```
 
-```yaml
-services:
-  files:
-    environment:
-      FILES_ROOT: /Storage
-    volumes:
-      - type: bind
-        source: /srv/files
-        target: /data
-        bind:
-          create_host_path: false
-```
+3. Apply the settings and reload Files. With the example above, `/srv/files/Documents` appears as `/Storage/Documents`.
 
-From the directory containing `compose.yaml`, apply the change.
+   ```sh
+   docker compose config --quiet
+   docker compose up -d --wait
+   ```
 
-```sh
-docker compose config --quiet
-docker compose up -d --wait
-```
+If you manage the bind mount directly in Compose, set its `source` to the host folder and keep its `target` at `/data`. Include the same `-f` arguments whenever you run Compose commands with an overlay.
 
-If you started Files with a Compose overlay, include the same `-f` arguments when you apply the change. Reload Files. A folder at `/srv/files/Documents` on the host now appears at `/Storage/Documents` in Files.
-
-You can also use `.env` beside the supplied `compose.yaml` by keeping the original variable references in the Compose file and adding these values to `.env`.
-
-```dotenv
-FILES_DIRECTORY=/srv/files
-FILES_ROOT=/Storage
-```
-
-Files stores the account and starred items in `.files-state` inside the host folder. Changing only `FILES_ROOT` preserves both. Update saved browser links that use the old path. Changing the host folder switches which files and account settings Files uses.
-
-If the container fails to start, run `docker compose logs files` and check the source directory and its permissions.
+The host folder also contains `.files-state`, which holds the account and starred items. Changing `FILES_DIRECTORY` switches which files and state Files uses. If you change `FILES_ROOT`, update any bookmarks that use the old path.
 
 ## Other Docker settings
 
@@ -77,7 +78,7 @@ Set these options in `.env` beside `compose.yaml`, then run `docker compose up -
 | `FILES_MAX_UPLOAD_BYTES` | Maximum upload size per file. | `10737418240` (10 GiB) |
 | `FILES_IMAGE` | Image tag to run. Set it to a `sha-…` tag to pin a specific build. | `ghcr.io/jtenniswood/files:latest` |
 
-Under the default configuration, **Mount points** shows **DATA**. To show another mount in the sidebar, add it under `/data` in Compose and list its container path in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. Ordinary folders and mounts inherited from the host remain browsable inside the Files root.
+The sidebar shows **DATA** by default. To add a separate sidebar entry for another Docker bind mount, add the mount under `/data` in Compose and list its container path in `FILES_MOUNT_POINTS`. For example, for a mount at `/data/Archive`, set `FILES_MOUNT_POINTS='["/data/Archive"]'` in `.env`. You can browse ordinary folders and mounts inherited from the host inside the Files root.
 
 ## Show host folders as drives
 
@@ -93,11 +94,15 @@ Right-click a drive and choose **Hide from sidebar**. To restore a drive, open *
 
 ## Connect from another device
 
-Set `FILES_BIND_ADDRESS` in `.env` to the Docker host’s local network IP address, for example `192.168.1.50`. Run `docker compose up -d --wait`, then open `http://192.168.1.50:8080` from another device on the same network. Use your own IP address and the port you configured. Direct HTTP does not encrypt passwords or files in transit, so use it on a trusted network.
+### HTTPS through a reverse proxy
 
-If you choose to use an HTTPS reverse proxy, set `FILES_PUBLIC_ORIGIN` to its HTTPS address and preserve the original `Host` header. Set the proxy’s upload size limit and timeouts for the files you expect.
+1. Configure the proxy to serve Files at an HTTPS address such as `https://files.example.com`. If the proxy runs directly on the Docker host, use `http://127.0.0.1:8080` as the upstream. Give a proxy running elsewhere an upstream address it can reach.
+2. Preserve the original `Host` header and set the proxy’s upload size limit and timeouts for the files you expect to transfer.
+3. Set `FILES_PUBLIC_ORIGIN=https://files.example.com` in `.env`, using your actual HTTPS origin without a path. Run `docker compose up -d --wait` and open that address.
 
-First-time password setup in Docker requires the setup code from `docker compose logs files`, including when the published port is local-only. Files generates a new code if you restart before finishing setup.
+### Direct HTTP on a trusted local network
+
+Set `FILES_BIND_ADDRESS` in `.env` to the Docker host’s specific LAN IP address, such as `192.168.1.50`. Run `docker compose up -d --wait`, then open `http://192.168.1.50:8080` from a device on the same network. Use your host’s IP address and the port configured in `FILES_PUBLISH_PORT`. HTTP sends passwords and files without encryption.
 
 ## Secure access to Files
 
@@ -110,8 +115,8 @@ If you’re upgrading from a version with multiple accounts, Files keeps the fir
 Files can delegate sign-in to an OpenID Connect provider such as Pocket ID. Put Files behind an HTTPS reverse proxy that preserves the original `Host` header. The Files server must be able to reach the HTTPS endpoints in Pocket ID’s discovery document.
 
 1. In Pocket ID, open **Administration → Clients** and create a **Confidential** client. Register `https://files.example.com/v1/auth/oidc/callback` as its callback URL using your Files domain.
-2. In the client’s **Access** settings, allow only the groups that should manage this instance. Everyone allowed to sign in has full access to the same Files workspace, including its connected drives.
-3. Add these values to the `.env` beside `compose.yaml`. Use Pocket ID’s **Issuer** value and the credentials from the client you created.
+2. In the client’s **Access** tab, choose **Selected groups**, select the groups that should manage this instance, and save. Everyone allowed to sign in has full access to the same Files workspace, including its connected drives.
+3. Add these values to the `.env` beside `compose.yaml`. Copy the **Issuer** and **Client ID** from **Connection details** and use the client secret shown at creation.
 
    ```dotenv
    FILES_AUTH_MODE=oidc
@@ -129,27 +134,27 @@ To return to local sign-in, set `FILES_AUTH_MODE=password` and run `docker compo
 
 ## Update, stop, or back up
 
-Use the current `compose.yaml` with your existing data folder and `.env` settings. If you use a reverse proxy, make sure `FILES_PUBLIC_ORIGIN` is set to its HTTPS address. Run these commands from the directory containing `compose.yaml` and `.env`.
+Before updating, back up the host data folder, including its hidden `.files-state` directory, and save a private copy of your Compose files and `.env`. Check the current [compose.yaml](compose.yaml) for changes and carry over any local bind mounts or overrides. Run these commands from the directory containing `compose.yaml` and `.env`.
 
 ```sh
 docker compose pull
 docker compose up -d --wait
 ```
 
-Run `docker compose down` to stop and remove the container. Your files stay in the host folder. Include its hidden `.files-state` directory in private backups to keep account settings and starred items. Run one container per data folder.
+If your deployment uses overlays, include them in both commands. Run `docker compose down` to stop and remove the container. Your files stay in the host folder. To restore an instance, restore the data folder with its `.files-state`, point `FILES_DIRECTORY` at it, and start Files with your saved Compose configuration. Run one container per data folder.
 
 After an upgrade, any files still in the former Trash remain in the hidden `.files-state` directory on the host. In each entry folder, `entry.json` records the original path and `data` holds the file or folder. You can copy the contents back from the host.
 
 ## Connect SMB drives
 
-Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, systemd, Node.js 24, and the `cifs-utils` package. The host mounts shares and passes them into Files over a bind mount. [Docker mount propagation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)
+Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, systemd, Node.js 24, and the `cifs-utils` package. Use a checkout of the Files repository for this guide. If you started with the quick start, keep your existing `compose.yaml` and `.env` and copy `compose.smb.yaml` from the checkout into the same directory. The host mounts shares and passes them into Files over a bind mount. [Docker mount propagation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)
 
 1. From the Files checkout, install the host service and socket. These files should remain writable only by root.
 
    ```sh
    sudo install -d -m 0755 /usr/local/lib/files-smb
-   sudo install -m 0644 standalone/{mount-info,smb-drives,smb-host}.mjs /usr/local/lib/files-smb/
-   sudo install -m 0644 standalone/systemd/files-smb.{service,socket} /etc/systemd/system/
+   sudo install -m 0644 standalone/mount-info.mjs standalone/smb-drives.mjs standalone/smb-host.mjs /usr/local/lib/files-smb/
+   sudo install -m 0644 standalone/systemd/files-smb.service standalone/systemd/files-smb.socket /etc/systemd/system/
    ```
 
 2. If you changed the numeric `FILES_UID` or `FILES_GID` in `.env`, set the same values in the service unit. Set `SocketUser` in the socket unit to the same numeric UID. If the host's Node executable lives elsewhere, update `ExecStart` in the service unit. Enable both units.
@@ -159,7 +164,7 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
    sudo systemctl enable --now files-smb.socket files-smb.service
    ```
 
-3. Start Files using the SMB overlay. Compose binds the host SMB mounts to `/smb` inside the container.
+3. From the directory containing your `compose.yaml` and `.env`, start Files with the SMB overlay. Compose binds the host SMB mounts to `/smb` inside the container.
 
    ```sh
    docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
@@ -220,15 +225,53 @@ If the badges are missing, check `sudo journalctl -u files-samba.service -n 50` 
 
 Start the app with `FILES_SAMBA=1` and `FILES_DIRECTORY` set to the host data directory. Set `FILES_SAMBA_CONFIG` if Samba uses a custom configuration file.
 
-## Build from source
+## Troubleshooting
 
-Clone this repository and follow the folder and `.env` setup above from inside the checkout. The checkout already contains `compose.yaml`. Then run these commands.
+Run these commands from the directory containing `compose.yaml` and include any overlays you used to start Files.
 
 ```sh
+docker compose config --quiet
+docker compose ps
+docker compose logs --tail=50 files
+```
+
+| Symptom | What to check |
+| --- | --- |
+| Address already in use | Set a free host port in `FILES_PUBLISH_PORT`, apply the settings, and open the new port in your browser. |
+| Bind mount path does not exist | Create the configured `FILES_DIRECTORY` on the Docker host before starting Compose. |
+| Permission denied | Check that `FILES_UID` and `FILES_GID` can read and write the data directory and its existing `.files-state`. |
+| Setup code rejected | Use the most recent **Files setup code** in the container logs. Restarting before setup generates a new one. |
+| “Open the configured Files address directly” | Open the configured IP address or HTTPS origin. Verify that your reverse proxy forwards the original `Host` header. |
+| Pocket ID rejects the callback | Match the full callback URL, including `/v1/auth/oidc/callback`, to your configured Files HTTPS address. |
+
+## Build from source
+
+Clone the repository and create the data folder and `.env` from inside the checkout.
+
+```sh
+git clone https://github.com/jtenniswood/files.git
+cd files
+mkdir -p files-data
+if [ ! -f .env ]; then
+  (umask 077 && printf 'FILES_UID=%s\nFILES_GID=%s\n' "$(id -u)" "$(id -g)" > .env)
+fi
 docker build -t files:local .
 FILES_IMAGE=files:local docker compose up -d --pull never --wait
 ```
 
-For development outside Docker, use Node.js 26 and `tar`. Install Corepack with `npm install --global corepack@0.37.0`, then run `corepack pnpm install --frozen-lockfile`, `corepack pnpm build:files`, and `corepack pnpm start:files`. For the local test suite, run `corepack pnpm exec vitest run`.
+Then follow [the password setup step](#2-set-your-password).
+
+### Run directly with Node.js
+
+From the checkout, use Node.js 26 and make sure `tar` is available.
+
+```sh
+npm install --global corepack@0.37.0
+corepack pnpm install --frozen-lockfile
+corepack pnpm build:files
+corepack pnpm start:files
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The local-only server prompts you to set a password without a setup code and uses `./files-data` by default. To choose a different folder, pass `FILES_DIRECTORY=/path/to/files` before the start command. The Node.js server reads its process environment. To run the test suite, use `corepack pnpm test --run`.
 
 See [LICENSE](LICENSE) and [NOTICE](NOTICE) for license and attribution details.
