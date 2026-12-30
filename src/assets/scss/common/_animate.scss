@@ -31,11 +31,13 @@
 :root {
 	--casa-feedback-duration: 100ms;
 	--casa-transition-duration: 140ms;
+	--casa-navigation-duration: 200ms;
 	--casa-transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
 	@media (prefers-reduced-motion: reduce) {
 		--casa-feedback-duration: 0ms;
 		--casa-transition-duration: 0ms;
+		--casa-navigation-duration: 0ms;
 	}
 }
 

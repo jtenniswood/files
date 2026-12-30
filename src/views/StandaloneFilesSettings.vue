@@ -1,6 +1,6 @@
 <template>
 	<main class="files-account-page settings-page">
-		<div class="files-settings files-reveal">
+		<div class="files-settings files-content-enter">
 			<header class="settings-header">
 				<RouterLink class="settings-back" :to="{ name: 'files', query: $route.query }">
 					<span class="mdi mdi-arrow-left" aria-hidden="true" />
