@@ -1,5 +1,6 @@
 <template>
-	<draggable v-if="!$standaloneFiles || sidebarItems.length" v-model="sidebarItems" :animation="180" :delay="160" :delay-on-touch-only="true"
+	<draggable v-if="!$standaloneFiles || sidebarItems.length" v-model="sidebarItems" :animation="motion === 'reduce' ? 0 : 120"
+		:delay="160" :delay-on-touch-only="true"
 		class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closePinMenu">
 		<template #item="{ element: item }">
 			<tree-list-item :is-active="isActive" :is-folder="item.type !== 'file'" :is-share="checkSharevisibility(item)" :item="item"
@@ -14,6 +15,7 @@
 </template>
 
 <script>
+import { usePreferredReducedMotion } from '@vueuse/core'
 import draggable from 'vuedraggable'
 import events from '@/events/events'
 import { mixin } from '@/mixins/mixin'
@@ -44,6 +46,9 @@ export default {
 			type: Boolean,
 			default: true,
 		},
+	},
+	setup() {
+		return { motion: usePreferredReducedMotion() }
 	},
 	data() {
 		return {

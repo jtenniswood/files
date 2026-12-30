@@ -69,6 +69,7 @@ export default {
 
 	&:popover-open {
 		display: block;
+		animation: fadeIn var(--casa-feedback-duration) ease-out;
 	}
 
 	.dropdown-menu {

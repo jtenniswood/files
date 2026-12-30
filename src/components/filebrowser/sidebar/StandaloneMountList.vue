@@ -1,6 +1,6 @@
 <template>
 	<section v-if="mountItems.length" class="sidebar-mounts" :aria-label="$t('Mount points')">
-		<draggable v-model="mountItems" :animation="180" :delay="160" :delay-on-touch-only="true"
+		<draggable v-model="mountItems" :animation="motion === 'reduce' ? 0 : 120" :delay="160" :delay-on-touch-only="true"
 			class="ul" ghost-class="sidebar-drag-ghost" item-key="path" @start="closeMountMenu">
 			<template #item="{ element: item, index }">
 				<tree-list-item :is-active="isActive" :item="item" class="mount-point" role="link" tabindex="0"
@@ -16,6 +16,7 @@
 </template>
 
 <script>
+import { usePreferredReducedMotion } from '@vueuse/core'
 import Draggable from 'vuedraggable'
 import { reportFileError, requireSuccess } from '../fileOperations'
 import { mountDisplayName } from './mountName.js'
@@ -36,6 +37,9 @@ export default {
 		isActive: Boolean,
 	},
 	emits: ['smb-change'],
+	setup() {
+		return { motion: usePreferredReducedMotion() }
+	},
 	data() {
 		return {
 			mountOrder: savedSidebarOrder(mountOrderKey),

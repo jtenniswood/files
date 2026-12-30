@@ -132,7 +132,6 @@
 
                     .ul {
                         overflow: hidden;
-                        transition: height 0.5s cubic-bezier(0.66, 0, 0.01, 1);
 
                         .li {
                             .list-item {
@@ -140,7 +139,7 @@
                                 margin: 0.125rem 0;
                                 border-radius: 4px;
                                 cursor: pointer;
-                                transition: all 0.2s;
+                                transition: background-color var(--casa-feedback-duration) ease-out;
                                 align-items: center;
 
                                 .arrow-container {
@@ -199,7 +198,7 @@
                         margin: 0.125rem 0;
                         border-radius: 4px;
                         cursor: pointer;
-                        transition: all 0.2s;
+                        transition: background-color var(--casa-feedback-duration) ease-out;
                         align-items: center;
 
                         .arrow-container {
@@ -250,6 +249,28 @@
 
                 &.files-sidebar-resizing .sidebar-content {
                     transition: none;
+                }
+
+                .sidebar-content.is-fixed {
+                    &.slide-next-enter-active,
+                    &.slide-prev-leave-active {
+                        transition: opacity var(--casa-transition-duration) ease-out,
+                            transform var(--casa-transition-duration) var(--casa-transition-easing);
+                    }
+
+                    &.slide-next-enter-from,
+                    &.slide-prev-leave-to {
+                        opacity: 0;
+                        transform: translateX(-12px);
+                    }
+
+                    &.slide-prev-leave-active {
+                        pointer-events: none;
+                    }
+                }
+
+                .sidebar-background {
+                    animation: fadeIn var(--casa-transition-duration) ease-out;
                 }
 
                 .nav-bar {
@@ -339,7 +360,7 @@
                     padding: 0.25rem 0.5rem;
                     border-radius: 5px;
                     cursor: pointer;
-                    transition: background 0.3s;
+                    transition: background-color var(--casa-feedback-duration) ease-out;
                     margin-left: 0.5rem;
 
                     &.disabled {
@@ -546,7 +567,8 @@
                     padding-right: 0.5em;
                     padding-left: 0.5em;
                     margin-left: 0.25em;
-                    transition: color 0.2s, background-color 0.2s;
+                    transition: color var(--casa-feedback-duration) ease-out,
+                        background-color var(--casa-feedback-duration) ease-out;
 
                     &:hover {
                         color: $primary;
@@ -627,6 +649,10 @@
     .dropdown-menu {
         min-width: 8rem;
 
+        &.fade1-leave-active {
+            pointer-events: none;
+        }
+
         .dropdown-content {
 
             border-radius: 10px;
@@ -640,7 +666,8 @@
                 padding-right: 0.5rem;
                 padding-left: 0.5rem;
                 border-radius: 5px;
-                transition: all 0.25s;
+                transition: background-color var(--casa-feedback-duration) ease-out,
+                    color var(--casa-feedback-duration) ease-out;
                 overflow: hidden;
                 white-space: nowrap;
                 text-overflow: ellipsis;
@@ -753,7 +780,8 @@
     input[type=checkbox]+.check {
         border-radius: 50% !important;
         border: 2px solid rgb(201, 201, 201) !important;
-        transition: all 0.3s !important;
+        transition: background-color var(--casa-feedback-duration) ease-out,
+            border-color var(--casa-feedback-duration) ease-out !important;
 
         &:hover {
             border: 2px solid #2276f3 !important;
@@ -856,7 +884,7 @@
                                     top: 4px;
                                     border-radius: 5px;
                                     background-color: var(--casa-surface);
-                                    transition: all 0.25s;
+                                    transition: opacity var(--casa-feedback-duration) ease-out;
                                     margin-bottom: 0;
                                     opacity: 0;
                                     visibility: hidden;
@@ -883,7 +911,7 @@
                                     top: 4px;
                                     border-radius: 5px;
                                     background-color: var(--casa-surface);
-                                    transition: all 0.25s;
+                                    transition: opacity var(--casa-feedback-duration) ease-out;
                                     opacity: 0;
                                     visibility: hidden;
                                     cursor: pointer;
@@ -915,7 +943,6 @@
                                     .checkbox-container {
                                         opacity: 1;
                                         visibility: visible;
-                                        transition: all 0.25s;
                                     }
 
                                     .node-card {
@@ -927,7 +954,8 @@
 
                                 .node-card {
                                     border-radius: 10px;
-                                    transition: all 0.25s;
+                                    transition: background-color var(--casa-feedback-duration) ease-out,
+                                        opacity var(--casa-feedback-duration) ease-out;
                                     cursor: pointer;
                                     padding: 8px 0 10px;
                                     position: relative;
@@ -1379,6 +1407,8 @@
 
         .tr {
             cursor: pointer;
+            transition: background-color var(--casa-feedback-duration) ease-out,
+                opacity var(--casa-feedback-duration) ease-out;
 
             .td {
                 position: relative;
@@ -1412,7 +1442,7 @@
                 .checkbox-container {
                     opacity: 0;
                     visibility: hidden;
-                    transition: all 0.25s;
+                    transition: opacity var(--casa-feedback-duration) ease-out;
 
                     &.show {
                         opacity: 1 !important;
@@ -1432,7 +1462,8 @@
                 }
 
                 .action-btn {
-                    transition: all 0.25s;
+                    transition: opacity var(--casa-feedback-duration) ease-out,
+                        background-color var(--casa-feedback-duration) ease-out;
                     opacity: 0;
                     visibility: hidden;
                     cursor: pointer;

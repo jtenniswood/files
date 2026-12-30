@@ -28,16 +28,25 @@
 	animation-name: zoomOutIn;
 }
 
-// Vue DropDown animation
-.fade1-enter-active,
-.fade1-leave-active {
-	transform-origin: top;
-	transition: opacity $speed-slow $easing, transform $speed-slow $easing;
+:root {
+	--casa-feedback-duration: 100ms;
+	--casa-transition-duration: 140ms;
+	--casa-transition-easing: cubic-bezier(0.2, 0, 0, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		--casa-feedback-duration: 0ms;
+		--casa-transition-duration: 0ms;
+	}
 }
 
-.fade1-enter,
+// Vue dropdown animation
+.fade1-enter-active,
+.fade1-leave-active {
+	transition: opacity var(--casa-feedback-duration) ease-out;
+}
+
+.fade1-enter-from,
 .fade1-leave-to {
-	transform: scaleY(0.9);
 	opacity: 0;
 }
 
@@ -47,37 +56,32 @@
 	transition: none;
 }
 
-.slide1-enter-active {
-	transition: 0.66s $easing;
-	transition-timing-function: cubic-bezier(0.66, 0, 0.01, 1);
-}
-
+.slide1-enter-active,
 .slide1-leave-active {
-	transition: 0.66s $easing;
-	transition-timing-function: cubic-bezier(0.66, 0, 0.01, 1);
+	overflow: hidden;
+	transition: max-height var(--casa-transition-duration) var(--casa-transition-easing);
 }
 
 .slide1-enter-to,
-.slide1-leave {
+.slide1-leave-from {
 	max-height: 464px;
-	overflow: hidden;
 }
 
-.slide1-enter,
+.slide1-enter-from,
 .slide1-leave-to {
-	overflow: hidden;
 	max-height: 0;
 }
 
 // custom Zoom in
 .c-zoom-in-enter-active,
 .c-zoom-in-leave-active {
-	transition: opacity $speed-slow $easing, transform $speed-slow $easing;
+	transition: opacity var(--casa-transition-duration) ease-out,
+		transform var(--casa-transition-duration) var(--casa-transition-easing);
 }
 
-.c-zoom-in-enter,
+.c-zoom-in-enter-from,
 .c-zoom-in-leave-to {
-	transform: scale(0.95);
+	transform: scale(0.99);
 	opacity: 0;
 }
 
@@ -106,14 +110,18 @@
 
 .up-fade-enter-active,
 .up-fade-leave-active {
-	transform-origin: top;
-	transition: opacity $speed-slow $easing, transform $speed-slow $easing;
+	transition: opacity var(--casa-feedback-duration) ease-out,
+		transform var(--casa-transition-duration) var(--casa-transition-easing);
 }
 
-.up-fade-enter,
+.up-fade-enter-from,
 .up-fade-leave-to {
-	transform: translateY(50px);
+	transform: translateY(4px);
 	opacity: 0;
+}
+
+.up-fade-leave-active {
+	pointer-events: none;
 }
 
 .fade-enter-active,
