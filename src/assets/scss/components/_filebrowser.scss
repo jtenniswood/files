@@ -17,10 +17,15 @@
     animation: files-content-enter var(--casa-navigation-duration) ease-out;
 }
 
+.files-listing {
+    --files-enter-opacity: 0.8;
+    --files-enter-offset: 3px;
+}
+
 @keyframes files-content-enter {
     from {
-        opacity: 0.45;
-        translate: 0 7px;
+        opacity: var(--files-enter-opacity, 0.45);
+        translate: 0 var(--files-enter-offset, 7px);
     }
 
     to {
