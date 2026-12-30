@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { createGzip } from 'node:zlib'
 import { openAccounts } from './accounts.mjs'
 import { acceptedEncodings, staticAsset } from './assets.mjs'
+import { createOidc, oidcCallback, oidcStart, redirect } from './oidc.mjs'
 import { readSambaSocket, sambaInventory } from './samba.mjs'
 import { callSmbHost, smbErrors, smbPath, smbRequest, smbRequestLimit } from './smb-drives.mjs'
 import { drivesPath, fileVersion, openStorage, RequestError } from './storage.mjs'
@@ -110,13 +111,15 @@ function ipHostname(address) {
 	return hostname === '0.0.0.0' || hostname === '[::]' ? '' : hostname
 }
 
-function isAllowedRequest(request, pathname, directHost, publicOrigin) {
+function isAllowedRequest(request, pathname, directHost, publicOrigin, oidc) {
 	const { host, origin, 'sec-fetch-site': site, 'sec-fetch-dest': destination } = request.headers
 	const authority = host?.toLowerCase() || ''
 	const usesPublicOrigin = authority === publicOrigin?.host
 	const usesDirectHost = directHost && authority.replace(/:\d{1,5}$/, '') === directHost
 	if (!usesPublicOrigin && !usesDirectHost && !localHost.test(authority))
 		return false
+	if (oidc && pathname === oidcCallback)
+		return usesPublicOrigin && request.method === 'GET' && !origin && (!destination || destination === 'document')
 	// A link or an authentication proxy can navigate to the app's entry page.
 	if (destination === 'document' && request.method === 'GET' && pathname === '/')
 		return !origin
@@ -248,6 +251,7 @@ export async function createFilesServer({
 	publicOrigin,
 	setupCode,
 	onSetupCode,
+	oidc: oidcConfig,
 	readSambaShares,
 	smbHost,
 	smbDirectory = smbPath,
@@ -259,12 +263,13 @@ export async function createFilesServer({
 	const publicUrl = publicOrigin && new URL(publicOrigin)
 	if (publicUrl && (publicUrl.protocol !== 'https:' || publicUrl.href !== `${publicUrl.origin}/`))
 		throw new Error('Set FILES_PUBLIC_ORIGIN to an HTTPS origin such as https://files.example.com.')
+	const oidc = createOidc(oidcConfig, publicUrl)
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
 	const store = await openStorage(directory, mountPoints, getMountInfo, smbHost ? smbDirectory : undefined, drivesDirectory, filesRoot)
 	const { rootPath } = store
-	const accounts = await openAccounts(store.state, setupCode)
+	const accounts = await openAccounts(store.state, setupCode, Boolean(oidc))
 	if (setupCode && accounts.setupRequired())
 		onSetupCode?.(setupCode)
 
@@ -280,10 +285,19 @@ export async function createFilesServer({
 			if (method === 'GET' && pathname === '/healthz')
 				return json(response, 200, 'ok')
 
-			if (!isAllowedRequest(request, pathname, directHost, publicUrl))
+			if (!isAllowedRequest(request, pathname, directHost, publicUrl, oidc))
 				throw new RequestError(403, 'Open the configured Files address directly.')
 
 			const route = `${method} ${pathname}`
+			const secure = publicUrl && request.headers.host?.toLowerCase() === publicUrl.host
+			if (oidc) {
+				if (route === 'GET /' && !secure)
+					return redirect(response, publicUrl.href)
+				if (route === `GET ${oidcStart}` && secure)
+					return await oidc.start(url, response)
+				if (route === `GET ${oidcCallback}`)
+					return await oidc.finish(url, request, response, username => accounts.signInWithOidc(request, response, username))
+			}
 			if (pathname.startsWith('/v1/auth/') || pathname.startsWith('/v1/users/2fa/')) {
 				let body
 				if (['POST', 'PUT', 'DELETE'].includes(method) && route !== 'POST /v1/auth/logout') {
@@ -291,8 +305,10 @@ export async function createFilesServer({
 						throw new RequestError(415, 'Send account changes as JSON.')
 					body = await bodyOf(request, 4096)
 				}
-				const secure = publicUrl && request.headers.host?.toLowerCase() === publicUrl.host
-				return json(response, 200, await accounts.handle(route, body, request, response, secure))
+				const account = await accounts.handle(route, body, request, response, secure)
+				if (oidc && route === 'GET /v1/auth/session')
+					account.oidcEnabled = true
+				return json(response, 200, account)
 			}
 			if (/^\/v\d+\//.test(pathname) && !accounts.signedIn(request))
 				throw new RequestError(401, 'Sign in to Files.')
@@ -459,6 +475,7 @@ async function start() {
 		smbHost: env.FILES_SMB_SOCKET && (request => callSmbHost(env.FILES_SMB_SOCKET, request)),
 		directAddress,
 		publicOrigin: env.FILES_PUBLIC_ORIGIN,
+		oidc: { issuer: env.FILES_OIDC_ISSUER, clientId: env.FILES_OIDC_CLIENT_ID, clientSecret: env.FILES_OIDC_CLIENT_SECRET },
 		setupCode,
 		onSetupCode: code => process.stdout.write(`Files setup code: ${code}\n`),
 		maxUploadBytes: positiveInteger(env.FILES_MAX_UPLOAD_BYTES, 'FILES_MAX_UPLOAD_BYTES', 10 * 1024 ** 3),

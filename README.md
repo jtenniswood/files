@@ -104,6 +104,27 @@ Sign in with the account password. Open **Settings → Security** to change it o
 
 If you’re upgrading from a version with multiple accounts, Files keeps the first administrator’s password and two-factor settings. Access through additional accounts ends on upgrade. Files and starred items remain in place.
 
+### Sign in with Pocket ID
+
+Files can delegate sign-in to an OpenID Connect provider such as Pocket ID. Put Files behind an HTTPS reverse proxy that preserves the original `Host` header. The Files server must be able to reach the HTTPS endpoints in Pocket ID’s discovery document.
+
+1. In Pocket ID, open **Administration → Clients** and create a **Confidential** client. Register `https://files.example.com/v1/auth/oidc/callback` as its callback URL using your Files domain.
+2. In the client’s **Access** settings, allow only the groups that should manage this instance. Everyone allowed to sign in has full access to the same Files workspace, including its connected drives.
+3. Add these values to the `.env` beside `compose.yaml`. Use Pocket ID’s **Issuer** value and the credentials from the client you created.
+
+   ```dotenv
+   FILES_PUBLIC_ORIGIN=https://files.example.com
+   FILES_OIDC_ISSUER=https://id.example.com
+   FILES_OIDC_CLIENT_ID=your-client-id
+   FILES_OIDC_CLIENT_SECRET=your-client-secret
+   ```
+
+4. Run `docker compose up -d --wait`, open the HTTPS Files address, and choose **Sign in with SSO**.
+
+While OIDC is configured, Pocket ID handles sign-in in place of the Files password and authenticator setup. Removing the three `FILES_OIDC_*` settings and restarting restores local password sign-in or first-run setup. Signing out of Files ends the Files session. Your Pocket ID session stays active.
+
+[Pocket ID client setup guide](https://pocket-id.org/docs/setup/connect-an-app)
+
 ## Update, stop, or back up
 
 Use the current `compose.yaml` with your existing data folder and `.env` settings. If you use a reverse proxy, make sure `FILES_PUBLIC_ORIGIN` is set to its HTTPS address. Run these commands from the directory containing `compose.yaml` and `.env`.

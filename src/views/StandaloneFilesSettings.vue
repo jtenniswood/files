@@ -59,7 +59,7 @@
 						</div>
 					</div>
 				</section>
-				<section class="settings-section" aria-labelledby="security-title">
+				<section v-if="!user.oidc" class="settings-section" aria-labelledby="security-title">
 					<h2 id="security-title" class="section-title">Security</h2>
 					<div class="settings-panel security-panel">
 						<details class="password-settings">

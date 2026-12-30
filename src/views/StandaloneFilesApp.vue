@@ -7,6 +7,7 @@
 		</RouterView>
 	</template>
 	<StandaloneSignIn v-else-if="ready" :needs-setup="session.needsSetup" :setup-code-required="session.setupCodeRequired"
+		:oidc-enabled="session.oidcEnabled"
 		@complete="signIn" @refresh="loadSession" />
 	<main v-else class="files-account-page files-account-center">
 		<section class="files-account-card files-account-form" aria-live="polite">

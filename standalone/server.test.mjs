@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
-import { createHmac, scryptSync } from 'node:crypto'
+import { createHash, createHmac, generateKeyPairSync, scryptSync, sign } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -363,6 +363,137 @@ it.for([
 		headers: { origin: 'http://localhost:5000' },
 		body: JSON.stringify({ path: '/DATA/refused.txt' }),
 	})).status, 403)
+})
+
+it('signs in through OIDC and accepts only the initiating browser and a valid ID token', async (t) => {
+	const workspace = await mkdtemp(join(tmpdir(), 'files-oidc-'))
+	t.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
+	const assetsDirectory = join(workspace, 'assets')
+	await mkdir(assetsDirectory)
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	const publicOrigin = `https://${proxyHost}`
+	const oidc = { issuer: 'https://id.example.test', clientId: 'files', clientSecret: 'test-client-secret' }
+	const callback = '/v1/auth/oidc/callback'
+	const { origin } = await startServer({ assetsDirectory, directory: join(workspace, 'data'), oidc, publicOrigin }, t)
+	const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+	const { privateKey: otherKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+	let authorization
+	let exchanges = 0
+	let discoveryAvailable = false
+	const realFetch = globalThis.fetch
+	vi.stubGlobal('fetch', async (url, options) => {
+		const endpoint = new URL(url)
+		if (endpoint.origin !== oidc.issuer)
+			return realFetch(url, options)
+		if (endpoint.pathname === '/.well-known/openid-configuration') {
+			if (!discoveryAvailable)
+				return new Response(null, { status: 503 })
+			return Response.json({
+				issuer: oidc.issuer,
+				authorization_endpoint: `${oidc.issuer}/authorize`,
+				token_endpoint: `${oidc.issuer}/token`,
+				jwks_uri: `${oidc.issuer}/jwks`,
+				id_token_signing_alg_values_supported: ['ES256'],
+				token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
+			})
+		}
+		if (endpoint.pathname === '/jwks')
+			return Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'signing-key' }] })
+
+		assert.equal(endpoint.pathname, '/token')
+		exchanges++
+		assert.equal(options.body.get('client_id'), oidc.clientId)
+		assert.equal(options.body.get('client_secret'), oidc.clientSecret)
+		assert.equal(options.body.get('redirect_uri'), publicOrigin + callback)
+		const verifier = options.body.get('code_verifier')
+		assert.equal(createHash('sha256').update(verifier).digest('base64url'), authorization.searchParams.get('code_challenge'))
+		const code = options.body.get('code')
+		const now = Math.floor(Date.now() / 1000)
+		const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
+		const claims = {
+			iss: oidc.issuer,
+			aud: oidc.clientId,
+			sub: 'account-123',
+			exp: now + 60,
+			iat: now,
+			nonce: code === 'wrong-nonce' ? 'different-nonce' : authorization.searchParams.get('nonce'),
+			preferred_username: 'alice',
+		}
+		const payload = `${encode({ alg: 'ES256', kid: 'signing-key' })}.${encode(claims)}`
+		const signature = sign('sha256', Buffer.from(payload), {
+			key: code === 'bad-signature' ? otherKey : privateKey,
+			dsaEncoding: 'ieee-p1363',
+		}).toString('base64url')
+		return Response.json({ access_token: 'test-token', token_type: 'Bearer', id_token: `${payload}.${signature}` })
+	})
+	t.onTestFinished(() => vi.unstubAllGlobals())
+
+	const request = (path, { method = 'GET', cookie, headers, body } = {}) => new Promise((resolve, reject) => {
+		const req = httpRequest(origin + path, {
+			method,
+			headers: { host: proxyHost, cookie, ...headers },
+		}, (res) => {
+			res.setEncoding('utf8')
+			let text = ''
+			res.on('data', (chunk) => { text += chunk })
+			res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }))
+		}).on('error', reject)
+		req.end(body)
+	})
+	const session = '/v1/auth/session'
+	const roots = '/v1/file/roots'
+	const returnTo = '#/files?path=%2FDATA%2FArchive'
+	const startPath = `/v1/auth/oidc/start?${new URLSearchParams({ returnTo })}`
+	assert.equal((await realFetch(origin, { redirect: 'manual' })).headers.get('location'), `${publicOrigin}/`)
+	assert.deepEqual(JSON.parse((await request(session, { cookie: '' })).text).data, {
+		needsSetup: false, setupCodeRequired: false, user: null, oidcEnabled: true,
+	})
+	for (const path of ['/v1/auth/setup', '/v1/auth/login']) {
+		const result = await request(path, { method: 'POST', cookie: '', headers: { 'content-type': 'application/json' }, body: '{}' })
+		assert.equal(result.status, 404)
+	}
+	assert.equal((await request(startPath, { cookie: '' })).headers.location, `/?oidc=unavailable${returnTo}`)
+	discoveryAvailable = true
+
+	async function start() {
+		const result = await request(startPath, { cookie: '' })
+		assert.equal(result.status, 303)
+		assert.match(result.headers['set-cookie'][0], /^__Host-files_oidc=.+; HttpOnly; Secure; SameSite=Lax$/)
+		authorization = new URL(result.headers.location)
+		assert.equal(authorization.origin, oidc.issuer)
+		assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256')
+		assert.equal(authorization.searchParams.get('redirect_uri'), publicOrigin + callback)
+		return result.headers['set-cookie'][0].split(';')[0]
+	}
+
+	const callbackHeaders = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document' }
+	const finish = (cookie, code, state = authorization.searchParams.get('state'), headers = callbackHeaders) =>
+		request(`${callback}?${new URLSearchParams({ code, state })}`, { cookie, headers })
+	const flowCookie = await start()
+	assert.equal((await finish('', 'ok')).headers.location, '/?oidc=failed')
+	assert.equal((await finish(flowCookie, 'ok', 'wrong-state')).headers.location, '/?oidc=failed')
+	assert.equal((await finish(flowCookie, 'ok', undefined, { ...callbackHeaders, host: 'localhost' })).status, 403)
+	assert.equal((await finish(flowCookie, 'ok', undefined, { ...callbackHeaders, 'sec-fetch-dest': 'iframe' })).status, 403)
+	assert.equal(exchanges, 0)
+
+	const signedIn = await finish(flowCookie, 'ok')
+	assert.equal(signedIn.headers.location, `/${returnTo}`)
+	assert.match(signedIn.headers['set-cookie'][0], /^__Host-files_oidc=; Max-Age=0;/)
+	assert.match(signedIn.headers['set-cookie'][1], /^__Host-files_session=[a-f\d]{64}; .+; SameSite=Strict; Secure$/)
+	const cookie = signedIn.headers['set-cookie'][1].split(';')[0]
+	assert.deepEqual(JSON.parse((await request(session, { cookie })).text).data.user, { username: 'alice', oidc: true })
+	assert.equal((await request(roots, { cookie })).status, 200)
+	assert.equal((await request(roots, { cookie, headers: callbackHeaders })).status, 403)
+	assert.equal((await finish(flowCookie, 'ok')).headers.location, '/?oidc=failed')
+	assert.equal(exchanges, 1)
+
+	for (const code of ['wrong-nonce', 'bad-signature']) {
+		const failed = await finish(await start(), code)
+		assert.equal(failed.headers.location, `/?oidc=failed${returnTo}`)
+		assert.equal(failed.headers['set-cookie'].length, 1)
+	}
+	assert.equal((await request('/v1/auth/logout', { method: 'POST', cookie })).status, 200)
+	assert.equal((await request(roots, { cookie })).status, 401)
 })
 
 function totpCode(secret, time) {

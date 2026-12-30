@@ -13,7 +13,6 @@ const digit = /^[a-f\d]+$/
 const sessionSeconds = 12 * 60 * 60
 const enrollmentMs = 10 * 60 * 1000
 const attemptWindowMs = 10 * 60 * 1000
-const cookieName = 'files_session'
 const defaultUsername = 'admin'
 const wrongCredentials = 'The password or sign-in code is incorrect.'
 
@@ -63,25 +62,27 @@ async function passwordMatches(record, password) {
 	return timingSafeEqual(candidate, Buffer.from(record.hash, 'hex'))
 }
 
-function cookie(token, seconds, secure) {
-	return `${cookieName}=${token}; Max-Age=${seconds}; Path=/; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`
-}
-
-function tokenOf(request) {
-	return /(?:^|;\s*)files_session=([a-f\d]{64})(?:;|$)/.exec(request.headers.cookie || '')?.[1]
-}
-
 function recoveryDigest(code) {
 	const normalized = typeof code === 'string' && code.trim().toLowerCase().replaceAll('-', '')
 	return isHex(normalized, 20) ? digest(normalized) : null
 }
 
-export async function openAccounts(state, setupCode) {
+export async function openAccounts(state, setupCode, oidc = false) {
 	const path = join(state, 'accounts.json')
-	let account = await loadAccount(path)
+	const cookieName = oidc ? '__Host-files_session' : 'files_session'
+	const sessionPattern = new RegExp(`(?:^|;\\s*)${cookieName}=([a-f\\d]{64})(?:;|$)`)
+	let account = oidc ? null : await loadAccount(path)
 	const sessions = new Map()
 	const attempts = new Map()
 	const change = createChangeQueue(16, () => new RequestError(429, 'Files is busy. Try again in a moment.'))
+
+	function cookie(token, seconds, secure) {
+		return `${cookieName}=${token}; Max-Age=${seconds}; Path=/; HttpOnly; SameSite=Strict${secure || oidc ? '; Secure' : ''}`
+	}
+
+	function tokenOf(request) {
+		return sessionPattern.exec(request.headers.cookie || '')?.[1]
+	}
 
 	async function save(user) {
 		await writeState(path, { version: 1, users: [user] })
@@ -89,7 +90,7 @@ export async function openAccounts(state, setupCode) {
 	}
 
 	function setupRequired() {
-		return account === null
+		return !oidc && account === null
 	}
 
 	function sessionOf(request) {
@@ -102,7 +103,7 @@ export async function openAccounts(state, setupCode) {
 		return session
 	}
 
-	function startSession(request, response, secure) {
+	function startSession(request, response, secure, user = accountInfo(account)) {
 		sessions.delete(tokenOf(request))
 		if (sessions.size >= 1024) {
 			for (const [token, session] of sessions) {
@@ -113,9 +114,9 @@ export async function openAccounts(state, setupCode) {
 				sessions.delete(sessions.keys().next().value)
 		}
 		const token = randomHex(32)
-		sessions.set(token, { expires: Date.now() + sessionSeconds * 1000 })
-		response.setHeader('Set-Cookie', cookie(token, sessionSeconds, secure))
-		return { user: accountInfo(account) }
+		sessions.set(token, { user, expires: Date.now() + sessionSeconds * 1000 })
+		response.appendHeader('Set-Cookie', cookie(token, sessionSeconds, secure))
+		return { user }
 	}
 
 	function rotateSession(request, response, session, secure) {
@@ -209,9 +210,14 @@ export async function openAccounts(state, setupCode) {
 		signedIn(request) {
 			return Boolean(sessionOf(request))
 		},
+		signInWithOidc(request, response, username) {
+			if (!oidc)
+				throw new RequestError(404, 'OpenID Connect sign-in is unavailable.')
+			startSession(request, response, true, { username, oidc: true })
+		},
 		async handle(route, body, request, response, secure) {
 			if (route === 'GET /v1/auth/session') {
-				const user = sessionOf(request) ? accountInfo(account) : null
+				const user = sessionOf(request)?.user ?? null
 				return { needsSetup: setupRequired(), setupCodeRequired: setupRequired() && Boolean(setupCode), user }
 			}
 			if (route === 'POST /v1/auth/logout') {
@@ -219,6 +225,8 @@ export async function openAccounts(state, setupCode) {
 				response.setHeader('Set-Cookie', cookie('', 0, secure))
 				return null
 			}
+			if (oidc)
+				throw new RequestError(404, 'Sign-in is managed by your OpenID Connect provider.')
 			if (route === 'POST /v1/auth/setup' || route === 'POST /v1/auth/login') {
 				limit(request, route.endsWith('/setup') ? 'setup' : 'account')
 				return change(async () => {

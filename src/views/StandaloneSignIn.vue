@@ -1,11 +1,16 @@
 <template>
 	<main class="files-account-page files-account-center">
 		<section class="files-account-card files-account-form" :aria-label="title">
-			<template v-if="needsSetup">
+			<template v-if="oidcEnabled">
+				<h1 class="title is-4 mb-3">Sign in to Files</h1>
+				<p v-if="error" class="help is-danger mt-3" role="alert">{{ error }}</p>
+				<a class="button is-primary is-fullwidth mt-5" :href="oidcSignInUrl">Sign in with SSO</a>
+			</template>
+			<template v-else-if="needsSetup">
 				<p class="has-text-weight-semibold mb-2">Files</p>
 				<h1 class="title is-4 mb-3">{{ title }}</h1>
 			</template>
-			<form @submit.prevent="submit">
+			<form v-if="!oidcEnabled" @submit.prevent="submit">
 				<div v-show="!requiresCode" class="field">
 					<label class="label" for="files-password">Password</label>
 					<input id="files-password" ref="passwordField" v-model="password" class="input" type="password" :disabled="requiresCode"
@@ -39,10 +44,12 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { filesAccountRequest } from '@/service/filesAccounts'
 
-const props = defineProps({ needsSetup: Boolean, setupCodeRequired: Boolean })
+const props = defineProps({ needsSetup: Boolean, setupCodeRequired: Boolean, oidcEnabled: Boolean })
 const emit = defineEmits(['complete', 'refresh'])
+const route = useRoute()
 const password = ref('')
 const confirmation = ref('')
 const setupCode = ref('')
@@ -53,12 +60,29 @@ const busy = ref(false)
 const passwordField = ref(null)
 const factorField = ref(null)
 const title = computed(() => {
+	if (props.oidcEnabled)
+		return 'Sign in to Files'
 	if (props.needsSetup)
 		return 'Set up Files'
 	return requiresCode.value ? 'Verify your sign-in' : 'Sign in'
 })
+const oidcSignInUrl = computed(() => `/v1/auth/oidc/start?${new URLSearchParams({ returnTo: `#${route.fullPath}` })}`)
 
-onMounted(() => passwordField.value?.focus())
+onMounted(() => {
+	passwordField.value?.focus()
+	if (props.oidcEnabled) {
+		const url = new URL(window.location.href)
+		const status = url.searchParams.get('oidc')
+		if (status === 'failed')
+			error.value = 'Single sign-on failed. Try again or check that your account has access.'
+		if (status === 'unavailable')
+			error.value = 'Files could not reach the sign-in provider. Try again.'
+		if (error.value) {
+			url.searchParams.delete('oidc')
+			window.history.replaceState(window.history.state, '', url)
+		}
+	}
+})
 
 function resetCode() {
 	requiresCode.value = false
