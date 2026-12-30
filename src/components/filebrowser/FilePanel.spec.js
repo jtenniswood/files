@@ -118,6 +118,30 @@ it.for(['files', 'Files'])('reopens the last folder after refreshing the %s rout
 	expect(refreshed.panel.currentPath).toBe(path)
 })
 
+it.for(['files', 'Files'])('restores folder listings when going back and forward on the %s route', async (routeName, t) => {
+	const { bus, getList, panel, router } = await setup(t, { address: '/files?source=shortcut#anchor', routeName })
+	const first = '/DATA/Family Photos'
+	const second = `${first}/2026`
+
+	for (const path of [first, second]) {
+		bus.$emit(events.GOTO, { path })
+		await flushPromises()
+	}
+	panel.reload()
+	await flushPromises()
+	getList.mockClear()
+
+	for (const [direction, path] of [['back', first], ['back', '/DATA'], ['forward', first], ['forward', second]]) {
+		router[direction]()
+		await flushPromises()
+		expect(panel.currentPath).toBe(path)
+		expect(router.currentRoute.value.query).toEqual({ path, source: 'shortcut' })
+		expect(router.currentRoute.value.hash).toBe('#anchor')
+		expect(getList).toHaveBeenCalledExactlyOnceWith(path)
+		getList.mockClear()
+	}
+})
+
 it('resizes the desktop sidebar, persists completed changes, and keeps the mobile drawer fixed', async (t) => {
 	const key = 'files-sidebar-width'
 	localStorage.setItem(key, '288')

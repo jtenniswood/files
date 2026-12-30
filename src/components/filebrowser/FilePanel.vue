@@ -524,6 +524,10 @@ export default {
 		isFilesTab() {
 			return this.$route.name === 'files' || this.$route.name === 'Files'
 		},
+		routeFolder() {
+			const path = this.$route.query?.path
+			return typeof path === 'string' && path ? path : this.rootPath
+		},
 		containerClass() {
 			return this.isFilesTab ? 'file-panel full-screen ' : ''
 		},
@@ -546,6 +550,11 @@ export default {
 		},
 	},
 	watch: {
+		$route() {
+			if (this.isFilesTab && this.fileRootReady && this.routeFolder !== this.currentPath) {
+				this.getFileList(this.routeFolder, { history: null })
+			}
+		},
 		showHiddenFiles() {
 			this.clearSelection()
 			this.updateVisibleList()
@@ -705,10 +714,9 @@ export default {
 			}
 			this.init()
 			this.$EventBus.$emit(events.RELOAD_FILE_LIST)
-			// on a tab of its own nobody calls init(path): the folder comes in the
-			// address (#/files?path=/DATA/...)
+			// Set the starting folder on the existing entry.
 			if (this.isFilesTab) {
-				this.init(this.$route.query.path)
+				this.getFileList(this.routeFolder, { history: 'replace' })
 			}
 		},
 
@@ -748,7 +756,7 @@ export default {
 		 * @param {string} path
 		 * @return {*}
 		 */
-		async getFileList(path) {
+		async getFileList(path, { history = 'push' } = {}) {
 			// Reloads of the same path can also finish out of order.
 			const request = ++this.folderRequest
 			this.clearFileDrag()
@@ -764,9 +772,9 @@ export default {
 			this.currentPathName = path.split('/').pop()
 			this.$store.commit('SET_CURRENT_PATH', path)
 			this.hideMobileSidebar()
-			if (folderChanged && this.isFilesTab) {
+			if (folderChanged && this.isFilesTab && history) {
 				const { name, query, hash } = this.$route
-				this.$router.replace({ name, query: { ...query, path }, hash }).catch(error => console.error(error))
+				this.$router[history]({ name, query: { ...query, path }, hash }).catch(error => console.error(error))
 			}
 
 			try {
