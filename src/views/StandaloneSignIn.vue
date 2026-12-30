@@ -1,8 +1,8 @@
 <template>
-	<StandaloneAuthLayout :title="title">
+	<StandaloneAuthLayout :title="title" :display-title="!needsSetup && !requiresCode">
 		<template v-if="oidcEnabled">
-			<p v-if="error" class="files-auth-warning" role="alert">{{ error }}</p>
-			<a class="button files-auth-action" :href="oidcSignInUrl">Continue with SSO</a>
+			<p v-if="error" class="notification is-danger is-light files-auth-warning" role="alert">{{ error }}</p>
+			<a class="button is-primary files-auth-action" :href="oidcSignInUrl">Sign in</a>
 		</template>
 		<form v-else :aria-busy="busy" @submit.prevent="submit">
 			<div v-show="!requiresCode" class="field">
@@ -26,8 +26,8 @@
 				<label class="label" for="files-sign-in-code">Authenticator or recovery code</label>
 				<input id="files-sign-in-code" ref="factorField" v-model="code" class="input" autocomplete="one-time-code" maxlength="23" required>
 			</div>
-			<p v-if="error" class="files-auth-warning" role="alert">{{ error }}</p>
-			<button class="button files-auth-action" :class="{ 'is-loading': busy }" :disabled="busy" type="submit">
+			<p v-if="error" class="notification is-danger is-light files-auth-warning" role="alert">{{ error }}</p>
+			<button class="button is-primary files-auth-action" :class="{ 'is-loading': busy }" :disabled="busy" type="submit">
 				{{ needsSetup ? 'Set password' : 'Sign in' }}
 			</button>
 			<button v-if="requiresCode" class="button is-ghost is-fullwidth files-auth-back" :disabled="busy" type="button" @click="resetCode">
@@ -58,7 +58,7 @@ const factorField = ref(null)
 const title = computed(() => {
 	if (props.needsSetup)
 		return 'Set up Files'
-	return requiresCode.value ? 'Verify your sign-in' : 'Sign in to Files'
+	return requiresCode.value ? 'Verify your sign-in' : 'Files'
 })
 const oidcSignInUrl = computed(() => `/v1/auth/oidc/start?${new URLSearchParams({ returnTo: `#${route.fullPath}` })}`)
 
@@ -125,38 +125,15 @@ async function submit() {
 	margin-bottom: 1rem;
 }
 
-.label {
-	margin-bottom: 0.4rem;
-	color: var(--files-auth-ink);
-	font-size: 0.9rem;
-	font-weight: 650;
-}
-
-.input {
-	min-height: 3rem;
-	border-color: var(--files-auth-field-border);
-	border-radius: 0.65rem;
-	background: var(--files-auth-field);
-	color: var(--files-auth-ink);
-}
-
-.input:focus {
-	border-color: var(--files-auth-accent);
-	outline: 1px solid var(--files-auth-accent);
-}
-
 .help {
-	color: var(--files-auth-muted);
+	color: var(--casa-text-hint);
 }
 
 .help code {
-	background: var(--files-auth-tint);
-	color: var(--files-auth-ink);
 	overflow-wrap: anywhere;
 }
 
 .files-auth-back {
 	margin-top: 0.5rem;
-	color: var(--files-auth-accent);
 }
 </style>

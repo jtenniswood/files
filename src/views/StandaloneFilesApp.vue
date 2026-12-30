@@ -9,10 +9,10 @@
 	<StandaloneSignIn v-else-if="ready" :needs-setup="session.needsSetup" :setup-code-required="session.setupCodeRequired"
 		:oidc-enabled="session.oidcEnabled"
 		@complete="signIn" @refresh="loadSession" />
-	<StandaloneAuthLayout v-else title="Files">
+	<StandaloneAuthLayout v-else title="Files" display-title>
 		<template v-if="error">
-			<p class="files-auth-warning" role="alert">{{ error }}</p>
-			<button class="button files-auth-action" type="button" @click="loadSession">Try again</button>
+			<p class="notification is-danger is-light files-auth-warning" role="alert">{{ error }}</p>
+			<button class="button is-primary files-auth-action" type="button" @click="loadSession">Try again</button>
 		</template>
 		<p v-else class="files-auth-message" role="status">Opening Files…</p>
 	</StandaloneAuthLayout>
