@@ -79,11 +79,6 @@ defineProps({
 	outline-offset: 3px;
 }
 
-.files-auth-panel .files-auth-message {
-	color: var(--casa-text-secondary);
-	overflow-wrap: anywhere;
-}
-
 .files-auth-panel .files-auth-warning {
 	margin-bottom: 1rem;
 	padding: 0.7rem 0.8rem;
