@@ -1,6 +1,6 @@
 <template>
 	<main class="files-account-page settings-page">
-		<div class="files-settings">
+		<div class="files-settings files-reveal">
 			<header class="settings-header">
 				<RouterLink class="settings-back" :to="{ name: 'files', query: $route.query }">
 					<span class="mdi mdi-arrow-left" aria-hidden="true" />
@@ -79,7 +79,7 @@
 								<h3 class="title is-6 mb-0">Two-factor sign-in</h3>
 								<span class="settings-pill" :class="{ 'is-enabled': user.totp_enabled }">{{ user.totp_enabled ? 'On' : 'Off' }}</span>
 							</div>
-							<TwoFactorPanel v-if="twoFactorOpen" @change="factorChanged" @done="twoFactorOpen = false" />
+							<TwoFactorPanel v-if="twoFactorOpen" class="files-reveal" @change="factorChanged" @done="twoFactorOpen = false" />
 							<button v-if="!twoFactorOpen" class="button" type="button" @click="twoFactorOpen = true">
 								{{ user.totp_enabled ? 'Manage two-factor sign-in' : 'Set up an authenticator app' }}
 							</button>
@@ -266,6 +266,7 @@ function factorChanged(value) {
 	overflow: hidden;
 	border: 1px solid var(--bulma-border);
 	border-radius: 0.625rem;
+	transition: border-color var(--casa-feedback-duration) ease-out;
 }
 
 .theme-option input:checked + .theme-card {
@@ -324,12 +325,13 @@ function factorChanged(value) {
 }
 
 .selection-mark {
-	visibility: hidden;
+	opacity: 0;
 	color: var(--bulma-link);
+	transition: opacity var(--casa-feedback-duration) ease-out;
 }
 
 .theme-option input:checked + .theme-card .selection-mark {
-	visibility: visible;
+	opacity: 1;
 }
 
 .drive-path {
@@ -350,8 +352,16 @@ function factorChanged(value) {
 	display: none;
 }
 
+.password-settings summary .mdi {
+	transition: transform var(--casa-transition-duration) var(--casa-transition-easing);
+}
+
 .password-settings[open] summary .mdi {
 	transform: rotate(180deg);
+}
+
+.password-settings[open] form {
+	animation: files-reveal var(--casa-transition-duration) ease-out;
 }
 
 .password-settings form {
