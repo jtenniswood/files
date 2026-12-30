@@ -25,18 +25,28 @@ jobs:
         github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    permissions:
+      id-token: write
     steps:
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:files-deploy
+          use-cache: false
+
       - name: Send signed Doco-CD webhook
         env:
+          DOCO_WEBHOOK_URL: ${{ vars.DOCO_WEBHOOK_URL }}
           DOCO_WEBHOOK_SECRET: ${{ secrets.DOCO_WEBHOOK_SECRET }}
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         shell: python
         run: |
           import hmac
           import json
           import os
           import urllib.error
+          import urllib.parse
           import urllib.request
           import uuid
 
@@ -44,9 +54,12 @@ jobs:
               def redirect_request(self, req, fp, code, msg, headers, newurl):
                   return None
 
-          for name in ('DOCO_WEBHOOK_SECRET', 'CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET'):
-              if not os.environ.get(name):
-                  raise SystemExit(f'Missing GitHub Actions secret {name}')
+          webhook_url = os.environ['DOCO_WEBHOOK_URL']
+          endpoint = urllib.parse.urlsplit(webhook_url)
+          if endpoint.scheme != 'https' or not endpoint.hostname or endpoint.path != '/v1/webhook/server-apps':
+              raise SystemExit('DOCO_WEBHOOK_URL must be an HTTPS URL for the SERVER webhook')
+          if not os.environ.get('DOCO_WEBHOOK_SECRET'):
+              raise SystemExit('Missing GitHub Actions secret DOCO_WEBHOOK_SECRET')
 
           # Doco-CD resolves the current Compose main branch and pulls the published image.
           payload = json.dumps({
@@ -60,7 +73,7 @@ jobs:
           }).encode('utf-8')
           signature = hmac.digest(os.environ['DOCO_WEBHOOK_SECRET'].encode(), payload, 'sha256').hex()
           request = urllib.request.Request(
-              'https://files.tenniswoodnetwork.co.uk/v1/webhook/server-apps',
+              webhook_url,
               data=payload,
               headers={
                   'Content-Type': 'application/json',
@@ -68,8 +81,6 @@ jobs:
                   'X-GitHub-Event': 'push',
                   'X-GitHub-Delivery': str(uuid.uuid4()),
                   'X-Hub-Signature-256': f'sha256={signature}',
-                  'CF-Access-Client-Id': os.environ['CF_ACCESS_CLIENT_ID'],
-                  'CF-Access-Client-Secret': os.environ['CF_ACCESS_CLIENT_SECRET'],
               },
           )
           try:
