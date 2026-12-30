@@ -251,6 +251,7 @@ export async function createFilesServer({
 	publicOrigin,
 	setupCode,
 	onSetupCode,
+	authMode = '',
 	oidc: oidcConfig,
 	readSambaShares,
 	smbHost,
@@ -263,7 +264,9 @@ export async function createFilesServer({
 	const publicUrl = publicOrigin && new URL(publicOrigin)
 	if (publicUrl && (publicUrl.protocol !== 'https:' || publicUrl.href !== `${publicUrl.origin}/`))
 		throw new Error('Set FILES_PUBLIC_ORIGIN to an HTTPS origin such as https://files.example.com.')
-	const oidc = createOidc(oidcConfig, publicUrl)
+	if (authMode !== '' && authMode !== 'password' && authMode !== 'oidc')
+		throw new Error('Set FILES_AUTH_MODE to password or oidc.')
+	const oidc = authMode === 'password' ? null : createOidc(oidcConfig, publicUrl, authMode === 'oidc')
 	const assets = await realpath(assetsDirectory).catch(() => null)
 	if (!assets || !(await stat(resolve(assets, 'index.html')).catch(() => null))?.isFile())
 		throw new Error('Build the frontend with pnpm build:files before starting Files.')
@@ -475,6 +478,7 @@ async function start() {
 		smbHost: env.FILES_SMB_SOCKET && (request => callSmbHost(env.FILES_SMB_SOCKET, request)),
 		directAddress,
 		publicOrigin: env.FILES_PUBLIC_ORIGIN,
+		authMode: env.FILES_AUTH_MODE,
 		oidc: { issuer: env.FILES_OIDC_ISSUER, clientId: env.FILES_OIDC_CLIENT_ID, clientSecret: env.FILES_OIDC_CLIENT_SECRET },
 		setupCode,
 		onSetupCode: code => process.stdout.write(`Files setup code: ${code}\n`),

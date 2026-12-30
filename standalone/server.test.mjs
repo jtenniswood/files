@@ -365,6 +365,35 @@ it.for([
 	})).status, 403)
 })
 
+it('selects the configured sign-in mode even when both modes have credentials', async (t) => {
+	const workspace = await mkdtemp(join(tmpdir(), 'files-auth-mode-'))
+	t.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
+	const assetsDirectory = join(workspace, 'assets')
+	await mkdir(assetsDirectory)
+	await writeFile(join(assetsDirectory, 'index.html'), '<title>Files</title>')
+	const options = { assetsDirectory, directory: join(workspace, 'data'), publicOrigin: `https://${proxyHost}` }
+	const oidc = { issuer: 'https://id.example.test', clientId: 'files', clientSecret: 'test-client-secret' }
+	const session = async (origin) => {
+		const response = await apiRequest(origin, '/v1/auth/session')
+		return (await response.json()).data
+	}
+
+	await assert.rejects(createFilesServer({ ...options, authMode: 'unknown' }), /FILES_AUTH_MODE/)
+	await assert.rejects(createFilesServer({ ...options, authMode: 'oidc' }), /FILES_OIDC_ISSUER/)
+
+	const passwordServer = await startServer({ ...options, oidc, authMode: 'password' }, t)
+	assert.equal((await session(passwordServer.origin)).needsSetup, true)
+	assert.equal((await submit(passwordServer.origin, '/v1/auth/setup', account)).status, 200)
+
+	const oidcServer = await startServer({ ...options, oidc, authMode: 'oidc' }, t)
+	assert.equal((await session(oidcServer.origin)).oidcEnabled, true)
+	assert.equal((await submit(oidcServer.origin, '/v1/auth/login', account)).status, 404)
+
+	const restored = await startServer({ ...options, oidc, authMode: 'password' }, t)
+	assert.equal((await session(restored.origin)).needsSetup, false)
+	assert.equal((await submit(restored.origin, '/v1/auth/login', account)).status, 200)
+})
+
 it('signs in through OIDC and accepts only the initiating browser and a valid ID token', async (t) => {
 	const workspace = await mkdtemp(join(tmpdir(), 'files-oidc-'))
 	t.onTestFinished(() => rm(workspace, { recursive: true, force: true }))

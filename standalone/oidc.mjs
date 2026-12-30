@@ -16,8 +16,8 @@ export function redirect(response, target) {
 	response.end()
 }
 
-export function createOidc({ issuer, clientId, clientSecret } = {}, publicUrl) {
-	if (!issuer && !clientId && !clientSecret)
+export function createOidc({ issuer, clientId, clientSecret } = {}, publicUrl, required = false) {
+	if (!required && !issuer && !clientId && !clientSecret)
 		return null
 	if (!issuer || !clientId || !clientSecret || !publicUrl)
 		throw new Error('OIDC requires FILES_OIDC_ISSUER, FILES_OIDC_CLIENT_ID, FILES_OIDC_CLIENT_SECRET and FILES_PUBLIC_ORIGIN.')

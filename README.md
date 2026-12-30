@@ -72,6 +72,7 @@ Set these options in `.env` beside `compose.yaml`, then run `docker compose up -
 | `FILES_PUBLISH_PORT` | Port on the Docker host. | `8080` |
 | `FILES_BIND_ADDRESS` | IP address on the Docker host where Files is available. | `127.0.0.1` |
 | `FILES_PUBLIC_ORIGIN` | Optional HTTPS address for a reverse proxy, such as `https://files.example.com`. | Unset |
+| `FILES_AUTH_MODE` | Select `password` for local sign-in or `oidc` for an OpenID Connect provider. | Uses OIDC when provider settings are supplied, otherwise uses password sign-in |
 | `FILES_UID`, `FILES_GID` | Numeric user and group the container runs as. The install commands set them to your user and group. | `1000` |
 | `FILES_MAX_UPLOAD_BYTES` | Maximum upload size per file. | `10737418240` (10 GiB) |
 | `FILES_IMAGE` | Image tag to run. Set it to a `sha-…` tag to pin a specific build. | `ghcr.io/jtenniswood/files:latest` |
@@ -113,6 +114,7 @@ Files can delegate sign-in to an OpenID Connect provider such as Pocket ID. Put 
 3. Add these values to the `.env` beside `compose.yaml`. Use Pocket ID’s **Issuer** value and the credentials from the client you created.
 
    ```dotenv
+   FILES_AUTH_MODE=oidc
    FILES_PUBLIC_ORIGIN=https://files.example.com
    FILES_OIDC_ISSUER=https://id.example.com
    FILES_OIDC_CLIENT_ID=your-client-id
@@ -121,7 +123,7 @@ Files can delegate sign-in to an OpenID Connect provider such as Pocket ID. Put 
 
 4. Run `docker compose up -d --wait`, open the HTTPS Files address, and choose **Sign in with SSO**.
 
-While OIDC is configured, Pocket ID handles sign-in in place of the Files password and authenticator setup. Removing the three `FILES_OIDC_*` settings and restarting restores local password sign-in or first-run setup. Signing out of Files ends the Files session. Your Pocket ID session stays active.
+To return to local sign-in, set `FILES_AUTH_MODE=password` and run `docker compose up -d --wait`. Files uses the existing password and two-factor settings, or prompts for first-time setup. You can leave the Pocket ID settings in `.env` for the next time you switch. Signing out of Files ends the Files session. Your Pocket ID session stays active.
 
 [Pocket ID client setup guide](https://pocket-id.org/docs/setup/connect-an-app)
 
