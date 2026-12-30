@@ -9,13 +9,13 @@
 	<StandaloneSignIn v-else-if="ready" :needs-setup="session.needsSetup" :setup-code-required="session.setupCodeRequired"
 		:oidc-enabled="session.oidcEnabled"
 		@complete="signIn" @refresh="loadSession" />
-	<StandaloneAuthLayout v-else title="Files" display-title>
-		<template v-if="error">
-			<p class="notification is-danger is-light files-auth-warning" role="alert">{{ error }}</p>
-			<button class="button is-primary files-auth-action" type="button" @click="loadSession">Try again</button>
-		</template>
-		<p v-else class="files-auth-message" role="status">Opening Files…</p>
+	<StandaloneAuthLayout v-else-if="error" title="Files" display-title>
+		<p class="notification is-danger is-light files-auth-warning" role="alert">{{ error }}</p>
+		<button class="button is-primary files-auth-action" type="button" @click="loadSession">Try again</button>
 	</StandaloneAuthLayout>
+	<main v-else class="files-session-loading">
+		<p role="status">Opening Files…</p>
+	</main>
 </template>
 
 <script setup>
@@ -68,6 +68,14 @@ onBeforeUnmount(() => window.removeEventListener(filesSessionExpired, loadSessio
 </script>
 
 <style>
+.files-session-loading {
+	display: grid;
+	place-items: center;
+	height: 100%;
+	background: var(--casa-surface);
+	color: var(--casa-text-secondary);
+}
+
 .files-account-page {
 	height: 100%;
 	overflow-y: auto;
