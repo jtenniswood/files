@@ -521,8 +521,11 @@ export default {
 		listView() {
 			return this.$store.state.isViewGird ? 'gird-view' : 'list-view'
 		},
+		isFilesTab() {
+			return this.$route.name === 'files' || this.$route.name === 'Files'
+		},
 		containerClass() {
-			return this.$route.path == '/files' ? 'file-panel full-screen ' : ''
+			return this.isFilesTab ? 'file-panel full-screen ' : ''
 		},
 		sideBarPosition() {
 			return this.isMobile ? 'fixed' : 'static'
@@ -704,7 +707,7 @@ export default {
 			this.$EventBus.$emit(events.RELOAD_FILE_LIST)
 			// on a tab of its own nobody calls init(path): the folder comes in the
 			// address (#/files?path=/DATA/...)
-			if (this.$route.path == '/files') {
+			if (this.isFilesTab) {
 				this.init(this.$route.query.path)
 			}
 		},
@@ -751,7 +754,8 @@ export default {
 			this.clearFileDrag()
 			this.isLoading = true
 			this.pageType = 'file'
-			if (path !== this.currentPath) {
+			const folderChanged = path !== this.currentPath
+			if (folderChanged) {
 				this.allListData = []
 				this.listData = []
 				this.clearSelection()
@@ -760,6 +764,10 @@ export default {
 			this.currentPathName = path.split('/').pop()
 			this.$store.commit('SET_CURRENT_PATH', path)
 			this.hideMobileSidebar()
+			if (folderChanged && this.isFilesTab) {
+				const { name, query, hash } = this.$route
+				this.$router.replace({ name, query: { ...query, path }, hash }).catch(error => console.error(error))
+			}
 
 			try {
 				const { data } = await this.$api.folder.getList(path)

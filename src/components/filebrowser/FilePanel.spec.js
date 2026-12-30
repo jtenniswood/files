@@ -3,6 +3,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import Buefy from 'buefy'
 import { expect, it, vi } from 'vitest'
 import { h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import createEventBus from '@/events/eventBus'
 import events from '@/events/events'
 import FilePanel from './FilePanel.vue'
@@ -35,8 +36,13 @@ function listing(path) {
 	}
 }
 
-async function setup(t, { renderSidebar = false } = {}) {
+async function setup(t, { renderSidebar = false, address = '/files', routeName = 'files' } = {}) {
 	const bus = createEventBus()
+	const router = createRouter({
+		history: createMemoryHistory(),
+		routes: [{ path: '/files', name: routeName, component: FilePanel }],
+	})
+	await router.push(address)
 	const state = { currentPath: '/DATA', isViewGird: true }
 	const task = vi.fn()
 	const getList = vi.fn().mockResolvedValue(listing('/DATA/initial'))
@@ -47,7 +53,7 @@ async function setup(t, { renderSidebar = false } = {}) {
 	}
 	const wrapper = shallowMount(FilePanel, {
 		global: {
-			plugins: [Buefy],
+			plugins: [Buefy, router],
 			stubs: {
 				...(renderSidebar && { Teleport: false, BSidebar: { template: '<div><slot /></div>' } }),
 				RouterLink: true,
@@ -60,7 +66,6 @@ async function setup(t, { renderSidebar = false } = {}) {
 				$t: key => key,
 				$standaloneFiles: true,
 				$EventBus: bus,
-				$route: { path: '/files', query: {} },
 				$api: {
 					batch: { task },
 					folder: { getList },
@@ -96,8 +101,22 @@ async function setup(t, { renderSidebar = false } = {}) {
 		state,
 		getList,
 		bus,
+		router,
 	}
 }
+
+it.for(['files', 'Files'])('reopens the last folder after refreshing the %s route', async (routeName, t) => {
+	const { bus, panel, router } = await setup(t, { address: '/files?path=/DATA/Original&source=shortcut', routeName })
+	expect(panel.currentPath).toBe('/DATA/Original')
+
+	const path = '/DATA/Family Photos/2026 #1 + 2%'
+	bus.$emit(events.GOTO, { path })
+	await flushPromises()
+	expect(router.currentRoute.value.query).toEqual({ path, source: 'shortcut' })
+
+	const refreshed = await setup(t, { address: router.currentRoute.value.fullPath, routeName })
+	expect(refreshed.panel.currentPath).toBe(path)
+})
 
 it('resizes the desktop sidebar, persists completed changes, and keeps the mobile drawer fixed', async (t) => {
 	const key = 'files-sidebar-width'
