@@ -203,20 +203,22 @@
 							<!-- List View Start -->
 							<div id="dropTarget" :inert="isLoading || undefined" class="is-flex-grow-1 is-flex over is-justify-content-center">
 								<!-- Drag and Drop Mask Start -->
-								<div v-if="isDragIn && canChangeHere"
-									class="drag-mask is-flex is-align-items-flex-end is-flex-direction-row ">
-									<div class="mb-6">
-										<div class="upload-icon">
-											<b-icon icon="arrow-up" size="is-medium" type="is-white"></b-icon>
+								<Transition name="fade1">
+									<div v-if="isDragIn && canChangeHere"
+										class="drag-mask is-flex is-align-items-flex-end is-flex-direction-row">
+										<div class="mb-6">
+											<div class="upload-icon">
+												<b-icon icon="arrow-up" size="is-medium" type="is-white"></b-icon>
+											</div>
+											<p class="has-text-primary">
+												{{ $t("Upload to") }} {{ currentPathName }}
+											</p>
 										</div>
-										<p class="has-text-primary">
-											{{ $t("Upload to") }} {{ currentPathName }}
-										</p>
 									</div>
-								</div>
+								</Transition>
 								<!-- Drag and Drop Mask End -->
 
-								<component :is="listView" :key="listedPath" :list-data="listData" :is-loading="isLoading"
+								<component :is="listView" :key="listedPath" :list-data="listData" :is-loading="isLoading" class="files-reveal"
 									@change="handleListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
 									@showDetailModal="showDetailModal">
 									<empty-holder v-if="isEmpty" @newFile="showNewFileModal"
@@ -235,30 +237,32 @@
 							</footer>
 
 							<!-- Upload List Start -->
-							<div v-show="showUploadList" class="upload-list">
-								<b-collapse v-model="openUploadList" animation="slide1"
-									aria-id="contentIdForA11y3" class="card">
-									<template #trigger>
-										<div :aria-expanded="openUploadList" aria-controls="contentIdForA11y3"
-											class="card-header" role="button">
-											<p class="card-header-title">
-												<b-icon :icon="openUploadList ? 'down-outline' : 'up-outline'
-												" pack="casa" class="mr-2"></b-icon>
-												{{ $t(uploaderListHeaderText) }}
-											</p>
-											<a class="card-header-icon" @click.prevent="closeUploaderList">
-												<b-icon icon="close-outline" pack="casa"></b-icon>
-											</a>
-										</div>
-									</template>
+							<Transition name="up-fade">
+								<div v-show="showUploadList" class="upload-list">
+									<b-collapse v-model="openUploadList" animation="slide1"
+										aria-id="contentIdForA11y3" class="card">
+										<template #trigger>
+											<div :aria-expanded="openUploadList" aria-controls="contentIdForA11y3"
+												class="card-header" role="button">
+												<p class="card-header-title">
+													<b-icon :icon="openUploadList ? 'down-outline' : 'up-outline'
+													" pack="casa" class="mr-2"></b-icon>
+													{{ $t(uploaderListHeaderText) }}
+												</p>
+												<a class="card-header-icon" @click.prevent="closeUploaderList">
+													<b-icon icon="close-outline" pack="casa"></b-icon>
+												</a>
+											</div>
+										</template>
 
-									<div class="card-content scrollbars-light">
-										<div class="content">
-											<uploader-list></uploader-list>
+										<div class="card-content scrollbars-light">
+											<div class="content">
+												<uploader-list></uploader-list>
+											</div>
 										</div>
-									</div>
-								</b-collapse>
-							</div>
+									</b-collapse>
+								</div>
+							</Transition>
 							<!-- Upload List End -->
 						</uploader>
 						<!-- Toolbar Start -->
@@ -1088,7 +1092,7 @@ export default {
 					trapFocus: true,
 					canCancel: [],
 					scroll: 'keep',
-					animation: 'zoom-in',
+					animation: 'files-dialog',
 					props: {
 						item,
 					},
@@ -1122,7 +1126,7 @@ export default {
 				trapFocus: true,
 				canCancel: [],
 				scroll: 'keep',
-				animation: 'zoom-in',
+				animation: 'files-dialog',
 				events: {
 					open: (path) => {
 						this.getFileList(path)
@@ -1159,7 +1163,7 @@ export default {
 				trapFocus: true,
 				canCancel: [''],
 				scroll: 'keep',
-				animation: 'zoom-in',
+				animation: 'files-dialog',
 				events: {
 					reload: () => {
 						if (!this.isUnmounted && this.currentPath === path)
@@ -1294,7 +1298,7 @@ export default {
 				trapFocus: true,
 				canCancel: [''],
 				scroll: 'keep',
-				animation: 'zoom-in',
+				animation: 'files-dialog',
 				events: {
 					close: () => {
 						// this.isModalOpen = false
@@ -1313,7 +1317,7 @@ export default {
 				trapFocus: true,
 				canCancel: [''],
 				scroll: 'keep',
-				animation: 'zoom-in',
+				animation: 'files-dialog',
 				props: {
 					item,
 				},
@@ -1345,7 +1349,7 @@ export default {
 				component: MergeStorages,
 				hasModalCard: true,
 				canCancel: false,
-				animation: 'zoom-in',
+				animation: 'files-dialog',
 				props: {
 					mergeStorageList,
 				},
@@ -1463,6 +1467,14 @@ export default {
 	white-space: nowrap;
 	vertical-align: middle;
 	direction: ltr;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: scale var(--casa-feedback-duration) var(--casa-transition-easing);
+
+		[role="button"]:active > & {
+			scale: 0.92;
+		}
+	}
 }
 
 .files-compact-icons {
@@ -1529,12 +1541,18 @@ export default {
 
 .folder-loading {
 	visibility: hidden;
-	animation: show-folder-loading 0s 200ms forwards;
+	animation: show-folder-loading var(--casa-feedback-duration) ease-out 200ms forwards;
 }
 
 @keyframes show-folder-loading {
+	from {
+		visibility: visible;
+		opacity: 0;
+	}
+
 	to {
 		visibility: visible;
+		opacity: 1;
 	}
 }
 

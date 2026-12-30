@@ -11,7 +11,7 @@
 <template>
 	<div :class="coverType(item)">
 		<img v-if="thumbnailUrl" v-show="isLoaded" :key="thumbnailUrl" :class="isWide ? 'thumb-w' : 'thumb-h'"
-			:src="thumbnailUrl" alt="" class="is-absolute" decoding="async" @load="thumbnailLoaded" @error="thumbnailUrl = ''">
+			:src="thumbnailUrl" alt="" class="is-absolute files-reveal" decoding="async" @load="thumbnailLoaded" @error="thumbnailUrl = ''">
 		<img v-if="!isLoaded" :class="iconType(item)" :src="getIconFile(item)" alt="folder" class="is-absolute">
 		<div class="overlay-layer">
 			<b-icon v-if="isShared" class="share-icon casa-color-green casa-shape-rounded casa-shape-32px" custom-size="casa-28px"
