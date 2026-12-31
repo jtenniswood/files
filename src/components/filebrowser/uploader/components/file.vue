@@ -7,8 +7,6 @@
 			:progressing-class="progressingClass" :response="response" :size="size" :status="status"
 			:time-remaining="timeRemaining" :type="type" :uploaded-size="uploadedSize">
 			<div class="task is-flex">
-				<div v-if="status != 'success'" :class="progressingClass" :style="progressStyle"
-					class="task-progress normal"></div>
 				<div class="task-info">
 					<div class="cover">
 						<div class="folder-cover">
@@ -47,6 +45,10 @@
 					</span>
 
 				</div>
+				<div v-if="status !== 'success'" class="task-progress" role="progressbar"
+					:aria-label="file.name" :aria-valuenow="progressPercent">
+					<div :class="progressingClass" :style="progressStyle" class="task-progress-fill"></div>
+				</div>
 			</div>
 		</slot>
 	</div>
@@ -54,6 +56,7 @@
 
 <script>
 import Uploader from 'simple-uploader.js'
+import { toRaw } from 'vue'
 import events from '../common/file-events'
 import { secondsToStr } from '../common/utils'
 import { mixin } from '@/mixins/mixin'
@@ -114,12 +117,12 @@ export default {
 			})
 			return type
 		},
+		progressPercent() {
+			return Math.floor(this.progress * 100)
+		},
 		progressStyle() {
-			const progress = Math.floor(this.progress * 100)
-			// const style = `translateX(${Math.floor(progress - 100)}%)`
 			return {
-				progress: `${progress}%`,
-				width: `${progress}%`,
+				width: `${this.progressPercent}%`,
 			}
 		},
 		formatedAverageSpeed() {
@@ -221,7 +224,8 @@ export default {
 			const rootFile = args[0]
 			const file = args[1]
 			const target = this.list ? rootFile : file
-			if (this.file === target) {
+			// Uploader events carry the original file object, while the list exposes a Vue proxy.
+			if (toRaw(this.file) === toRaw(target)) {
 				if (this.list && event === 'fileSuccess') {
 					this.processResponse(args[2])
 					return
@@ -308,6 +312,7 @@ export default {
 		})
 	},
 	unmounted() {
+		clearTimeout(this.tid)
 		events.forEach((event) => {
 			this.file.uploader.off(event, this._handlers[event])
 		})

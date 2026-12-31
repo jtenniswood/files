@@ -51,6 +51,7 @@ it.for([NewFolderModal, NewFileModal, RenameModal])('submits a name once and per
 	const pending = Promise.withResolvers()
 	create.mockReturnValueOnce(pending.promise)
 	const input = wrapper.find('input')
+	expect(input.classes()).not.toContain('is-success')
 	const submit = () => input.trigger('keyup', { key: 'Enter' })
 	for (const name of ['', '.', '..']) {
 		await input.setValue(name)
@@ -67,6 +68,7 @@ it.for([NewFolderModal, NewFileModal, RenameModal])('submits a name once and per
 	})
 	await flushPromises()
 	expect(wrapper.text()).toContain('Already exists')
+	expect(input.classes()).toContain('is-danger')
 	expect(wrapper.emitted('close')).toBeUndefined()
 	await wrapper.find('button').trigger('click')
 	await flushPromises()

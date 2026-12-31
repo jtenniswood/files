@@ -77,20 +77,7 @@ export default {
 	},
 	computed: {
 		isActived() {
-			if (!this.isActive) {
-				return false
-			}
-			if (this.item.path == this.$store.state.currentPath) {
-				return true
-			} else if (this.item.path != this.$store.state.currentPath && this.item.path != '/' && this.item.path != this.filePanel.rootPath) {
-				if (this.$store.state.currentPath.includes(`${this.item.path}/`)) {
-					return true
-				} else {
-					return false
-				}
-			} else {
-				return false
-			}
+			return this.isActive && this.item.path === this.filePanel.currentPath
 		},
 		isIconFont() {
 			return this.iconType == 'font'

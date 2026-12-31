@@ -218,7 +218,7 @@
 								</Transition>
 								<!-- Drag and Drop Mask End -->
 
-								<component :is="listView" :key="listedPath" :list-data="listData" :is-loading="isLoading" class="files-reveal"
+								<component :is="listView" :key="listedPath" :list-data="listData" :is-loading="isLoading" class="files-listing"
 									@change="handleListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
 									@showDetailModal="showDetailModal">
 									<empty-holder v-if="isEmpty" @newFile="showNewFileModal"

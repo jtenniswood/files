@@ -1,4 +1,9 @@
-# Files
+<p align="center">
+  <img src=".github/readme-banner.jpg" alt="">
+</p>
+
+<h1 align="center">Files</h1>
+
 
 Files is a self-hosted web app for managing a folder on your Docker host. You can browse, upload, download, preview, edit, move, copy, star, and permanently delete files.
 
