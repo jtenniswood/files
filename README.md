@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/background/files-sign-in.webp" alt="" width="160">
+  <img src=".github/readme-banner.jpg" alt="">
 </p>
 
 <h1 align="center">Files</h1>
