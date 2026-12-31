@@ -39,7 +39,7 @@ export default langs`
 }
 
 // SideBar and the widgets' settings list the widgets with require.context too: the same list, as imports of the files there are.
-const widgetFiles = readdirSync(fileURLToPath(new URL('./src/widgets', import.meta.url))).filter(file => file.endsWith('.vue'))
+const widgetFiles = readdirSync(fileURLToPath(new URL('../src/widgets', import.meta.url))).filter(file => file.endsWith('.vue'))
 const widgetsContext = {
 	name: 'widgets-context',
 	enforce: 'post',
@@ -63,20 +63,20 @@ export default defineConfig({
 			// because neither package exports the dist file by subpath.
 			{
 				find: /^@vue\/test-utils$/,
-				replacement: fileURLToPath(new URL('./node_modules/@vue/test-utils/dist/vue-test-utils.esm-bundler.mjs', import.meta.url)),
+				replacement: fileURLToPath(new URL('../node_modules/@vue/test-utils/dist/vue-test-utils.esm-bundler.mjs', import.meta.url)),
 			},
 			{
 				find: /^vee-validate$/,
-				replacement: fileURLToPath(new URL('./node_modules/vee-validate/dist/vee-validate.mjs', import.meta.url)),
+				replacement: fileURLToPath(new URL('../node_modules/vee-validate/dist/vee-validate.mjs', import.meta.url)),
 			},
 			// Same story: buefy has no `exports` map at all, so `main` wins. A
 			// shallow mount never renders a Buefy slot and survives it; a real one
 			// dies in renderSlot with `Cannot read properties of null (reading 'ce')`.
 			{
 				find: /^buefy$/,
-				replacement: fileURLToPath(new URL('./node_modules/buefy/dist/buefy.esm.js', import.meta.url)),
+				replacement: fileURLToPath(new URL('../node_modules/buefy/dist/buefy.esm.js', import.meta.url)),
 			},
-			{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+			{ find: '@', replacement: fileURLToPath(new URL('../src', import.meta.url)) },
 		],
 		// vue-cli resolves extensionless imports of .vue files; vite does not.
 		extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],

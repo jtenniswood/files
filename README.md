@@ -152,7 +152,7 @@ After an upgrade, any files still in the former Trash remain in the hidden `.fil
 
 ## Connect SMB drives
 
-Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, systemd, Node.js 24, and the `cifs-utils` package. Use a checkout of the Files repository for this guide. If you started with the quick start, keep your existing `compose.yaml` and `.env` and copy `compose.smb.yaml` from the checkout into the same directory. The host mounts shares and passes them into Files over a bind mount. [Docker mount propagation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)
+Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, systemd, Node.js 24, and the `cifs-utils` package. Use a checkout of the Files repository for this guide. If you started with the quick start, keep your existing `compose.yaml` and `.env` and copy [deploy/compose.smb.yaml](deploy/compose.smb.yaml) from the checkout into the same directory. The host mounts shares and passes them into Files over a bind mount. [Docker mount propagation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)
 
 1. From the Files checkout, install the host service and socket. These files should remain writable only by root.
 
@@ -172,8 +172,10 @@ Enable SMB drives on a Linux Docker Engine host with kernel 5.10 or newer, syste
 3. From the directory containing your `compose.yaml` and `.env`, start Files with the SMB overlay. Compose binds the host SMB mounts to `/smb` inside the container.
 
    ```sh
-   docker compose -f compose.yaml -f compose.smb.yaml up -d --wait
+   docker compose -f compose.yaml -f deploy/compose.smb.yaml up -d --wait
    ```
+
+   If you copied the overlay beside your Compose file, use `-f compose.smb.yaml` instead.
 
 4. Sign in to Files and click **+** next to **Files** in the sidebar. Enter a drive name and a share root such as `smb://nas.local/Media`. Enter an SMB username and password, or leave the credentials blank for guest access. Click **Connect**. Files opens the share and adds it to the sidebar. Right-click the drive in the sidebar and choose **Rename mount** to change its name in the sidebar and folder breadcrumb or **Remove mount** to unmount the share.
 
@@ -216,12 +218,12 @@ Run the small inventory service on the Samba host so it can read the host's conf
 
    Add `Environment="FILES_SAMBA_CONFIG=/absolute/path/to/smb.conf"` if your Samba installation uses a custom configuration file.
 
-3. Start the inventory service and apply the Compose override.
+3. Start the inventory service and apply the Compose override from the Files checkout. If you installed Files into a separate directory, copy [deploy/compose.samba.yaml](deploy/compose.samba.yaml) beside your Compose file and use `-f compose.samba.yaml` there.
 
    ```sh
    sudo systemctl daemon-reload
    sudo systemctl enable --now files-samba.service
-   docker compose -f compose.yaml -f compose.samba.yaml up -d --wait
+   docker compose -f compose.yaml -f deploy/compose.samba.yaml up -d --wait
    ```
 
 If the badges are missing, check `sudo journalctl -u files-samba.service -n 50` and confirm the service and container use the same UID and point at the same data directory.
@@ -260,7 +262,7 @@ mkdir -p files-data
 if [ ! -f .env ]; then
   (umask 077 && printf 'FILES_UID=%s\nFILES_GID=%s\n' "$(id -u)" "$(id -g)" > .env)
 fi
-docker build -t files:local .
+docker build --file deploy/Dockerfile -t files:local .
 FILES_IMAGE=files:local docker compose up -d --pull never --wait
 ```
 
@@ -279,4 +281,4 @@ corepack pnpm start:files
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The local-only server prompts you to set a password without a setup code and uses `./files-data` by default. To choose a different folder, pass `FILES_DIRECTORY=/path/to/files` before the start command. The Node.js server reads its process environment. To run the test suite, use `corepack pnpm test --run`.
 
-See [LICENSE](LICENSE) and [NOTICE](NOTICE) for license and attribution details.
+See [LICENSE](LICENSE) and [NOTICE](docs/NOTICE) for license and attribution details.

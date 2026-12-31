@@ -22,10 +22,10 @@ jobs:
           persist-credentials: false
       - name: Build the dashboard and run the full regression suite
         run: |
-          docker build --target tests --tag "$FILES_TEST_IMAGE-regression" .
+          docker build --file deploy/Dockerfile --target tests --tag "$FILES_TEST_IMAGE-regression" .
           docker run --rm --init "$FILES_TEST_IMAGE-regression"
       - name: Build the container
-        run: docker build --tag "$FILES_TEST_IMAGE" .
+        run: docker build --file deploy/Dockerfile --tag "$FILES_TEST_IMAGE" .
       - name: Check direct sign-in and file access with Docker Compose
         shell: bash
         run: |
@@ -80,7 +80,7 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
-          docker buildx build --platform linux/amd64,linux/arm64 --push \
+          docker buildx build --file deploy/Dockerfile --platform linux/amd64,linux/arm64 --push \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag "$image:latest" --tag "$image:sha-${GITHUB_SHA::12}" .
