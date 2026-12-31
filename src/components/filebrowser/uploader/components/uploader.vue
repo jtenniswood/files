@@ -84,13 +84,13 @@ export default {
 				return false
 			}
 		},
-		fileRemoved() {
-			this.files = this.uploader.files
-			this.fileList = this.uploader.fileList
+		syncFiles() {
+			// The uploader mutates its arrays directly, so publish a new snapshot to Vue.
+			this.files = [...this.uploader.files]
+			this.fileList = [...this.uploader.fileList]
 		},
 		filesSubmitted() {
-			this.files = this.uploader.files
-			this.fileList = this.uploader.fileList
+			this.syncFiles()
 			if (this.$standaloneFiles) {
 				if (this.autoStart)
 					this.uploader.upload()
@@ -143,7 +143,7 @@ export default {
 		uploader.on('catchAll', this.allEvent)
 		uploader.on(FILE_ADDED_EVENT, this.fileAdded)
 		uploader.on(FILES_ADDED_EVENT, this.filesAdded)
-		uploader.on('fileRemoved', this.fileRemoved)
+		uploader.on('fileRemoved', this.syncFiles)
 		uploader.on('filesSubmitted', this.filesSubmitted)
 		uploader.on('fileError', this.fileErrorHandle)
 	},
@@ -152,7 +152,7 @@ export default {
 		uploader.off('catchAll', this.allEvent)
 		uploader.off(FILE_ADDED_EVENT, this.fileAdded)
 		uploader.off(FILES_ADDED_EVENT, this.filesAdded)
-		uploader.off('fileRemoved', this.fileRemoved)
+		uploader.off('fileRemoved', this.syncFiles)
 		uploader.off('filesSubmitted', this.filesSubmitted)
 		uploader.off('fileError')
 		this.uploader = null
