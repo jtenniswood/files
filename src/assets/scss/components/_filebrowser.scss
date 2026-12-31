@@ -1218,24 +1218,17 @@
 
                 .task-progress {
                     position: absolute;
-                    z-index: 0;
-                    left: 0;
-                    top: 0px;
-                    height: 64px;
+                    inset-inline: 16px 18px;
+                    bottom: 4px;
+                    height: 3px;
+                    border-radius: 2px;
+                    overflow: hidden;
                     background: var(--casa-primary-tint);
-                    min-width: 4px;
-                    transition: width 0.3s ease;
 
-                    &::after {
-                        content: "";
-                        display: block;
-                        position: absolute;
-                        z-index: 0;
-                        left: 0;
-                        bottom: 4px;
-                        height: 2px;
-                        width: 100%;
+                    .task-progress-fill {
+                        height: 100%;
                         background-color: $primary;
+                        transition: width var(--casa-feedback-duration) ease-out;
                     }
                 }
 
