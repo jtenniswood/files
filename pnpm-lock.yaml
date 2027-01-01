@@ -331,7 +331,7 @@ importers:
         version: 3.0.1
       music-metadata:
         specifier: ^13.0.0
-        version: 13.6.1
+        version: 13.12.1
       nanoid:
         specifier: ^6.0.0
         version: 6.0.2
@@ -1348,8 +1348,8 @@ packages:
     resolution: {integrity: sha512-w3mTVpalNxUkJYefGAdlRZv+58cxy/DbyR1/78a98hZosWRkGxWGy4Kj4kuMxB0N25vOrKo26G1TU4N+43Loqw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@borewit/text-codec@0.2.3':
-    resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
+  '@borewit/text-codec@1.0.0':
+    resolution: {integrity: sha512-pUdMADLizaWPvHsfdzbbOSjVwUoc6giqbMJlqXKNfWL9BlZ6ylKVDtHyb+AexhtlweGIsbobALKvhaBqbcq7fA==}
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -5631,8 +5631,8 @@ packages:
     resolution: {integrity: sha512-2eznPJP8z2BFLX50tf0LuODrpINqP1RVIm/CObbTcBRITQgmC/TjcREF1NeTBzIcR5XO/ukWo+YHOjBbFwIupg==}
     hasBin: true
 
-  music-metadata@13.6.1:
-    resolution: {integrity: sha512-Pg35KiC17n1GftpoG90+nNnrADYL61EaabYcg+RFzRzazAnbbkq8Evk0NcDSML/AhUea85VCCOr1ABmzjmOehQ==}
+  music-metadata@13.12.1:
+    resolution: {integrity: sha512-1FaOYrc0olE+9vWHg6oLuyOfNSE/gfuvdyFArmxuwKD/hFdAopxpFGIHk6rLmPJ1dFm0qaZPdyKRcAArX/xq9g==}
     engines: {node: '>=20'}
 
   mz@2.7.0:
@@ -6930,8 +6930,8 @@ packages:
     resolution: {integrity: sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==}
     engines: {node: '>=8'}
 
-  strtok3@10.10.1:
-    resolution: {integrity: sha512-uuXU2KlNtsS0DzVX2XrWkinJexA8aKUORvf4h1sbejC8YB572RgXo5iwo3hK/io/dEp77eR2101wHZF3Tm2z9A==}
+  strtok3@10.11.0:
+    resolution: {integrity: sha512-ptaGBJqEqycXA16kl4C/uJMfGQS/zfg0mMOmkBUUS4yFf8R5m98aZNkvStLS1EhF/B2bEHFLnxFuZGPo7PRVZQ==}
     engines: {node: '>=18'}
 
   style-mod@4.1.5:
@@ -7109,8 +7109,8 @@ packages:
     resolution: {integrity: sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA==}
     engines: {node: '>=0.6'}
 
-  token-types@6.2.1:
-    resolution: {integrity: sha512-FxXI5//am2o0yQYSKpBU+suNWz6sQOL4Mtx8joVCQ506nnf8V/S/l+9iSH2FwDLK4EyHHf0eVv6U3P6okpKWdw==}
+  token-types@6.2.2:
+    resolution: {integrity: sha512-NKp83p861xYP2DLeZ64ZLr2sAge8ihIGMyt6f1Z5StZO52URrNN094/jATTFRWxJ/sIHnV2hhfitEZ83kgHYdA==}
     engines: {node: '>=14.16'}
 
   toml-eslint-parser@1.0.3:
@@ -8874,7 +8874,7 @@ snapshots:
       '@babel/helper-string-parser': 8.1.8
       '@babel/helper-validator-identifier': 8.1.8
 
-  '@borewit/text-codec@0.2.3': {}
+  '@borewit/text-codec@1.0.0': {}
 
   '@cacheable/memory@2.2.0':
     dependencies:
@@ -13767,14 +13767,13 @@ snapshots:
       dns-packet: 5.6.1
       thunky: 1.1.0
 
-  music-metadata@13.6.1:
+  music-metadata@13.12.1:
     dependencies:
-      '@borewit/text-codec': 0.2.3
+      '@borewit/text-codec': 1.0.0
       '@tokenizer/token': 1.0.0
       media-typer: 2.0.0
-      obug: 3.0.0
-      strtok3: 10.10.1
-      token-types: 6.2.1
+      strtok3: 10.11.0
+      token-types: 6.2.2
       win-guid: 0.2.1
 
   mz@2.7.0:
@@ -15088,7 +15087,7 @@ snapshots:
 
   strip-json-comments@3.1.1: {}
 
-  strtok3@10.10.1:
+  strtok3@10.11.0:
     dependencies:
       '@tokenizer/token': 1.0.0
 
@@ -15244,9 +15243,9 @@ snapshots:
 
   toidentifier@1.0.1: {}
 
-  token-types@6.2.1:
+  token-types@6.2.2:
     dependencies:
-      '@borewit/text-codec': 0.2.3
+      '@borewit/text-codec': 1.0.0
       '@tokenizer/token': 1.0.0
       ieee754: 1.2.1
 
